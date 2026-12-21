@@ -14,16 +14,16 @@ export function get(key,fallback){try{const raw=localStorage.getItem('elm.v1.'+k
 export function save(key,val){try{localStorage.setItem('elm.v1.'+key,JSON.stringify(val))}catch{}}
 export function session(token){try{if(token===null)sessionStorage.removeItem('elm.ticket');else if(token)sessionStorage.setItem('elm.ticket',token);return sessionStorage.getItem('elm.ticket')}catch{return null}}
 export async function api(op,payload={}){
- const headers={'Content-Type':'application/json',apikey:publishable}
+ const headers={'Content-Type':'application/json',apikey:publishable},current=session()
  if(['login','register'].includes(op)&&payload.role==='owner'){
   const x=await fetch(base+'/auth/v1/token?grant_type=password',{method:'POST',headers,body:JSON.stringify({email:payload.email,password:payload.password})})
   const who=await x.json()
   if(!x.ok||!who.access_token)throw Error('Use the verified SGC owner email and password.')
   payload={...payload,password:undefined,ownerToken:who.access_token}
  }
- const x=await fetch(base+'/functions/v1/elokishini-mall',{method:'POST',headers,body:JSON.stringify({op,payload,token:session()}),signal:AbortSignal.timeout(18000)})
+ const x=await fetch(base+'/functions/v1/elokishini-mall',{method:'POST',headers,body:JSON.stringify({op,payload,token:current}),signal:AbortSignal.timeout(18000)})
  const res=await x.json()
- if(res.expired){session(null);window.dispatchEvent(new Event('elm:expired'))}
+ if(res.expired&&current===session()){session(null);window.dispatchEvent(new Event('elm:expired'))}
  if(res.error||!x.ok)throw Error(res.error||'Connection unavailable. Please try again.')
  return res
 }
@@ -48,3 +48,9 @@ export function mockOrder(store,items,amount,id){
 }
 export function friendly(err){return /fetch|network|timed out|timeout|json/i.test(err.message)?'Could not reach the mall. Check your connection and retry.':err.message}
 
+export function rolePayload(view,payload={}){
+ return view?{...payload,asRole:view}:payload
+}
+export function withCover(store){
+ return {...store,cover:store.products.find(p=>p.photo)?.photo||photo(store.cat)}
+}

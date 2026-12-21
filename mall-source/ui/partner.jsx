@@ -1,3 +1,4 @@
+import {OwnerTools,NextRole,PrivateBadge} from './owner.jsx'
 import {downloadStatement} from './statements.js'
 import React,{useState as state,useRef as ref} from 'react'
 import {Store,Eye,EyeOff,ShieldCheck,UserRound,Clock,MapPin,Package,ShoppingBag,Check,CheckCircle2,RefreshCw,ClipboardList,Plus,ChevronDown,ReceiptText,FileImage,Wallet,Bike,Lock,Download,HandCoins,Power,ChevronRight} from 'lucide-react'
@@ -13,12 +14,15 @@ export function Access({role,join,joining,area,enter,me,signout}){
   try{
     const res=await api(join?'register':'login',{role,...values,email:values.email.trim()})
     await enter(res)
-  }catch(e){fail(friendly(e))}finally{saving(false)}
+  }catch(e){
+    if(owner&&!join&&e.message==='Activate the owner account first.'){joining(true);fail('One last step. Add your details to activate all four views.')}
+    else fail(friendly(e))
+  }finally{saving(false)}
  }
  if(me)return <div className="pad stack"><p>You’re signed in as {me.name} ({roles[me.role]}). Sign out to switch accounts.</p><button onClick={signout} className="black">Sign out</button></div>
  return <form className="pad stack" onSubmit={submit}>
  <div className="chips tabs">{[false,true].map(v=><button type="button" key={String(v)} className={join===v?'active':''} onClick={()=>{joining(v);fail('')}}>{v?owner?'Activate owner':'Create account':'Sign in'}</button>)}</div>
- <p>{owner?'Only the verified SGC owner can activate this dashboard. Use your existing SGC sign-in details.':join&&['driver','vendor'].includes(role)?'The mall owner reviews your application before you can '+(role==='vendor'?'sell.':'accept jobs.'):explain[role]+'.'}</p>
+ <p>{owner?'Use your verified SGC login for Owner, Shopper, Vendor and Driver. Choose Activate owner on your first visit.':join&&['driver','vendor'].includes(role)?'The mall owner reviews your application before you can '+(role==='vendor'?'sell.':'accept jobs.'):explain[role]+'.'}</p>
  {join&&<><label>Full name<input name="name" autoComplete="name" minLength="2" maxLength="70" required placeholder="Your full name"/></label>
  <div className="pair"><label>Mobile number<input name="phone" type="tel" autoComplete="tel" maxLength="16" required placeholder="082 123 4567"/></label><label>{role==='driver'?'Delivery area':role==='vendor'?'Store area':'Area'}<select name="area" defaultValue={area}><Options items={areas}/></select></label></div>
  {role==='vendor'&&<><div className="pair"><label>Store name<input required name="shop" minLength="2" maxLength="60"/></label><label>Category<select required name="category"><Options items={cats}/></select></label></div><label>Pickup address<input required name="pickup" minLength="5" maxLength="180" placeholder="Street number and street name"/></label></>}
@@ -34,7 +38,7 @@ const priceLabel={seller:'Vendor · 88%',company:'Company · 7%',courier:'Driver
 function Split({o}){
  return <div className="breakdown">{['seller','company','courier'].map(k=><div key={k}><span>{priceLabel[k]}</span><strong>{money(o[k])}</strong></div>)}</div>
 }
-function Order({o,role,act,demo=false,notify,openPreview}){
+function Order({o,role,act,demo=false,notify,openPreview,switchTo}){
  const [busy,saving]=state(false),[err,fail]=state(''),[code,otp]=state(''),[expanded,show]=state(active(o))
  const s=o.status, vendor=role==='vendor',driver=role==='driver',shopper=role==='shopper',owner=role==='owner'
  const next=vendor?{Placed:['Accept order','Preparing'],Preparing:['Ready for pickup','Ready']}[s]:driver?{Ready:['Accept delivery','Assigned'],Assigned:['Confirm pickup','On the way'],'On the way':['Complete delivery','Delivered']}[s]:shopper&&s==='On the way'?['Confirm receipt','Delivered']:null
@@ -47,7 +51,7 @@ function Order({o,role,act,demo=false,notify,openPreview}){
   try{await act('advance',{id:o.id,status:move,...(move==='Delivered'&&driver?{code}:{} )});notify('Order '+short(o.id)+' · '+move)}catch(e){fail(friendly(e))}finally{saving(false)}
  }
  return <article className="order">
- <button className="row full textLeft" onClick={()=>show(!expanded)} aria-expanded={expanded}><div className="fill"><b>{o.shop}</b><small>{short(o.id)} · {new Date(o.created).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div><span className="badge">{s}</span><ChevronDown size={17}/></button>
+ <button className="row full textLeft" onClick={()=>show(!expanded)} aria-expanded={expanded}><div className="fill"><b>{o.shop}</b>{o.practice&&<PrivateBadge/>}<small>{short(o.id)} · {new Date(o.created).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div><span className="badge">{s}</span><ChevronDown size={17}/></button>
  {expanded&&<><div className="divider"/>
  {s!=='Cancelled'&&<div className="progress">{status.map((t,i)=><span title={t} key={t} className={i<=status.indexOf(s)?'done':''}/>)}</div>}
  <div className="row"><MapPin size={18}/><p>{driver&&s==='Ready'?o.area:(o.address||o.area)}{o.address&&!o.demo?', '+o.area:''}</p></div>
@@ -61,15 +65,17 @@ function Order({o,role,act,demo=false,notify,openPreview}){
  {driver&&s==='On the way'&&<label>Delivery code<input inputMode="numeric" placeholder={demo?'Sample code '+o.code:'Ask the shopper for their code'} maxLength="5" value={code} onChange={e=>otp(e.target.value)}/></label>}
  <Failure msg={err}/>
  {(next||canCancel)&&<div className="row wrapRow">{next&&<button disabled={busy} className="black fill" onClick={()=>advance(next[1])}>{next[0]}</button>}{canCancel&&<button className="soft" disabled={busy} onClick={()=>advance('Cancelled')}>Cancel order</button>}</div>}
+ {switchTo&&<NextRole role={role} order={o} switchTo={switchTo}/>}
  {shopper&&demo&&active(o)&&<button className="soft" onClick={()=>openPreview(['Placed','Preparing'].includes(s)?'vendor':'driver',o.vendor)}>Try the {['Placed','Preparing'].includes(s)?'vendor':'driver'} dashboard</button>}
  </>}
  </article>
 }
-export function Orders({mock,orders,me,act,demoAdvance,refresh,notify,account,openPreview,scrollToStores}){
+export function Orders({mock,orders,me,act,demoAdvance,refresh,notify,account,openPreview,scrollToStores,switchTo}){
  const arr=[...orders,...mock].sort((a,b)=>new Date(b.created)-new Date(a.created))
  return <div className="pad stack"><div className="spread"><p>Test orders · No money has moved.</p>{me&&<button onClick={()=>refresh().then(()=>notify('Orders refreshed')).catch(e=>notify(friendly(e)))} className="circle" aria-label="Refresh orders"><RefreshCw/></button>}</div>
+ {switchTo&&<button className="soft" onClick={()=>switchTo('shopper','store')}><Store/>Shop my store</button>}
  {!arr.length&&<div className="empty"><ShoppingBag/><h3>No orders yet</h3><p>Once you check out, delivery updates appear here.</p><button className="black" onClick={scrollToStores}>Explore stores</button></div>}
- {arr.map(o=><Order key={o.id} role="shopper" o={o} act={o.demo?demoAdvance:act} demo={o.demo} {...{openPreview,notify}}/>)}
+ {arr.map(o=><Order key={o.id} role="shopper" o={o} act={o.demo?demoAdvance:act} demo={o.demo} {...{openPreview,notify,switchTo}}/>)}
  {!me&&<button className="soft" onClick={()=>account('shopper')}>Sign in to view account orders</button>}</div>
 }
 async function thumbnail(file){
@@ -108,9 +114,13 @@ function Applicants({people,act,notify}){
  <div className="row">{(m.state==='approved'?['suspended']:m.state==='pending'?['approved','declined']:['approved']).map(move=><button className={move==='approved'?'black':'soft'} key={move} onClick={()=>{if(confirm('Set '+(m.shop||m.name)+' to '+move+'?'))act('review',{id:m.id,state:move}).then(()=>notify('Application updated')).catch(e=>notify(friendly(e)))}}>{{suspended:'Suspend',approved:'Approve',declined:'Decline'}[move]}</button>)}</div></div>)}
  {!people.some(m=>view==='Pending'?m.state==='pending':m.role===view.slice(0,-1).toLowerCase())&&<p className="note">No {view==='Pending'?'pending applications':view.toLowerCase()}.</p>}</div>
 }
-export function Dash({data,act,refresh,demo=false,notify,browse,orders}){
- const {member:m,orders:all,people,products}=data,role=m.role,driver=role==='driver',owner=role==='owner',vendor=role==='vendor'
- const [tab,pick]=state(0),[busy,saving]=state(false)
+export function Dash({data,act,refresh,demo=false,notify,browse,orders,switchTo,focus}){
+ const {member:m,orders:every,people,products}=data,role=m.role,driver=role==='driver',owner=role==='owner',vendor=role==='vendor'
+ const privateCount=every.filter(o=>o.practice).length, mallCount=every.length-privateCount
+ const [scope,setScope]=state(focus==='private'||focus==='commissions'?'private':'auto')
+ const privateOnly=Boolean(switchTo&&privateCount&&(scope==='private'||(scope==='auto'&&!mallCount)))
+ const all=switchTo?every.filter(o=>!!o.practice===privateOnly):every
+ const [tab,pick]=state(['commissions','mallEarnings'].includes(focus)?2:0),[busy,saving]=state(false)
  const tabs=owner?['Orders','Partners','Commissions']:vendor?['Orders','Products','Earnings']:['Deliveries','History','Earnings']
  const done=all.filter(x=>x.status==='Delivered'),ongoing=all.filter(active),sum=k=>done.reduce((n,o)=>n+o[k],0)
  const agg={total:sum('total'),company:sum('company'),seller:sum('seller'),courier:sum('courier')}
@@ -122,13 +132,19 @@ export function Dash({data,act,refresh,demo=false,notify,browse,orders}){
  return <div className="pad stack">
  <div className="spread"><div><h3>{(vendor&&m.shop)||(owner?'E-LOKISHINI MALL':m.name)}</h3><small>{owner?'Owner':m.area} · Test transactions</small></div>
  {!demo&&<button className="circle" aria-label="Refresh" disabled={busy} onClick={sync}><RefreshCw/></button>}</div>
+ {switchTo&&<OwnerTools member={m} store={data.ownStore} {...{switchTo,act,notify}}/>}
  {!owner&&!demo&&<button className={'soft '+(m.active?'on':'')} onClick={()=>act('availability').catch(e=>notify(friendly(e)))}><Power/>{vendor?m.active?'Store open · Pause orders':'Store paused · Open store':m.active?'Online · Go offline':'Offline · Go online'}</button>}
+ {!!switchTo&&privateCount>0&&<div className="scopeChoice" role="group" aria-label="Order totals">
+   <button aria-pressed={!privateOnly} onClick={()=>setScope('mall')}>Mall orders ({mallCount})</button>
+   <button aria-pressed={privateOnly} onClick={()=>setScope('private')}>My tests ({privateCount})</button>
+ </div>}
  <div className="metrics"><div><small>{driver?'Open jobs':'Active orders'}</small><strong>{ongoing.length}</strong></div><div><small>Delivered</small><strong>{done.length}</strong></div><div><small>{owner?'Company · 7%':driver?'Driver · 5%':'Vendor · 88%'}</small><strong>{money(balance)}</strong></div></div>
  <div className="chips tabs">{tabs.map((t,i)=><button key={t} onClick={()=>pick(i)} className={tab===i?'active':''}>{t}{owner&&i===1&&pending?' ('+pending+')':''}</button>)}</div>
- {tab===2?<><p>Only delivered orders count. These test amounts are before payment fees. No payouts have been sent.</p>
+ {tab===2?<><p>{privateOnly?'Private tests are separate from mall commissions. ':''}Only delivered orders count. These test amounts are before payment fees. No payouts have been sent.</p>
  {owner?<><div className="spread"><strong>Completed sales</strong><h3>{money(agg.total)}</h3></div><Split o={agg}/></>:<div className="notice"><Wallet/><strong>{money(balance)} from {done.length} deliveries</strong></div>}
  {done.length>0&&<button className="soft" onClick={()=>downloadStatement(done,role)}><Download/>Download test statement (CSV)</button>}{done.map(o=><div key={o.id} className="spread"><span className="fill">{short(o.id)} · {o.shop}{owner&&o.driverName&&<small>{o.driverName} · {money(o.courier)} driver share</small>}</span><b>{money(owner?o.company:vendor?o.seller:o.courier)}</b></div>)}</>:tab===1&&!driver?owner?<Applicants {...{people,act,notify}}/>:<Stock {...{products,act,demo,notify}}/>:
- <>{!list.length&&<div className="notice"><Package/><p>{driver?tab===1?'No completed deliveries yet.':'No jobs available. Orders appear here when the vendor marks them ready.':demo?'Place a sample order from any store to try this dashboard.':'No orders yet.'}</p></div>}{list.map(o=><Order key={o.id} {...{o,role,act,notify,demo}}/>)}</>}
+ <>{!list.length&&<div className="notice"><Package/><p>{driver?tab===1?'No completed deliveries yet.':'No jobs available. Orders appear here when the vendor marks them ready.':demo?'Place a sample order from any store to try this dashboard.':'No orders yet.'}</p></div>}{list.map(o=><Order key={o.id} {...{o,role,act,notify,demo,switchTo}}/>)}</>}
+ {switchTo&&driver&&tab===0&&ongoing.length===0&&<button className="soft" onClick={()=>switchTo(done.length?'owner':'vendor',privateOnly?(done.length?'commissions':'private'):(done.length?'mallEarnings':''))}>{done.length?'View owner commissions':'Open vendor orders'}<ChevronRight/></button>}
  {demo&&<div className="row wrapRow"><button className="soft fill" onClick={browse}>Shop samples</button><button className="soft fill" onClick={orders}>My orders</button></div>}
  </div>
 }

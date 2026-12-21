@@ -160,3 +160,48 @@ dialog .toast{position:sticky;bottom:14px;margin:0 auto;left:0;transform:none}
 
 @media(max-width:760px){.hero{min-height:0}}
 @media(max-width:560px){.motion{background-position:54% top}.motion:after{background:linear-gradient(90deg,#060606ef,rgba(6,6,6,.74) 28%,transparent 74%),linear-gradient(0deg,rgba(0,0,0,.34),transparent 46%)}}
+
+/* Owner workspaces */
+.roleBar{background:white;padding:17px 24px 0}
+.pad>.roleBar{padding:18px 0 4px}
+.roleHeading,.roleChoices button,.shopLinks,.shopLinks button,.roleLink,.ownerTrial,.privateFlag,.scopeChoice{display:flex;align-items:center}
+.roleHeading{gap:10px;margin-bottom:10px;font-size:.94rem;justify-content:space-between}
+.roleHeading small{font-size:.81rem}
+.roleChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;border-radius:15px;gap:3px;background:#f3f3f3}
+.roleChoices button{font-weight:700;gap:7px;border-radius:12px;letter-spacing:-.035em;min-height:43px;font-size:.89rem;justify-content:center}
+.roleChoices button:hover,.scopeChoice button:hover{background:#e6e6e6}
+.roleChoices [aria-pressed=true],.roleChoices [aria-pressed=true]:hover,.scopeChoice [aria-pressed=true],.scopeChoice [aria-pressed=true]:hover{background:#101010;color:white}
+.roleBar.atHome{display:flex;gap:22px;align-items:center;justify-content:space-between;padding:15px 0;border-bottom:var(--border)}
+.atHome .roleHeading{display:block;margin:0}
+.atHome .roleChoices{flex:1;max-width:578px}
+.shopLinks{gap:16px}.shopLinks button{gap:6px;font-weight:700;font-size:.89rem;min-height:36px}
+.shopLinks svg{width:17px}
+.ownerTrial,.ownerTools{border:var(--border);padding:14px 16px;border-radius:16px;font-size:.94rem}
+.ownerTrial{text-align:left;gap:13px}.ownerTrial .circle{background:#101010;color:white;width:42px;height:42px}
+.ownerTrial small,.ownerTools small{margin-top:3px;font-size:.83rem;line-height:1.45}
+.ownerTrial:hover{background:#f5f5f5}
+.ownerTools form{margin-top:14px;border-top:var(--border);padding-top:14px}
+.ownerTools .roleLink{margin-top:8px}
+.roleLink{font-weight:700;font-size:.88rem;gap:7px;min-height:32px;align-self:flex-start}
+.roleLink svg{width:17px;height:17px}
+.roleLink:hover svg{transform:translateX(4px)}
+.privateFlag{display:inline-flex;gap:4px;font-size:.78rem;font-weight:700;letter-spacing:-.015em;vertical-align:middle}
+.order .privateFlag{display:flex;color:#555;margin-top:4px}.note>.privateFlag{margin-right:5px}
+.scopeChoice{border-bottom:var(--border);gap:6px;padding-bottom:12px}
+.scopeChoice button{font-size:.85rem;font-weight:700;border-radius:24px;padding:8px 14px;min-height:37px}
+.roleBar:not(.atHome)+.pad{padding-top:18px}
+.pad .roleChoices button{flex-direction:column;gap:4px;font-size:.8rem;min-height:58px}
+@media(max-width:975px){
+ .roleBar.atHome{gap:12px}.atHome .roleHeading{display:none}
+}
+@media(max-width:760px){
+ .roleBar{padding:16px 20px 0}.roleBar.atHome{display:grid;gap:4px;padding:12px 0 7px;grid-template-columns:minmax(0,1fr)}
+ .atHome .roleChoices{max-width:none}
+ .shopLinks{justify-content:space-between;padding:0 10px}.shopLinks button{font-size:.82rem}
+ .roleChoices button{flex-direction:column;gap:4px;font-size:.79rem;min-height:55px}
+ .ownerTools,.ownerTrial{padding:12px}
+}
+@media(max-width:374px){
+ .roleBar{padding:13px 16px 0}.roleChoices button,.pad .roleChoices button{font-size:.72rem}
+ .scopeChoice button{padding:8px 10px;font-size:.79rem}
+}
