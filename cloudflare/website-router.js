@@ -12,6 +12,7 @@ export default {
   if (RESERVED.has(slug)) return fetch(request);
   const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': CSP, 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length < 3 || slug.length > 40) return new Response('Website not found', { status: 404, headers });
+  if (slug === 'e-lokishini') return serveElokishini(request, u);
   if (slug === 'al-habib') return serveAlhabib(request, u);
   if (slug === 'anwaar') return serveAnwaar(request, u);
   if (slug === 'babm') return serveBabm(request, u);
@@ -148,4 +149,22 @@ async function serveAnwaar(request,u){
  if(!Object.hasOwn(files,file))return new Response('Page not found',{status:404,headers});
  try{const r=await fetch(ORIGIN+'/anwaar/'+file,{signal:AbortSignal.timeout(15000)});headers['Content-Type']=files[file];
  return new Response(request.method==='HEAD'?null:r.body,{status:r.status,headers});}catch{return new Response('Website temporarily unavailable',{status:503,headers})}
+}
+
+
+// E-LOKISHINI MALL · first-party store. Pass no visitor credentials to the static origin.
+async function serveElokishini(request,u){
+ if(u.protocol!=='https:'){u.protocol='https:';return Response.redirect(u.href,301)}
+ if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405});
+ const headers={'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'self'; connect-src 'self' https://bxpexanyoyubxeqqlggh.supabase.co; img-src 'self' data: blob: https://bxpexanyoyubxeqqlggh.supabase.co; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'"};
+ if(u.pathname==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers:{...headers,'Content-Type':'text/plain'}});
+ const file=['/','/index.html'].includes(u.pathname)?'mall.html':u.pathname.slice(1);
+ if(!/^(?:mall\.(?:html|js|css)|sw\.js|app\.webmanifest|icon-(?:192|512)\.png|img\/(?:(?:cat[0-8]|shop[0-8]|ride)\.webp|mark\.svg|(?:400Regular|700Bold)\.ttf|Inter-LICENSE\.txt))$/.test(file))return new Response('Not found',{status:404,headers});
+ const mime={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',png:'image/png',webp:'image/webp',ttf:'font/ttf',svg:'image/svg+xml',webmanifest:'application/manifest+json',txt:'text/plain'};
+ try{
+ const r=await fetch(ORIGIN+'/mall-static/'+file,{signal:AbortSignal.timeout(12000)});
+ if(!r.ok)return new Response('Mall temporarily unavailable',{status:503,headers});
+ headers['Content-Type']=mime[file.split('.').pop()];
+ return new Response(request.method==='HEAD'?null:r.body,{status:200,headers});
+ }catch{return new Response('Mall temporarily unavailable',{status:503,headers})}
 }
