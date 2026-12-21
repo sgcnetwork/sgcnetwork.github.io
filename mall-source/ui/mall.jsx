@@ -1,0 +1,170 @@
+import React,{useState as state,useEffect as effect,useRef as ref} from 'react'
+import {createRoot} from 'react-dom/client'
+import {MapPin,Search,ChevronDown,ChevronLeft,ChevronRight,ShoppingBag,SlidersHorizontal,Heart,UserRound,Star,Clock3,Ellipsis,X,Check,Minus,Plus,Store,Truck,Package,ShoppingBasket,ReceiptText,Home,LayoutGrid,Bike,ShieldCheck,LogOut,Settings2,CreditCard,CheckCircle2,Lock,Eye,EyeOff,RefreshCw,Wallet,ClipboardList,ImagePlus,Clock,Smartphone,Menu,MapPinned,Banknote,ShoppingCart,Tag,BadgeCheck,CircleHelp,Share2,Download,PlusCircle,XCircle,Info,ChevronUp,Trash2,Compass,HandCoins,LocateFixed} from 'lucide-react'
+import {areas,cats,roles,explain,money,split,photo,status,active,short,tid,get,save,session,api,samples,readLocalOrders,mockOrder,friendly} from './data.js'
+import './mall.css'
+import {Access,Dash,Orders} from './partner.jsx'
+const icons={shopper:ShoppingBag,vendor:Store,driver:Bike,owner:ShieldCheck}
+let promptInstall
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstall=e})
+function Logo({go}){
+return <button onClick={go} className="logo" aria-label="E-LOKISHINI MALL home"><svg viewBox="0 0 46 49" width="42" fill="currentColor" aria-hidden="true"><path d="M14 16V12a9 9 0 1 1 18 0v4" stroke="currentColor" fill="none" strokeWidth="3.5"/><path d="M6 13h34l3.5 29q.2 4-4 4h-33q-4.2 0-4-4Z"/><path d="M15 20h18l-1.3 4.4H19.8l-.7 2.8h10.5l-1 4H18l-.8 3h12.4l-1.1 4.3H10Z" fill="white"/></svg><span>E-LOKISHINI<span>MALL</span></span></button>}
+function Modal({title,wide,back,close,children}){
+ const dia=ref(null)
+ effect(()=>{const el=dia.current;el.showModal();document.body.classList.add('locked');return()=>{document.body.classList.remove('locked');el.close()}},[])
+ return <dialog ref={dia} className={wide?'wide':''} aria-label={title} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dia.current)close()}}>
+ <section><div className="bar">{back&&<button className="circle" aria-label="Back" onClick={back}><ChevronLeft/></button>}<h2>{title}</h2><button onClick={close} className="circle" aria-label="Close"><X/></button></div>
+ {children}</section></dialog>
+}
+function Hero({browse,account}){
+ const [i,set]=state(0),at=ref(null)
+ const slides=[['Your kasi,','delivered.','Explore stores',browse],['Sell in','your kasi.','Join as a vendor',()=>account('vendor',true)],['Drive local.','Earn local.','Join as a driver',()=>account('driver',true)]]
+ const [a,b,label,click]=slides[i]
+ return <section className={'hero h'+i} aria-label="Mall highlights" onTouchStart={e=>at.current=e.touches[0].clientX} onTouchEnd={e=>{let dx=at.current-e.changedTouches[0].clientX;if(Math.abs(dx)>55)set((i+(dx>0?1:2))%3)}}>
+ <div className="motion"/><div className="heroType" key={i}><h1>{a}<br/>{b}</h1><button className="lightBtn" onClick={click}>{label}</button></div>
+ <div className="dots">{slides.map((s,j)=><button aria-label={"Slide "+(j+1)+", "+s[2]} aria-pressed={i===j} key={j} onClick={()=>set(j)}><span/></button>)}</div></section>
+}
+function Counter({qty,adjust}){
+ return <div className="qty"><button aria-label="Remove one" onClick={()=>adjust(-1)}>{qty===1?<Trash2/>:<Minus/>}</button><strong>{qty}</strong><button disabled={qty>=30} aria-label="Add one" onClick={()=>adjust(1)}><Plus/></button></div>
+}
+function Empty({icon:Icon=ShoppingBag,title,detail,action,onClick}){
+ return <div className="empty"><Icon size={40}/><h3>{title}</h3><p>{detail}</p>{action&&<button className="black" onClick={onClick}>{action}</button>}</div>
+}
+function ProductRow({product,qty,adjust,disabled}){
+ return <div className="line">{product.photo&&<img alt="" src={product.photo} className="thumb"/>}<div className="fill"><b>{product.title}</b><p>{product.description}</p><strong>{money(product.price)}</strong></div>{qty?<Counter qty={qty} adjust={adjust}/>:<button disabled={disabled} className="circle add" aria-label={'Add '+product.title} onClick={()=>adjust(1)}><Plus/></button>}</div>
+}
+function Filters({filter,apply}){
+ const [draft,set]=state(filter)
+ return <div className="pad stack"><b>Delivery time</b><div className="chips">{[0,25,35,45].map(n=><button key={n} className={draft.time===n?'active':''} onClick={()=>set({...draft,time:n})}>{n?'Up to '+n+' min':'Any time'}</button>)}</div><b>Minimum rating</b><div className="chips">{[0,4.5,4.8,4.9].map(n=><button key={n} className={draft.rating===n?'active':''} onClick={()=>set({...draft,rating:n})}>{n?n+' +':'Any'}</button>)}</div><label className="check"><input type="checkbox" checked={draft.open} onChange={e=>set({...draft,open:e.target.checked})}/>Open now</label><label className="check"><input type="checkbox" checked={draft.local} onChange={e=>set({...draft,local:e.target.checked})}/>Hide sample stores</label>
+ <div className="row"><button className="soft" onClick={()=>apply(clearFilter)}>Reset</button><button className="black fill" onClick={()=>apply(draft)}>Apply filters</button></div></div>
+}
+const clearFilter={time:0,rating:0,open:false,local:false},sortOpts=['Recommended','Fastest delivery','Highest rated','Nearest','Name A–Z']
+function Mall(){
+ const [area,setArea]=state(()=>get('area','Bosmont')),[term,query]=state(''),[category,select]=state('All'),[saved,favourite]=state(()=>get('saved',[])),[onlySaved,viewSaved]=state(false)
+ const [sort,sortBy]=state(0),[filter,setFilter]=state(clearFilter),[locationQ,setLocationQ]=state(''),[mod,modal]=state(''),[role,setRole]=state('shopper'),[join,joining]=state(false)
+ const [data,setData]=state(null),[stores,real]=state([]),[offline,connection]=state(false),[picked,pick]=state(null),[cart,basket]=state(()=>get('cart',null)),[change,replace]=state(null),[dest,setDest]=state(''),[busy,saving]=state(false)
+ const [mock,trial]=state(readLocalOrders),[demoRole,preview]=state(''),[demoShop,mimic]=state(null),[msg,toast]=state(''),[install,installTip]=state(false),[resume,pending]=state(false)
+ const list=ref(),search=ref(),timer=ref(),lock=ref(false)
+ const me=data?.member, count=cart?.items.reduce((n,x)=>n+x.qty,0)||0,total=cart?.items.reduce((n,x)=>n+x.qty*x.price,0)||0
+ const samplesHere=samples(area),all=[...stores.filter(s=>s.area===area),...samplesHere]
+ const found=all.filter(s=>(!onlySaved||saved.includes(s.id))&&(category==='All'||s.cat===category)&&(s.name+' '+s.cat+' '+s.products.map(x=>x.title+' '+x.description).join(' ')).toLowerCase().includes(term.toLowerCase().trim())&&(!filter.rating||s.rating>=filter.rating)&&(!filter.time||s.mins+10<=filter.time)&&(!filter.open||s.active)&&(!filter.local||!s.demo))
+ if(sort)found.sort((a,b)=>[0,(a.mins??500)-(b.mins??500),(b.rating??0)-(a.rating??0),(a.km??500)-(b.km??500),a.name.localeCompare(b.name)][sort])
+ const nfilters=Object.values(filter).filter(Boolean).length
+ const notify=s=>{toast(s);clearTimeout(timer.current);timer.current=setTimeout(()=>toast(''),4300)}
+ const updateMock=x=>{trial(x);save('demoOrders',x)}
+ const cartTo=x=>{basket(x);save('cart',x)}
+ const close=()=>{modal('');pending(false);installTip(false)}
+ const scrollToStores=()=>{close();setTimeout(()=>list.current?.scrollIntoView({behavior:'smooth',block:'start'}),50)}
+ const reset=()=>{query('');select('All');setFilter(clearFilter);sortBy(0);viewSaved(false)}
+ const home=()=>{close();reset();window.scrollTo({top:0,behavior:'smooth'})}
+ const showSaved=()=>{const next=!onlySaved;reset();viewSaved(next);close();window.scrollTo({top:0,behavior:'smooth'})}
+ const account=(r,register=false,checkout=false)=>{pending(checkout);setRole(r);joining(register);modal('access')}
+ const accountMenu=()=>modal('account')
+ const loadCatalog=async a=>{try{const res=await api('catalog',{area:a});real(res.stores.map(v=>({...v,cover:v.products.find(p=>p.photo)?.photo||photo(v.cat)})));connection(false)}catch{connection(true)}}
+ const refresh=async()=>{const key=session();if(key){const r=await api('dashboard');if(key===session())setData(r);return r}}
+ effect(()=>{loadCatalog(area)},[area])
+ effect(()=>{const expired=()=>{setData(null);modal('account');notify('Your session ended. Sign in again.')};window.addEventListener('elm:expired',expired);refresh().catch(()=>{});return()=>window.removeEventListener('elm:expired',expired)},[])
+ effect(()=>{if(!me||!['dashboard','orders','account'].includes(mod))return;let t=setInterval(()=>{if(!document.hidden)refresh().catch(()=>{})},15000);return()=>clearInterval(t)},[!!me,mod])
+ const act=async(op,payload={})=>{const r=await api(op,payload);await refresh();if(['review','saveProduct','stock','availability'].includes(op))loadCatalog(area);return r}
+ const signout=async()=>{try{await api('logout')}catch{}session(null);setData(null);setDest('');cartTo(null);close();notify('Signed out')}
+ const enter=async x=>{session(x.token);setData({member:x.member,people:[],orders:[],products:[]});refresh().catch(e=>notify(friendly(e)));if(x.member.role==='shopper'){if(!cart)setAreaAndSave(x.member.area);if(resume&&cart){modal('checkout');pending(false)}else{close();notify('Welcome, '+x.member.name.split(' ')[0])}}else modal('dashboard')}
+ const setAreaAndSave=a=>{setArea(a);save('area',a)}
+ const switchArea=a=>{if(cart&&cart.store.area!==a){if(!confirm('Changing delivery areas will clear your cart. Continue?'))return;cartTo(null)}setAreaAndSave(a);setDest('');reset();close();notify('Shopping in '+a)}
+ const toggle=id=>{const list=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];favourite(list);save('saved',list)}
+ const openStore=s=>{pick(s);modal('store')}
+ const adjust=(s,p,dx)=>{
+  if(cart&&cart.store.id!==s.id){replace({s,p});modal('replace');return}
+  const items=cart?.items||[],qty=(items.find(x=>x.id===p.id)?.qty||0)+dx
+  if(qty>30)return
+  const next=items.some(x=>x.id===p.id)?items.map(x=>x.id===p.id?{...x,qty}:x).filter(x=>x.qty>0):[...items,{id:p.id,title:p.title,price:p.price,qty:1}]
+  cartTo(next.length?{id:tid(),store:{id:s.id,name:s.name,area:s.area,demo:s.demo},items:next}:null)
+ }
+ const checkout=()=>{if(!cart.store.demo&&me?.role!=='shopper')return account('shopper',false,true);modal('checkout')}
+ const order=async e=>{
+   e.preventDefault();if(lock.current||!cart)return;lock.current=true;saving(true)
+   try{
+    if(cart.store.demo)updateMock([mockOrder(cart.store,cart.items,total,cart.id),...mock].slice(0,60))
+    else {await api('order',{id:cart.id,vendor:cart.store.id,items:cart.items,address:dest,area:cart.store.area});await refresh()}
+    cartTo(null);setDest('');modal('orders')
+   }catch(e){notify(friendly(e))}finally{lock.current=false;saving(false)}
+ }
+ const openPreview=(r='owner',store=null)=>{preview(r);mimic(store);modal('preview')}
+ const demoAdvance=async (op,p)=>{
+  if(op!=='advance')return
+  const o=mock.find(x=>x.id===p.id)
+  if(!o||!active(o))return
+  if(p.status==='Delivered'&&p.code!==undefined&&p.code!==o.code)throw Error('That code does not match your test order.')
+  updateMock(mock.map(x=>x.id===p.id?{...x,status:p.status,updated:new Date().toISOString(),...(p.status==='Assigned'?{driver:'demo',driverName:'Sample driver'}:{})}:x))
+ }
+ const chosen=demoShop||mock[0]?.vendor||samplesHere[0].id
+ const demoData={member:{name:'Delivery preview',id:'demo',role:demoRole,state:'approved',shop:demoRole==='vendor'?(mock.find(o=>o.vendor===chosen)?.shop||samplesHere[0].name):null,active:true,area},orders:mock.filter(o=>demoRole==='vendor'?o.vendor===chosen:demoRole==='driver'?['Ready','Assigned','On the way','Delivered'].includes(o.status):true),products:samples(areas[+chosen.split('-')[1]]||area).find(x=>x.id===chosen)?.products||[],people:[]}
+ const orders=()=>{if(me)refresh().catch(()=>{});modal('orders')}
+ const storeQ=(cat)=>{select(cat);query('');viewSaved(false);close()}
+ const visibleBranch=!!term||onlySaved||category!=='All'
+ const drawer=(title,content,back=null,wide=false)=><Modal key={mod} title={title} back={back} close={close} wide={wide}>{content}{msg&&<div className="toast" role="status">{msg}</div>}</Modal>
+ const cartAction=()=>modal('cart')
+ return <>
+ <header><nav className="wrap">
+ <Logo go={home}/>
+ <div className="vr"/><button className="destination" onClick={()=>{setLocationQ('');modal('area')}}><MapPin size={23} strokeWidth={2.25}/><span><small>Deliver to</small><b>{area} <ChevronDown size={15} strokeWidth={2.5}/></b></span></button>
+ <div className="search"><Search size={21}/><input aria-label="Search stores and products" type="search" ref={search} value={term} onChange={e=>{query(e.target.value);select('All');viewSaved(false)}} onKeyDown={e=>{if(e.key==='Enter')scrollToStores()}} placeholder="Search stores and products"/>{term&&<button aria-label="Clear search" onClick={()=>query('')}><X size={19}/></button>}</div>
+ <button className="favs icon" onClick={showSaved} title="Saved stores" aria-label="Saved stores"><Heart fill={onlySaved?'black':'none'}/></button>
+ <button aria-label={me?"My account":"Sign in"} className="login" onClick={accountMenu}><UserRound size={21} strokeWidth={2.15}/><span>{me?me.name.split(' ')[0]:'Sign in'}</span></button>
+ <button className="cartBtn" onClick={cartAction} aria-label={'Cart, '+count+' items'}><ShoppingBag size={19}/><span>Cart</span><b>{count}</b></button>
+ </nav></header>
+ <main className="wrap">
+ {!visibleBranch&&<Hero browse={scrollToStores} account={account}/>}
+ <div className="cats" role="group" aria-label="Shop by category">
+ {['All',...cats.slice(0,7),'More'].map((c,i)=><button key={c} aria-pressed={c===category||(i===8&&['Pizza','Other'].includes(category))} onClick={()=>i===8?modal('categories'):storeQ(c)}><div className={'catIcon '+(i===0||i===8?'plain':'')}>{i===0?<LayoutGrid/>:i===8?<Ellipsis/>:<img src={'./img/cat'+(i-1)+'.webp'} alt=""/>}</div><span>{i===8&&['Pizza','Other'].includes(category)?category:c}</span></button>)}
+ </div>
+ <section ref={list} id="stores"><div className="listing">
+ <h2>{onlySaved?'Saved stores':term?'Search results':category==='All'?'Stores near you':category+' near you'}</h2>
+ <div className="actions"><button onClick={()=>modal('sort')} className={sort?'selected':''}><span className="sortName">{sort?sortOpts[sort]:'Sort by'}</span><ChevronDown size={17}/></button><button aria-label="Filters" onClick={()=>modal('filter')} className={nfilters?'selected':''}><SlidersHorizontal size={17}/><span>Filters</span>{nfilters?' ('+nfilters+')':''}</button></div></div>
+ {found.length?<div className="stores">{found.map(s=><article key={s.id}>
+ <button className="card" onClick={()=>openStore(s)}><div className="cover"><img src={s.cover} alt={s.name} loading="lazy"/><span className="time"><Clock3 size={15} strokeWidth={2.3}/>{!s.active?'Closed':s.mins?s.mins+'–'+(s.mins+10)+' min':'Local delivery'}</span></div>
+ <div className="cardtitle"><h3>{s.name}</h3><b>{s.rating&&<Star size={15} fill="currentColor"/>}{s.rating||'New'}</b></div>
+ <div className="sub">{s.cat}<i/>{s.km?s.km+' km':s.area}{s.demo&&<><i/>Sample</>}</div></button>
+ <button className="save" onClick={()=>toggle(s.id)} aria-pressed={saved.includes(s.id)} aria-label={(saved.includes(s.id)?'Unsave ':'Save ')+s.name}><Heart size={19} fill={saved.includes(s.id)?'black':'white'}/></button>
+ </article>)}</div>:<Empty title={onlySaved?'No saved stores here':'No stores found'} icon={onlySaved?Heart:Search} detail={onlySaved?'Tap a heart on a store to save it in this area.':'Try another search, area or filter.'} action="See all stores" onClick={reset}/>}
+ {offline&&<div className="note">Showing sample stores while the live catalogue is offline. <button className="link" onClick={()=>loadCatalog(area)}>Retry</button></div>}
+ </section>
+ <section className="partners"><button onClick={()=>account('vendor',true)}><Store/><span><strong>Sell on E-LOKISHINI</strong><small>Register your store</small></span><ChevronRight/></button><button onClick={()=>account('driver',true)}><Bike/><span><strong>Deliver in your area</strong><small>Apply as a driver</small></span><ChevronRight/></button></section>
+ </main>
+ <footer><div className="wrap"><Logo go={home}/><div><button onClick={orders}>Orders</button><button onClick={()=>modal('install')}>Install app</button><button onClick={()=>openPreview()}>Try dashboards</button><button onClick={()=>account('owner')}>Owner access</button></div><p>Test marketplace · No real charges, payouts or deliveries.</p></div></footer>
+ <nav className="bottom"><button onClick={home} aria-pressed={!onlySaved&&!mod}><Home/>Home</button><button onClick={showSaved} aria-pressed={onlySaved}><Heart/>Saved</button><button onClick={orders}><ReceiptText/>Orders</button><button onClick={accountMenu}><UserRound/>Account</button></nav>
+ {!mod&&msg&&<div className="toast" role="status">{msg}</div>}
+ {mod==='categories'&&drawer('All categories',<div className="more">{cats.map((c,i)=><button key={c} onClick={()=>storeQ(c)}><img alt="" src={'./img/cat'+i+'.webp'}/>{c}</button>)}</div>)}
+ {mod==='area'&&drawer('Delivery area',<div className="pad"><div className="search"><Search size={19}/><input placeholder="Search Johannesburg areas" aria-label="Search areas" value={locationQ} onChange={e=>setLocationQ(e.target.value)}/></div><div className="locations">{areas.filter(a=>a.toLowerCase().includes(locationQ.trim().toLowerCase())).map(a=><button className="option" key={a} onClick={()=>switchArea(a)}><MapPin size={19}/><b className="fill">{a}</b>{a===area&&<Check size={18}/>}</button>)}{!areas.some(a=>a.toLowerCase().includes(locationQ.trim().toLowerCase()))&&<p className="note">No delivery area matches. Try a nearby suburb.</p>}</div></div>)}
+ {mod==='sort'&&drawer('Sort stores',<div className="pad">{sortOpts.map((s,i)=><button className="option" key={s} onClick={()=>{sortBy(i);close()}}><span className="fill">{s}</span>{i===sort&&<Check/>}</button>)}</div>)}
+ {mod==='filter'&&drawer('Filters',<Filters filter={filter} apply={x=>{setFilter(x);close()}}/>)}
+ {mod==='store'&&drawer(picked.name,<><div className="shopPic"><img src={picked.cover} alt=""/><button className="save" onClick={()=>toggle(picked.id)} aria-label="Save store"><Heart fill={saved.includes(picked.id)?'black':'white'}/></button></div>
+ <div className="pad"><div className="row wrapRow"><b>{picked.cat}</b>· {picked.area} {picked.rating&&<><Star size={15} fill="black"/>{picked.rating}</>}</div>
+ {picked.demo&&<p className="note">Sample store · Try a test order with no charge or delivery.</p>}{!picked.active&&<p className="note">This store is currently closed.</p>}
+ {picked.products.map(p=><ProductRow key={p.id} product={p} qty={cart?.store.id===picked.id&&cart.items.find(x=>x.id===p.id)?.qty} adjust={dx=>adjust(picked,p,dx)} disabled={!picked.active}/>)}</div>
+ {count>0&&<div className="dock"><button className="black full" onClick={cartAction}><ShoppingBag/>View cart ({count}) · {money(total)}</button></div>}</>,null,true)}
+ {mod==='replace'&&drawer('Start a new cart?',<div className="pad stack"><p>Your cart contains items from {cart?.store.name}. Each order is delivered from one store. Switching will remove those items.</p><button className="black" onClick={()=>{cartTo({id:tid(),store:{id:change.s.id,name:change.s.name,area,demo:change.s.demo},items:[{id:change.p.id,title:change.p.title,price:change.p.price,qty:1}]});modal('store')}}>Start new cart</button><button className="soft" onClick={cartAction}>Keep current cart</button></div>)}
+ {mod==='cart'&&drawer('Your cart',!cart?<Empty title="Your cart is empty" detail="Find something you love at a nearby store." action="Explore stores" onClick={scrollToStores}/>:<div className="pad stack"><h3>{cart.store.name}</h3><div>{cart.items.map(p=><div key={p.id} className="line"><div className="fill"><b>{p.title}</b><p>{money(p.price*p.qty)}</p></div><Counter qty={p.qty} adjust={dx=>adjust(cart.store,p,dx)}/></div>)}</div>
+ <button className="link" onClick={()=>{const s=all.find(s=>s.id===cart.store.id);if(s)openStore(s);else close()}}>Add more items</button>
+ <div className="spread"><b>Order total</b><h3>{money(total)}</h3></div>
+ <button className="black" onClick={checkout}>Checkout · {money(total)}</button>
+ <button className="link" onClick={()=>cartTo(null)}>Clear cart</button></div>)}
+ {mod==='checkout'&&cart&&drawer('Checkout',<form className="pad stack" onSubmit={order}><h3>{cart.store.name}</h3>{cart.store.demo?<div className="row"><MapPin size={18}/>Sample delivery address, {cart.store.area}</div>:<label>Delivery address in {cart.store.area}<input value={dest} onChange={e=>setDest(e.target.value)} placeholder={cart.store.demo?'Demo address (optional)':'Street number, street and unit'} required={!cart.store.demo} maxLength={190} minLength={6}/></label>}
+ <div className="notice"><CreditCard/><div><b>In-app test payment</b><p>No money moves and no delivery will be sent. Use a fictional address while testing.</p></div></div>
+ {cart.items.map(p=><div className="spread" key={p.id}><span>{p.qty} × {p.title}</span><b>{money(p.qty*p.price)}</b></div>)}
+ <div className="spread"><b>Total including delivery</b><h3>{money(total)}</h3></div>
+ <button className="black" disabled={busy}><Lock size={17}/>{busy?'Placing order…':'Place test order · '+money(total)}</button></form>,cartAction)}
+ {mod==='account'&&drawer(me?'My account':'Sign in or join',<div className="pad">
+ {me?<><div className="notice"><UserRound/><div><strong>{me.name}</strong><p>{roles[me.role]} · {me.area}</p></div></div><button className="option" onClick={()=>me.role==='shopper'?orders():modal('dashboard')}><LayoutGrid/><b className="fill">{me.role==='shopper'?'My orders':roles[me.role]+' dashboard'}</b><ChevronRight/></button><button className="option" onClick={signout}><LogOut/>Sign out</button></>:Object.entries(roles).map(([r,label])=>{const Icon=icons[r];return <button className="option" key={r} onClick={()=>account(r)}><span className="circle"><Icon/></span><span className="fill"><b>{label}</b><small>{explain[r]}</small></span><ChevronRight size={19}/></button>})}
+ <div className="extra"><button onClick={orders}><ReceiptText/>Orders</button><button onClick={()=>openPreview()}><LayoutGrid/>Try dashboards</button><button onClick={()=>modal('install')}><Smartphone/>Install</button></div></div>)}
+ {mod==='access'&&drawer(roles[role]+' '+(join?(role==='owner'?'activation':'sign up'):'sign in'),<Access {...{role,join,joining,area,enter,me,signout}}/>,resume?cartAction:accountMenu)}
+ {mod==='orders'&&drawer('Your orders',<Orders {...{mock,me,act,refresh,account,notify,demoAdvance,openPreview,scrollToStores}} orders={me?.role==='shopper'?data.orders:[]}/>,null,true)}
+ {mod==='dashboard'&&me&&drawer(roles[me.role]+' dashboard',<Dash {...{data,act,refresh,notify}}/>,accountMenu,true)}
+ {mod==='preview'&&drawer('Try dashboards',<><div className="demoTop"><div className="chips">{['vendor','driver','owner'].map(r=><button key={r} className={demoRole===r?'active':''} onClick={()=>preview(r)}>{roles[r]}</button>)}</div><p>Preview only · Sample orders stay on this device.</p>
+ {demoRole==='vendor'&&mock.length>1&&<select aria-label="Preview store" value={chosen} onChange={e=>mimic(e.target.value)}>{Array.from(new Map(mock.map(o=>[o.vendor,o.shop+' · '+o.area]))).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select>}
+ </div><Dash key={demoRole+chosen} data={demoData} act={demoAdvance} demo notify={notify} browse={scrollToStores} orders={orders}/></>,accountMenu,true)}
+ {mod==='install'&&drawer('Install E-LOKISHINI',<div className="pad stack"><div className="notice"><Smartphone/><p>Add the mall to your home screen for quick access. Sign-in and checkout require a connection.</p></div>{promptInstall&&!install?<button className="black" onClick={async()=>{await promptInstall.prompt();promptInstall=null;installTip(true)}}>Install app</button>:<><b>Android and desktop</b><p>Open your browser menu and choose Install app or Add to Home screen.</p><b>iPhone</b><p>Open the mall in Safari, tap Share and choose Add to Home Screen.</p></>}</div>)}
+ </>
+}
+createRoot(document.getElementById('root')).render(<Mall/>)
+if('serviceWorker' in navigator&&location.hostname==='e-lokishini.sgcnetwork.co.za')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}))
+

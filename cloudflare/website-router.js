@@ -162,8 +162,8 @@ async function serveElokishini(request,u){
  if(!/^(?:mall\.(?:html|js|css)|sw\.js|app\.webmanifest|icon-(?:192|512)\.png|img\/(?:(?:cat[0-8]|shop[0-8]|ride)\.webp|mark\.svg|(?:400Regular|700Bold)\.ttf|Inter-LICENSE\.txt))$/.test(file))return new Response('Not found',{status:404,headers});
  const mime={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',png:'image/png',webp:'image/webp',ttf:'font/ttf',svg:'image/svg+xml',webmanifest:'application/manifest+json',txt:'text/plain'};
  try{
- const versioned=['mall.html','mall.js','mall.css','sw.js','app.webmanifest'].includes(file);
- const r=await fetch(ORIGIN+'/mall-static/'+file+(versioned?'?v=0167b89b1846':''),{signal:AbortSignal.timeout(12000)});
+ const versioned=['mall.html','mall.js','mall.css','sw.js','app.webmanifest'].includes(file)||/^img\/cat[0-8]\.webp$/.test(file);
+ const r=await fetch(ORIGIN+'/mall-static/'+file+(versioned?'?v=4c944125b3e4':''),{signal:AbortSignal.timeout(12000)});
  if(versioned) headers['Cache-Control']='no-store';
  if(!r.ok)return new Response('Mall temporarily unavailable',{status:503,headers});
  headers['Content-Type']=mime[file.split('.').pop()];
