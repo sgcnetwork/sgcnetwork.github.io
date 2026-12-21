@@ -5,33 +5,30 @@ import {Store,Eye,EyeOff,ShieldCheck,UserRound,Clock,MapPin,Package,ShoppingBag,
 import {areas,cats,roles,explain,money,status,active,short,session,api,friendly} from './data.js'
 function Options({items}){return items.map(x=><option key={x} value={x}>{x}</option>)}
 function Failure({msg}){return msg?<div className="error" role="alert">{msg}</div>:null}
-export function Access({role,join,joining,area,enter,me,signout}){
+export function Access({role,join:requestedJoin,joining,area,enter,me,signout}){
  const [busy,saving]=state(false),[err,fail]=state(''),[show,reveal]=state(false)
- const owner=role==='owner'
+ const owner=role==='owner',join=!owner&&requestedJoin
  async function submit(e){
   e.preventDefault();if(busy)return
   const values=Object.fromEntries(new FormData(e.currentTarget));fail('');saving(true)
   try{
     const res=await api(join?'register':'login',{role,...values,email:values.email.trim()})
     await enter(res)
-  }catch(e){
-    if(owner&&!join&&e.message==='Activate the owner account first.'){joining(true);fail('One last step. Add your details to activate all four views.')}
-    else fail(friendly(e))
-  }finally{saving(false)}
+  }catch(e){fail(friendly(e))}finally{saving(false)}
  }
  if(me)return <div className="pad stack"><p>You’re signed in as {me.name} ({roles[me.role]}). Sign out to switch accounts.</p><button onClick={signout} className="black">Sign out</button></div>
  return <form className="pad stack" onSubmit={submit}>
- <div className="chips tabs">{[false,true].map(v=><button type="button" key={String(v)} className={join===v?'active':''} onClick={()=>{joining(v);fail('')}}>{v?owner?'Activate owner':'Create account':'Sign in'}</button>)}</div>
- <p>{owner?'Use your verified SGC login for Owner, Shopper, Vendor and Driver. Choose Activate owner on your first visit.':join&&['driver','vendor'].includes(role)?'The mall owner reviews your application before you can '+(role==='vendor'?'sell.':'accept jobs.'):explain[role]+'.'}</p>
+ {!owner&&<div className="chips tabs">{[false,true].map(v=><button type="button" key={String(v)} className={join===v?'active':''} onClick={()=>{joining(v);fail('')}}>{v?'Create account':'Sign in'}</button>)}</div>}
+ <p>{owner?'Use your SGC email and password to access all four views.':join&&['driver','vendor'].includes(role)?'The mall owner reviews your application before you can '+(role==='vendor'?'sell.':'accept jobs.'):explain[role]+'.'}</p>
  {join&&<><label>Full name<input name="name" autoComplete="name" minLength="2" maxLength="70" required placeholder="Your full name"/></label>
  <div className="pair"><label>Mobile number<input name="phone" type="tel" autoComplete="tel" maxLength="16" required placeholder="082 123 4567"/></label><label>{role==='driver'?'Delivery area':role==='vendor'?'Store area':'Area'}<select name="area" defaultValue={area}><Options items={areas}/></select></label></div>
  {role==='vendor'&&<><div className="pair"><label>Store name<input required name="shop" minLength="2" maxLength="60"/></label><label>Category<select required name="category"><Options items={cats}/></select></label></div><label>Pickup address<input required name="pickup" minLength="5" maxLength="180" placeholder="Street number and street name"/></label></>}
  {role==='driver'&&<label>Vehicle<select required name="vehicle"><Options items={['Bicycle','Motorbike','Scooter','Car','Van']}/></select></label>}
  </>}
  <label>{owner?'SGC email':'Email'}<input name="email" type="email" required autoComplete="username" placeholder="you@example.com" maxLength="160"/></label>
- <label>{owner?'SGC password':'Password'}<div className="pw"><input name="password" type={show?'text':'password'} autoComplete={join&&!owner?'new-password':'current-password'} placeholder={join&&!owner?'At least 10 characters':'Password'} minLength={join&&!owner?10:1} maxLength={owner?250:72} required/><button type="button" aria-label={show?'Hide password':'Show password'} onClick={()=>reveal(!show)}>{show?<EyeOff size={19}/>:<Eye size={19}/>}</button></div></label>
+ <label>{owner?'SGC password':'Password'}<div className="pw"><input name="password" type={show?'text':'password'} autoComplete={join?'new-password':'current-password'} placeholder={join?'At least 10 characters':'Password'} minLength={join?10:1} maxLength={owner?250:72} required/><button type="button" aria-label={show?'Hide password':'Show password'} onClick={()=>reveal(!show)}>{show?<EyeOff size={19}/>:<Eye size={19}/>}</button></div></label>
  {join&&<small>Test marketplace. Your profile is saved. {role==='vendor'?'Your shop and products become visible in your area once approved.':role==='driver'?'Your details are shared with the owner for review.':role==='shopper'?'Only an assigned driver sees your delivery details during a job.':''}</small>}
- <Failure msg={err}/><button className="black" disabled={busy}>{busy?'Please wait…':join?owner?'Activate dashboard':role==='shopper'?'Create shopper account':'Submit application':'Sign in as '+roles[role].toLowerCase()}</button>
+ <Failure msg={err}/><button className="black" disabled={busy}>{busy?'Please wait…':join?role==='shopper'?'Create shopper account':'Submit application':'Sign in as '+roles[role].toLowerCase()}</button>
  </form>
 }
 const priceLabel={seller:'Vendor · 88%',company:'Company · 7%',courier:'Driver · 5%'}

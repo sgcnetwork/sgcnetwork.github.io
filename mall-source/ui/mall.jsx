@@ -68,7 +68,7 @@ function Mall(){
  const showSaved=()=>{const next=!onlySaved;reset();viewSaved(next);close();window.scrollTo({top:0,behavior:'smooth'})}
  const account=(r,register=false,checkout=false)=>{
    if(isOwner)return switchTo(r,checkout?'checkout':'')
-   pending(checkout);setRole(r);joining(register);modal('access')
+   pending(checkout);setRole(r);joining(r!=='owner'&&register);modal('access')
  }
  const accountMenu=()=>modal('account')
  const loadCatalog=async a=>{
@@ -252,7 +252,7 @@ function Mall(){
  {mod==='account'&&drawer(me?'My account':'Sign in or join',<div className="pad">
  {me?<><div className="notice"><UserRound/><div><strong>{data.owner?.name||me.name}</strong><p>{roles[me.role]} · {me.area}</p></div></div>{switcher()}<button className="option" onClick={()=>me.role==='shopper'?orders():modal('dashboard')}><LayoutGrid/><b className="fill">{me.role==='shopper'?'My orders':roles[me.role]+' dashboard'}</b><ChevronRight/></button><button className="option" onClick={signout}><LogOut/>Sign out</button></>:Object.entries(roles).map(([r,label])=>{const Icon=icons[r];return <button className="option" key={r} onClick={()=>account(r)}><span className="circle"><Icon/></span><span className="fill"><b>{label}</b><small>{explain[r]}</small></span><ChevronRight size={19}/></button>})}
  <div className="extra"><button onClick={orders}><ReceiptText/>Orders</button>{isOwner?<button onClick={()=>switchTo('shopper','store')}><Store/>My store</button>:<button onClick={()=>openPreview()}><LayoutGrid/>Try dashboards</button>}<button onClick={()=>modal('install')}><Smartphone/>Install</button></div></div>)}
- {mod==='access'&&drawer(roles[role]+' '+(join?(role==='owner'?'activation':'sign up'):'sign in'),<Access {...{role,join,joining,area,enter,me,signout}}/>,resume?cartAction:accountMenu)}
+ {mod==='access'&&drawer(roles[role]+' '+(join&&role!=='owner'?'sign up':'sign in'),<Access {...{role,join,joining,area,enter,me,signout}}/>,resume?cartAction:accountMenu)}
  {mod==='orders'&&drawer('Your orders',<>{switcher()}<Orders switchTo={ownerSwitch} {...{mock,me,act,refresh,account,notify,demoAdvance,openPreview,scrollToStores}} orders={me?.role==='shopper'?data.orders:[]}/></>,null,true)}
  {mod==='dashboard'&&me&&drawer(roles[me.role]+' dashboard',<>{switcher()}<Dash key={me.role+focus} switchTo={ownerSwitch} {...{data,act,refresh,notify,focus}}/></>,accountMenu,true)}
  {mod==='preview'&&drawer('Try dashboards',<><div className="demoTop"><div className="chips">{['vendor','driver','owner'].map(r=><button key={r} className={demoRole===r?'active':''} onClick={()=>preview(r)}>{roles[r]}</button>)}</div><p>Preview only · Sample orders stay on this device.</p>

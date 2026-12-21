@@ -14,7 +14,7 @@ Checkout remains in test mode. Only completed orders count in statements. The ap
 
 ## Owner access
 
-Open [Owner access](https://e-lokishini.sgcnetwork.co.za/#owner). On your first visit select **Activate owner** and use your verified SGC login. After activation, sign in once and switch views from the owner bar.
+Open [Owner access](https://e-lokishini.sgcnetwork.co.za/#owner). The owner account is already active. Sign in with the verified SGC email and password, then switch views from the owner bar.
 
 1. Choose **Try a full order** or **My store**. The private store starts with a R100 meal. You can edit it under **Vendor → Products**.
 2. Place an order at your store as **Shopper**. The delivery code is on **My orders**.
