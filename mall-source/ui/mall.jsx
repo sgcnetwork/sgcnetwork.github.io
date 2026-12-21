@@ -1,3 +1,5 @@
+import {useOrderUpdates} from './alerts.jsx'
+import {previewUpdate} from './dispatch.js'
 import React,{useState as state,useEffect as effect,useRef as ref} from 'react'
 import {createRoot} from 'react-dom/client'
 import {MapPin,Search,ChevronDown,ChevronLeft,ChevronRight,ShoppingBag,SlidersHorizontal,Heart,UserRound,Star,Clock3,Ellipsis,X,Check,Minus,Plus,Store,Truck,Package,ShoppingBasket,ReceiptText,Home,LayoutGrid,Bike,ShieldCheck,LogOut,Settings2,CreditCard,CheckCircle2,Lock,Eye,EyeOff,RefreshCw,Wallet,ClipboardList,ImagePlus,Clock,Smartphone,Menu,MapPinned,Banknote,ShoppingCart,Tag,BadgeCheck,CircleHelp,Share2,Download,PlusCircle,XCircle,Info,ChevronUp,Trash2,Compass,HandCoins,LocateFixed} from 'lucide-react'
@@ -94,6 +96,7 @@ function Mall(){
  }
  const forget=()=>{
    ++epoch.current;++refreshId.current;view.current='';moving.current=false;changing(false)
+   try{sessionStorage.removeItem('elm.alerts')}catch{}
    session(null);setData(null);setDest(emptyAddress);trial(readLocalOrders());pick(null);replace(null);cartTo(null);setFocus('')
  }
  effect(()=>{loadCatalog(area)},[area])
@@ -129,13 +132,23 @@ function Mall(){
      if(location.hash!=='#'+me.role)history.replaceState(null,'','#'+me.role)
    }else if(mod&&mod!=='access'&&/^#(vendor|driver|owner)$/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)
  },[mod,me?.role])
- effect(()=>{if(!me||!['dashboard','orders','account'].includes(mod))return;const t=setInterval(()=>{if(!document.hidden&&!moving.current&&!savingCount.current)refresh().catch(()=>{})},15000);return()=>clearInterval(t)},[me?.role,mod])
+ const stale=useOrderUpdates({data,mod,refresh,moving,savingCount,view,notify,openDriver:()=>{
+   if(me?.role!=='driver')return
+   setFocus('alerts-'+Date.now());modal('dashboard');refresh().catch(()=>{})
+ }})
  const act=async(op,payload={})=>{
    if(moving.current)throw Error('Wait for the view to open.')
    const id=epoch.current
    savingCount.current++
    try{
-     const r=await api(op,rolePayload(actionRole,payload))
+     ++refreshId.current
+     const r=await api(op,rolePayload(actionRole,payload)).catch(async e=>{
+       if(op==='advance'&&payload.status==='Assigned'&&id===epoch.current){
+         await refresh().catch(()=>{})
+         if(id===epoch.current)notify(friendly(e))
+       }
+       throw e
+     })
      if(id===epoch.current){
        await refresh()
        if(['review','saveProduct','stock','availability','ownerProfile','storeImage','saveStore','removeProduct','removePartner','restorePartner'].includes(op))loadCatalog(area)
@@ -225,16 +238,16 @@ function Mall(){
   const o=mock.find(x=>x.id===p.id)
   if(!o||!active(o))return
   if(p.status==='Delivered'&&p.code!==undefined&&p.code!==o.code)throw Error('That code does not match your test order.')
-  updateMock(mock.map(x=>x.id===p.id?{...x,status:p.status,updated:new Date().toISOString(),...(p.status==='Assigned'?{driver:'demo',driverName:'Sample driver'}:{})}:x))
+  updateMock(mock.map(x=>x.id===p.id?previewUpdate(x,p.status):x))
  }
  const chosen=demoShop||mock[0]?.vendor||samplesHere[0].id
- const demoData={member:{name:'Delivery preview',id:'demo',role:demoRole,state:'approved',shop:demoRole==='vendor'?(mock.find(o=>o.vendor===chosen)?.shop||samplesHere[0].name):null,active:true,area},orders:mock.filter(o=>demoRole==='vendor'?o.vendor===chosen:demoRole==='driver'?['Ready','Assigned','On the way','Delivered'].includes(o.status):true),products:samplesHere.find(s=>s.id.split('-')[2]===chosen.split('-')[2])?.products||[],people:[]}
+ const demoData={member:{name:'Delivery preview',id:'demo',role:demoRole,state:'approved',shop:demoRole==='vendor'?(mock.find(o=>o.vendor===chosen)?.shop||samplesHere[0].name):null,active:true,area},orders:mock.filter(o=>demoRole==='vendor'?o.vendor===chosen:demoRole!=='driver'||o.status!=='Cancelled'),products:samplesHere.find(s=>s.id.split('-')[2]===chosen.split('-')[2])?.products||[],people:[]}
  const orders=()=>{if(isOwner&&me.role!=='shopper')return switchTo('shopper','orders');if(me)refresh().catch(()=>{});modal('orders')}
  const storeQ=(cat)=>{select(cat);query('');viewSaved(false);close()}
  const visibleBranch=!!term||onlySaved||category!=='All'
  const drawer=(title,content,back=null,wide=false)=><Modal key={mod+(isOwner?me.role:'')} title={title} back={back} close={close} wide={wide}>{content}{msg&&<div className="toast" role="status">{msg}</div>}</Modal>
  const cartAction=()=>modal('cart')
- if(mod==='dashboard'&&me&&me.role!=='shopper')return <Workspace key={me.role+focus} switchTo={ownerSwitch} {...{data,act,refresh,notify,focus,switching,home,signout,Logo,msg}}/>
+ if(mod==='dashboard'&&me&&me.role!=='shopper')return <Workspace key={me.role+focus} switchTo={ownerSwitch} {...{data,act,refresh,notify,focus,switching,home,signout,Logo,msg,stale}}/>
  if(mod==='preview'){
    const previewTools=<div className="panel stack"><div className="chips">{['vendor','driver','owner'].map(r=><button key={r} className={demoRole===r?'active':''} onClick={()=>preview(r)}>{roles[r]}</button>)}</div><p>Sample dashboard · Only orders on this device appear here. Sign in to manage your account.</p>
    {demoRole==='vendor'&&mock.length>1&&<select aria-label="Preview store" value={chosen} onChange={e=>mimic(e.target.value)}>{Array.from(new Map(mock.map(o=>[o.vendor,o.shop+' · '+o.area]))).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select>}</div>
@@ -311,7 +324,7 @@ function Mall(){
  {me?<><div className="notice"><UserRound/><div><strong>{data.owner?.name||me.name}</strong><p>{roles[me.role]} · {me.area}</p></div></div>{switcher()}<button className="option" onClick={()=>me.role==='shopper'?orders():modal('dashboard')}><LayoutGrid/><b className="fill">{me.role==='shopper'?'My orders':roles[me.role]+' dashboard'}</b><ChevronRight/></button><button className="option" onClick={signout}><LogOut/>Sign out</button></>:Object.entries(roles).map(([r,label])=>{const Icon=icons[r];return <button className="option" key={r} onClick={()=>account(r)}><span className="circle"><Icon/></span><span className="fill"><b>{label}</b><small>{explain[r]}</small></span><ChevronRight size={19}/></button>})}
  <div className="extra"><button onClick={orders}><ReceiptText/>Orders</button>{isOwner?<button onClick={()=>switchTo('shopper','store')}><Store/>My store</button>:<button onClick={()=>openPreview()}><LayoutGrid/>Try dashboards</button>}<button onClick={()=>modal('install')}><Smartphone/>Install</button></div></div>)}
  {mod==='access'&&drawer(roles[role]+' '+(join&&role!=='owner'?'sign up':'sign in'),<Access {...{role,join,joining,area,enter,me,signout}}/>,resume?cartAction:accountMenu)}
- {mod==='orders'&&drawer('Your orders',<>{switcher()}<Orders switchTo={ownerSwitch} {...{mock,me,act,refresh,account,notify,demoAdvance,openPreview,scrollToStores}} orders={me?.role==='shopper'?data.orders:[]}/></>,null,true)}
+ {mod==='orders'&&drawer('Your orders',<>{switcher()}<Orders switchTo={ownerSwitch} {...{mock,me,act,refresh,account,notify,demoAdvance,openPreview,scrollToStores}} stale={stale} orders={me?.role==='shopper'?data.orders:[]}/></>,null,true)}
  {mod==='install'&&drawer('Install E-LOKISHINI',<div className="pad stack"><div className="notice"><Smartphone/><p>Add the mall to your home screen for quick access. Sign-in and checkout require a connection.</p></div>{promptInstall&&!install?<button className="black" onClick={async()=>{await promptInstall.prompt();promptInstall=null;installTip(true)}}>Install app</button>:<><b>Android and desktop</b><p>Open your browser menu and choose Install app or Add to Home screen.</p><b>iPhone</b><p>Open the mall in Safari, tap Share and choose Add to Home Screen.</p></>}</div>)}
  </>
 }

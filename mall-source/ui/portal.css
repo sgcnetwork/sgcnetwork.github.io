@@ -113,3 +113,44 @@
  .workspace .panel .row.wrapRow{gap:7px}.portalTop .row{gap:7px}
 }
 @media(prefers-reduced-motion:reduce){.portalBody{animation:none}}
+
+/* Delivery status is separate from the store's preparation stage. */
+.dispatchStatus{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.dispatchLabel,.jobNotice,.alertIcon{display:flex;align-items:center}
+.dispatchLabel{width:fit-content;max-width:100%;gap:8px;padding:7px 12px;border-radius:10px;font-size:.875rem;font-weight:700;letter-spacing:.005em;line-height:1.35}
+.dispatchLabel svg{width:18px;height:18px}
+.dispatchLabel.awaiting{background:#fff2d9;color:#804400}
+.dispatchLabel.claimed{background:#dff6eb;color:#095e43}
+.order .dispatchStatus small{margin:0;color:#555;font-size:.875rem}
+.order .dispatchStatus+.divider{display:none}
+.jobNotice,.driverSettings{border-radius:18px;padding:17px 20px}
+.jobNotice{gap:14px;background:#fff3da;border:1px solid #ecd9ae;color:#413019;flex-wrap:wrap}
+.jobNotice small,.driverSettings small{font-size:.875rem;margin-top:3px}
+.jobNotice small{color:#634923}
+.alertIcon{width:42px;height:42px;border-radius:50%;background:#eee;justify-content:center;flex-shrink:0}
+.alertIcon svg{width:21px;height:21px}
+.jobNotice .alertIcon{background:#ffd98c}
+.jobNotice .fill{flex:1 1 150px}
+.driverSettings{background:#fff;border:var(--panel)}
+.driverSettings .row{flex:1 1 260px;gap:14px}
+.driverSettings [role=alert]{color:#872b10;margin-top:9px}
+@media(max-width:560px){
+ .jobNotice,.driverSettings{padding:15px}
+ .jobNotice button,.driverSettings button{width:100%}
+ .dispatchLabel{padding:7px 9px;gap:6px}
+}
+@media(max-width:760px){
+ .workspace[data-role=driver] .figures{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .workspace[data-role=driver] .figures>div{grid-column:auto;border-bottom:0;padding:13px 10px}
+ .workspace[data-role=driver] .figures>div:nth-child(2){border-right:var(--border)}
+}
+@media(max-width:480px){
+ .workspace[data-role=driver] aside nav{gap:4px;justify-content:space-between}
+ .workspace[data-role=driver] aside nav button{gap:5px;padding-inline:8px;justify-content:center}
+ .workspace[data-role=driver] aside nav button svg{width:17px}
+ .workspace[data-role=driver] aside nav button span{padding-inline:5px}
+}
+@media(max-width:365px){
+ .workspace[data-role=driver] aside nav button svg{display:none}
+ .workspace[data-role=driver] .figures>div{padding-inline:8px}
+}

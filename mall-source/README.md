@@ -49,3 +49,15 @@ The storefront starts in a national view. Select **Deliver to** and then enter a
 Vendors and drivers can choose their whole town or a specific suburb. A suburb limits the profile to matching orders there. A store can change its area under **My store** after open orders are complete. Drivers can use **Change area** on **Deliveries** after finishing assigned jobs. Private tests remain available to the owner's own driver profile.
 
 The street, stand or landmark is optional while browsing. You can add a unit and four-digit postal code. Enter or edit these details at checkout using fictional information during testing. The app remembers the area locally and keeps the street details out of local storage. Signed-in orders store the address with the order. It is visible to the shopper, the owner and the assigned driver during delivery. Vendors see the delivery area. Public sample orders use a sample address in their saved history.
+
+## Driver alerts and order status
+
+Open [Driver sign in](https://e-lokishini.sgcnetwork.co.za/#driver). Approved drivers can choose **Go online** on the **Deliveries** page. New jobs appear for online drivers who cover the delivery area. The original service offers jobs when the store marks them ready. The updated dispatch service can offer them at checkout. The dashboard checks for changes every five seconds while visible. **View order** takes the driver to the offer. Going offline stops new offers and keeps accepted deliveries accessible.
+
+The order card says **ORDER TO BE COLLECTED** until the first driver selects **Accept delivery**. The server assigns that driver under a row lock. Other drivers lose the offer, and the shopper, vendor, driver and owner see **DELIVERY IN PROGRESS**. Store preparation appears separately. The driver can confirm pickup only after the vendor selects **Ready for pickup**. The shopper’s address and phone are available to the assigned driver from readiness until the job ends. Delivery codes, cancellations, completion and commissions follow the usual rules.
+
+Choose **Enable notifications** on a supported device and grant browser permission. Keep the mall open unless the dashboard confirms background alerts are available. Device alerts require an active login. With the updated dispatch and push services, they also work when the app is closed and cover new offers, pickup readiness and cancellation of accepted jobs. Sign-out removes that session’s registrations. After signing back in, check the setting on each device. If notifications are unavailable, leave the driver dashboard open for in-app alerts.
+
+For a private test, use the owner bar to shop at your own store. Prepare the order as the vendor and mark it ready. Switch to **Driver** and accept the delivery. A separate driver account will never get your private test orders. Sample stores stay in the local preview.
+
+The matching Supabase service handles driver eligibility, pickup checks and Web Push delivery. Keep private signing keys and device subscriptions out of the storefront.

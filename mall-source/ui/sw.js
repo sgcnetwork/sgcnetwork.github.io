@@ -18,3 +18,29 @@ self.addEventListener('fetch',event=>{
    }catch(error){if(cached)return cached;throw error}
  })())
 })
+
+// Push payloads have only an order reference and event type. Open the authenticated
+// dashboard for the current offer and never claim work from a notification click.
+self.addEventListener('push',event=>{
+ event.waitUntil((async()=>{
+   let data
+   try{data=event.data.json()}catch{return}
+   const titles={Placed:'New delivery available',Ready:'Ready for pickup',Cancelled:'Delivery cancelled'}
+   if(!data||!Object.hasOwn(titles,data.kind)||!/^([a-f0-9-]{36})$/i.test(data.id))return
+   const ref='#'+data.id.slice(0,7).toUpperCase()
+   const info={body:'E-LOKISHINI MALL · Test order '+ref,tag:'elm-'+data.id,icon:'./icon-192.png',renotify:true}
+   await self.registration.showNotification(titles[data.kind],info)
+   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true})
+   for(const client of windows)client.postMessage({type:'elm:driverUpdate'})
+ })())
+})
+self.addEventListener('notificationclick',event=>{
+ event.notification.close()
+ event.waitUntil((async()=>{
+   const url=new URL('./#driver',self.registration.scope)
+   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true})
+   const driver=windows.find(c=>new URL(c.url).hash==='#driver')
+   if(driver){await driver.focus();driver.postMessage({type:'elm:openDriver'});return}
+   return self.clients.openWindow(url.href)
+ })())
+})

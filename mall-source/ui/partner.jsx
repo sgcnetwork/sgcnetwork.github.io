@@ -1,3 +1,4 @@
+import {deliveryLabel,deliveryStage,driverAction,offered,delivering} from './dispatch.js'
 import {NextRole,PrivateBadge} from './owner.jsx'
 import React,{useState as state,useRef as ref} from 'react'
 import {Store,Eye,EyeOff,ShieldCheck,UserRound,Clock,MapPin,Package,ShoppingBag,Check,CheckCircle2,RefreshCw,ClipboardList,Plus,ChevronDown,ReceiptText,FileImage,Wallet,Bike,Lock,Download,HandCoins,Power,ChevronRight} from 'lucide-react'
@@ -40,21 +41,26 @@ export function Split({o}){
 export function Order({o,role,act,demo=false,notify,openPreview,switchTo}){
  const [busy,saving]=state(false),[err,fail]=state(''),[code,otp]=state(''),[expanded,show]=state(active(o))
  const s=o.status, vendor=role==='vendor',driver=role==='driver',shopper=role==='shopper',owner=role==='owner'
- const next=vendor?{Placed:['Accept order','Preparing'],Preparing:['Ready for pickup','Ready']}[s]:driver?{Ready:['Accept delivery','Assigned'],Assigned:['Confirm pickup','On the way'],'On the way':['Complete delivery','Delivered']}[s]:shopper&&s==='On the way'?['Confirm receipt','Delivered']:null
+ const next=vendor?{Placed:['Accept order','Preparing'],Preparing:['Ready for pickup','Ready']}[s]:driver?driverAction(o):shopper&&s==='On the way'?['Confirm receipt','Delivered']:null
  const canCancel=active(o)&&(owner||((shopper||vendor)&&s==='Placed'))
  async function advance(move){
   if(busy)return
   if(move==='Cancelled'&&!confirm('Cancel this test order?'))return
   if(move==='Delivered'&&shopper&&!confirm('Confirm you received the order?'))return
   saving(true);fail('')
-  try{await act('advance',{id:o.id,status:move,...(move==='Delivered'&&driver?{code}:{} )});notify('Order '+short(o.id)+' · '+move)}catch(e){fail(friendly(e))}finally{saving(false)}
+  try{await act('advance',{id:o.id,status:move,...(move==='Delivered'&&driver?{code}:{} )});notify('Order '+short(o.id)+' · '+(move==='Assigned'?delivering:move==='Ready'?'Ready for pickup':move))}catch(e){fail(friendly(e))}finally{saving(false)}
  }
- return <article className="order">
- <button className="row full textLeft" onClick={()=>show(!expanded)} aria-expanded={expanded}><div className="fill"><b>{o.shop}</b>{o.practice&&<PrivateBadge/>}<small>{short(o.id)} · {new Date(o.created).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div><span className="badge">{s}</span><ChevronDown size={17}/></button>
+ return <article className="order" id={'order-'+o.id}>
+ <button className="row full textLeft" onClick={()=>show(!expanded)} aria-expanded={expanded}><div className="fill"><b>{o.shop}</b>{o.practice&&<PrivateBadge/>}<small>{short(o.id)} · {new Date(o.created).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div>{!active(o)&&<span className="badge">{s}</span>}<ChevronDown size={17}/></button>
+ {active(o)&&<div className="dispatchStatus" aria-live="polite">
+   <span className={'dispatchLabel '+(offered(o)?'awaiting':'claimed')}>{offered(o)?<Clock/>:<Bike/>}{deliveryLabel(o)}</span>
+   <small>{deliveryStage(o)}</small>
+ </div>}
  {expanded&&<><div className="divider"/>
- {s!=='Cancelled'&&<div className="progress">{status.map((t,i)=><span title={t} key={t} className={i<=status.indexOf(s)?'done':''}/>)}</div>}
- <div className="row"><MapPin size={18}/><p>{(driver&&s==='Ready')||!o.address||vendor?fullArea(o.area):o.demo?o.address:o.address+', '+fullArea(o.area)}</p></div>
- {driver&&o.pickup&&s!=='Ready'&&<p>Pickup at {o.pickup}</p>}
+ {s!=='Cancelled'&&<div className="progress">{status.map((t,i)=><span title={t==='Assigned'?'Driver accepted and store ready':t} key={t} className={i<=status.indexOf(s)?'done':''}/>)}</div>}
+ <div className="row"><MapPin size={18}/><p>{(driver&&(offered(o)||!['Assigned','On the way'].includes(s)))||!o.address||vendor?fullArea(o.area):o.demo?o.address:o.address+', '+fullArea(o.area)}</p></div>
+ {driver&&o.pickup&&!offered(o)&&active(o)&&<p>Pickup at {o.pickup}</p>}
+ {driver&&o.driver&&['Placed','Preparing'].includes(s)&&<p>Delivery accepted. Wait for the store to mark it ready before pickup.</p>}
  {driver&&o.phone&&<p>Shopper · <a href={'tel:'+o.phone}>{o.phone}</a></p>}
  {!driver&&o.driverName&&<p>Driver · {o.driverName}</p>}
  {!driver&&o.items.map((p,i)=><div key={i} className="spread"><span>{p.qty} × {p.title}</span><span>{money(p.price*p.qty)}</span></div>)}
@@ -65,13 +71,17 @@ export function Order({o,role,act,demo=false,notify,openPreview,switchTo}){
  <Failure msg={err}/>
  {(next||canCancel)&&<div className="row wrapRow">{next&&<button disabled={busy} className="black fill" onClick={()=>advance(next[1])}>{next[0]}</button>}{canCancel&&<button className="soft" disabled={busy} onClick={()=>advance('Cancelled')}>Cancel order</button>}</div>}
  {switchTo&&<NextRole role={role} order={o} switchTo={switchTo}/>}
- {shopper&&demo&&active(o)&&<button className="soft" onClick={()=>openPreview(['Placed','Preparing'].includes(s)?'vendor':'driver',o.vendor)}>Try the {['Placed','Preparing'].includes(s)?'vendor':'driver'} dashboard</button>}
+ {shopper&&demo&&active(o)&&<>
+   {['Placed','Preparing'].includes(s)&&<button className="soft" onClick={()=>openPreview('vendor',o.vendor)}>Try the vendor dashboard</button>}
+   <button className="soft" onClick={()=>openPreview('driver',o.vendor)}>Try the driver dashboard</button>
+ </>}
  </>}
  </article>
 }
-export function Orders({mock,orders,me,act,demoAdvance,refresh,notify,account,openPreview,scrollToStores,switchTo}){
+export function Orders({mock,orders,me,stale,act,demoAdvance,refresh,notify,account,openPreview,scrollToStores,switchTo}){
  const arr=[...orders,...mock].sort((a,b)=>new Date(b.created)-new Date(a.created))
  return <div className="pad stack"><div className="spread"><p>Test orders · No money has moved.</p>{me&&<button onClick={()=>refresh().then(()=>notify('Orders refreshed')).catch(e=>notify(friendly(e)))} className="circle" aria-label="Refresh orders"><RefreshCw/></button>}</div>
+ {stale&&<p role="alert">Reconnecting. Order updates may be delayed.</p>}
  {switchTo&&<button className="soft" onClick={()=>switchTo('shopper','store')}><Store/>Shop my store</button>}
  {!arr.length&&<div className="empty"><ShoppingBag/><h3>No orders yet</h3><p>Once you check out, delivery updates appear here.</p><button className="black" onClick={scrollToStores}>Explore stores</button></div>}
  {arr.map(o=><Order key={o.id} role="shopper" o={o} act={o.demo?demoAdvance:act} demo={o.demo} {...{openPreview,notify,switchTo}}/>)}

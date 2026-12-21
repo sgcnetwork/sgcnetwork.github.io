@@ -63,9 +63,8 @@ export function NextRole({role,order:o,switchTo}){
  if(o.status==='Cancelled')return null
  if(o.status==='Delivered')return role==='owner'?null:<button className="roleLink" onClick={()=>switchTo('owner','commissions')}>View owner commissions <ArrowRight/></button>
  if(role==='driver'&&o.status==='On the way')return <button className="roleLink" onClick={()=>switchTo('shopper','orders')}>View code as shopper <ArrowRight/></button>
- const next=preparing?'vendor':'driver'
- if(role===next)return null
- return <button className="roleLink" onClick={()=>switchTo(next,'private')}>Continue as {roles[next].toLowerCase()} <ArrowRight/></button>
+ const next=[preparing?'vendor':'driver']
+ return next.filter(r=>r!==role).map(r=><button key={r} className="roleLink" onClick={()=>switchTo(r,'private')}>Continue as {roles[r].toLowerCase()} <ArrowRight/></button>)
 }
 
 export function PrivateBadge(){

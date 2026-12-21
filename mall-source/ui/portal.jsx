@@ -1,3 +1,5 @@
+import {DeviceAlerts,Offers} from './alerts.jsx'
+import {offered} from './dispatch.js'
 import React,{useState as state,useEffect as effect} from 'react'
 import {LayoutDashboard,Store,Bike,Wallet,ClipboardList,Package,LogOut,ShoppingBag,ChevronRight,Power,RefreshCw,Download,ImagePlus,Settings2,Eye,Plus,Clock,UserRound,ArrowUpRight,Truck} from 'lucide-react'
 import {DriverArea} from './delivery.jsx'
@@ -61,7 +63,7 @@ function Results({role,s,act,notify,privateOnly,demo}){
  </>
 }
 
-export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home,signout,Logo,msg,demo=false,previewTools,orders}){
+export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home,signout,Logo,msg,stale,demo=false,previewTools,orders}){
  const {member:m,orders:every,products}=data,role=m.role,owner=role==='owner',driver=role==='driver',vendor=role==='vendor'
  const [page,choose]=state(['commissions','mallEarnings'].includes(focus)?'Commissions':focus==='private'&&!driver?'Orders':nav[role][0][0])
  const [startAt,initial]=state(''),[filter,change]=state('All'),[busy,set]=state(false)
@@ -73,8 +75,22 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
  const paused=m.state==='suspended',limited=!['approved','suspended'].includes(m.state)
  const canRun=m.state==='approved'
  const overview=page==='Overview',work=['Orders','Deliveries','History'].includes(page)
- const list=overview?s.open.slice(0,4):page==='History'?s.done:driver?s.open:filter==='Active'?s.open:filter==='Delivered'?s.done:filter==='Cancelled'?plain.filter(o=>o.status==='Cancelled'):[...s.open,...plain.filter(o=>!active(o))]
+ const available=driver?s.open.filter(offered):[],claimed=driver?s.open.filter(o=>!offered(o)):[]
+ const open=driver?[...claimed,...available]:s.open
+ const list=overview?s.open.slice(0,4):page==='History'?s.done:driver?open:filter==='Active'?s.open:filter==='Delivered'?s.done:filter==='Cancelled'?plain.filter(o=>o.status==='Cancelled'):[...s.open,...plain.filter(o=>!active(o))]
  const jump=(p,start='')=>{choose(p);initial(start);change('All');window.scrollTo({top:0})}
+ const showOffer=o=>{
+   setScope(o.practice?'private':'mall')
+   jump('Deliveries')
+   requestAnimationFrame(()=>{
+     const order=document.getElementById('order-'+o.id)
+     if(!order)return
+     const header=order.querySelector('[aria-expanded]')
+     if(header?.getAttribute('aria-expanded')==='false')header.click()
+     header?.focus({preventScroll:true})
+     order.scrollIntoView({block:'center'})
+   })
+ }
  effect(()=>{window.scrollTo({top:0})},[role,focus])
  effect(()=>{if(paused)jump(driver?'Deliveries':'Orders')},[paused])
  async function run(op){
@@ -83,7 +99,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
   try{if(op==='refresh'){await refresh();notify('Dashboard refreshed')}else await act('availability')}
   catch(e){notify(friendly(e))}finally{set(false)}
  }
- return <div className="workspace">
+ return <div className="workspace" data-role={role}>
  <div className="portalTop"><div className="portalWidth">
   <Logo go={home}/>
   {switchTo?<RoleBar role={role} switchTo={switchTo} disabled={switching}/>:<div className="portalRole"><b>{roles[role]} dashboard</b></div>}
@@ -110,6 +126,8 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
     <button className="circle" aria-label="Refresh" disabled={busy} onClick={()=>run('refresh')}><RefreshCw/></button>
    </div>}
   </div>
+  {stale&&<div className="notice" role="alert">Reconnecting. Order updates may be delayed.</div>}
+  {driver&&canRun&&m.active&&<Offers orders={every} show={showOffer}/>}
   {limited?<section className="panel stack"><div className="row"><Clock/><h3>Application {m.state}</h3></div><p>{m.state==='pending'?'Your application is with the mall owner for review.':'Contact the mall owner for help with your application.'}</p><button className="soft" onClick={()=>run('refresh')}>Check status</button></section>:<>
    {paused&&<div className="notice"><p>Paused by the mall owner. You can finish existing orders. New work is on hold.</p></div>}
    {switchTo&&testCount>0&&!managing&&!['Products','Store preview','My store'].includes(page)&&<div className="scopeChoice" role="group" aria-label="Order totals">
@@ -122,12 +140,15 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
    {page==='Store preview'&&<PreviewStore {...{m,products}}/>}
    {page==='Products'&&canRun&&<Catalogue key={startAt} creating={startAt==='add'} {...{products,act,notify,demo}}/>}
    {driver&&page==='Deliveries'&&<>
-    <Figures items={[[m.active?'Open jobs':'Assigned',s.open.length],['Delivered',s.done.length],['Driver · 5%',money(s.courier)]]}/>
-    {!demo&&canRun&&<DriverArea {...{m,act,notify}}/>}
-    {switchTo&&<OwnerTools member={m} store={data.ownStore} {...{act,switchTo,notify}}/>}
+    <Figures items={[[m.active?'Available':'Offline',available.length],['In progress',claimed.length],['Driver · 5%',money(s.courier)]]}/>
    </>}
    {page==='Orders'&&<div className="chips">{['All','Active','Delivered','Cancelled'].map(x=><button className={x===filter?'active':''} key={x} onClick={()=>change(x)}>{x}</button>)}</div>}
-   {(work||overview)&&<>{list.length?<div className="orderGrid">{list.map(o=><Order key={o.id} {...{o,role,act,notify,demo,switchTo}}/>)}</div>:<div className="panel empty"><Package/><b>{driver?page==='History'?'No completed deliveries yet':'No deliveries available':overview?'No open orders':'No matching orders'}</b><p>{driver?'Orders appear when the store marks them ready.':'Order updates will appear here.'}</p></div>}</>}
+   {(work||overview)&&<>{list.length?<div className="orderGrid">{list.map(o=><Order key={o.id} {...{o,role,act,notify,demo,switchTo}}/>)}</div>:<div className="panel empty"><Package/><b>{driver?page==='History'?'No completed deliveries yet':'No deliveries available':overview?'No open orders':'No matching orders'}</b><p>{driver?page==='History'?'Your completed deliveries will appear here.':m.active?'You’ll be alerted when a delivery is available.':'Go online to receive new delivery requests.':'Order updates will appear here.'}</p></div>}</>}
+   {driver&&page==='Deliveries'&&!demo&&canRun&&<>
+     <DeviceAlerts key={String(!!data.devicePush)} push={!!data.devicePush} member={m} managed={!!switchTo}/>
+     <DriverArea {...{m,act,notify}}/>
+     {switchTo&&<OwnerTools member={m} store={data.ownStore} {...{act,switchTo,notify}}/>}
+   </>}
    {switchTo&&driver&&page==='Deliveries'&&!s.open.length&&<button className="soft" onClick={()=>switchTo(s.done.length?'owner':'vendor',privateOnly?(s.done.length?'commissions':'private'):(s.done.length?'mallEarnings':''))}>{s.done.length?'View owner commissions':'Open vendor orders'}<ChevronRight/></button>}
    {['Earnings','Commissions'].includes(page)&&<Results {...{role,s,act,notify,privateOnly,demo}}/>}
   </>}

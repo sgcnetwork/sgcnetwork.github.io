@@ -83,3 +83,39 @@ assert(!addressError(address,true))
 assert.equal(addressText(address),'Test road, Flat 2, 0001')
 assert(addressError({...address,postal:'12345'},true))
 console.log('Nationwide areas, matching, address validation, postcodes and saved samples passed')
+
+import {offered,deliveryLabel,driverAction,previewUpdate,ordersChanged} from './ui/dispatch.js'
+const waiting={id:'job',status:'Placed',driver:null}
+for(const status of ['Placed','Preparing','Ready']){
+ const job={...waiting,status}
+ assert(offered(job))
+ assert.equal(deliveryLabel(job),'ORDER TO BE COLLECTED')
+ assert.deepEqual(driverAction(job),['Accept delivery','Assigned'])
+ const claimed=previewUpdate(job,'Assigned')
+ assert(!offered(claimed))
+ assert.equal(deliveryLabel(claimed),'DELIVERY IN PROGRESS')
+ assert.throws(()=>previewUpdate(claimed,'Assigned'))
+ if(status!=='Ready')assert.equal(driverAction(claimed),null)
+ const ready=status==='Ready'?claimed:previewUpdate(claimed,'Ready')
+ assert.equal(ready.status,'Assigned')
+ assert.deepEqual(driverAction(ready),['Confirm pickup','On the way'])
+ const travelling=previewUpdate(ready,'On the way')
+ assert.equal(deliveryLabel(travelling),'DELIVERY IN PROGRESS')
+ assert.deepEqual(driverAction(travelling),['Complete delivery','Delivered'])
+ for(const state of ['Delivered','Cancelled']){
+   const closed=previewUpdate(travelling,state)
+   assert.equal(deliveryLabel(closed),state)
+   assert(!offered(closed))
+   assert.equal(driverAction(closed),null)
+ }
+}
+const member={state:'approved',active:true,area:'Bosmont',listed:false}
+const dash={member,orders:[waiting]}
+const pulse={...member,open:{job:'Placed'}}
+assert(!ordersChanged(dash,pulse))
+assert(ordersChanged(dash,{...pulse,open:{job:'Placed+'}}))
+assert(ordersChanged(dash,{...pulse,open:{}}))
+assert(ordersChanged(dash,{...pulse,active:false}))
+assert(ordersChanged(dash,{...pulse,open:{job:'Preparing'}}))
+assert(ordersChanged(dash,{...pulse,open:{...pulse.open,next:'Placed'}}))
+console.log('Driver offers, early and late claims, pickup, both labels, progress updates and completed orders passed')

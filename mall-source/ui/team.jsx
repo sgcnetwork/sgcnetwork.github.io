@@ -1,3 +1,4 @@
+import {deliveryLabel} from './dispatch.js'
 import React,{useState as state} from 'react'
 import {Search,ArrowLeft,Plus,Copy,ChevronRight,Store,Bike,Pause,Play,Trash2,Undo2,Mail,Download,Check,X,Send,LockKeyhole,UserRound} from 'lucide-react'
 import {AreaFields} from './delivery.jsx'
@@ -136,7 +137,7 @@ function Details({m,act,notify,invite,setInvite,switchTo}){
   </section>}
   <section className="panel stack"><h3>Order history</h3>
    {!m.history.length&&<p>No orders for this {m.role} yet.</p>}
-   {m.history.map(o=>o.status==='Delivered'?<CostEntry key={o.id} {...{o,act,notify}}/>:<div key={o.id} className="spread"><span>{short(o.id)} · {saDate(o.created)} · {o.shop}</span><b>{o.status}</b></div>)}
+   {m.history.map(o=>o.status==='Delivered'?<CostEntry key={o.id} {...{o,act,notify}}/>:<div key={o.id} className="spread"><span>{short(o.id)} · {saDate(o.created)} · {o.shop}</span><b>{deliveryLabel(o)}</b></div>)}
   </section>
  </div>
 }
