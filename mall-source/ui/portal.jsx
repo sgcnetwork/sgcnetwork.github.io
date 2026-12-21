@@ -1,0 +1,136 @@
+import React,{useState as state,useEffect as effect} from 'react'
+import {LayoutDashboard,Store,Bike,Wallet,ClipboardList,Package,LogOut,ShoppingBag,ChevronRight,Power,RefreshCw,Download,ImagePlus,Settings2,Eye,Plus,Clock,UserRound,ArrowUpRight,Truck} from 'lucide-react'
+import {Order,Split} from './partner.jsx'
+import {RoleBar,OwnerTools} from './owner.jsx'
+import {Directory,Figures,CostEntry,Avatar} from './team.jsx'
+import {Catalogue,StoreEditor,PreviewStore} from './merchant.jsx'
+import {downloadStatement} from './statements.js'
+import {roles,money,active,short,photo,friendly} from './data.js'
+import {totals,partnerRows,saDate} from './ledger.js'
+import './portal.css'
+
+const nav={
+ owner:[['Overview',LayoutDashboard],['Vendors',Store],['Drivers',Bike],['Orders',ClipboardList],['Commissions',Wallet]],
+ vendor:[['Overview',LayoutDashboard],['Orders',ClipboardList],['Products',Package],['My store',Settings2],['Store preview',Eye],['Earnings',Wallet]],
+ driver:[['Deliveries',Truck],['History',ClipboardList],['Earnings',Wallet]]
+}
+function Book({data,role,jump}){
+ const rows=partnerRows(data.people,data.orders,role).filter(p=>!p.removed_at).sort((a,b)=>Number(b.state==='pending')-Number(a.state==='pending')||b.summary.company-a.summary.company)
+ const title=roles[role]+'s'
+ return <section className="panel book">
+  <div className="spread"><h3>{title} <span className="num">{rows.length}</span></h3><button className="roleLink" onClick={()=>jump(title)}>Manage <ChevronRight/></button></div>
+  {rows.slice(0,5).map(m=><button className="bookEntry" key={m.id} onClick={()=>jump(title,m.id)}><Avatar person={m}/><span className="fill"><b>{m.label}</b><small>{m.area} · {m.statusLabel}</small></span>
+   <span><b>{money(m.summary.company)}</b><small>Commission</small></span><ChevronRight size={16}/></button>)}
+  {!rows.length&&<div className="empty">{role==='vendor'?<Store/>:<Bike/>}<b>No {role}s yet</b><button className="outlineBtn" onClick={()=>jump(title,'add')}><Plus/>Add {role}</button></div>}
+ </section>
+}
+function WorkSummary({role,data,s,privateOnly,jump,switchTo,act,notify,demo}){
+ const m=data.member,owner=role==='owner',images=m.store_images||{}
+ const pending=data.people.filter(p=>!p.removed_at&&p.state==='pending').length
+ return <>
+ {owner?<><Figures items={[['Completed sales',money(s.sales),s.done.length+' delivered'],['Company · 7%',money(s.company),'Before costs'],privateOnly||demo?['Driver · 5%',money(s.courier),'Test deliveries']:['Company profit',s.profit==null?'Pending':money(s.profit),s.missing?s.missing+' orders need costs':'After entered costs'],['Open orders',s.open.length,pending+' applications']]}/>
+ {!demo&&<div className="panelPair"><Book role="vendor" {...{data,jump}}/><Book role="driver" {...{data,jump}}/></div>}
+ {switchTo&&<OwnerTools member={m} store={data.ownStore} {...{act,switchTo,notify}}/>}</>:<>
+ <section className="storeHeader"><img src={images.cover||data.products.find(p=>p.available&&p.photo)?.photo||photo(m.category)} alt=""/>
+ <div className="storeView"><div className="row">{images.logo&&<img src={images.logo} alt=""/>}<div className="fill"><h2>{m.shop}</h2><span>{[m.category,m.area,m.active?'Open':'Closed'].filter(Boolean).join(' · ')}</span></div></div>
+ {!demo&&<div className="row wrapRow"><button className="lightBtn" onClick={()=>jump('My store')}><Settings2 size={17}/>Store settings</button><button className="ghostWhite" onClick={()=>jump('Products','add')}><Plus size={18}/>Add product</button></div>}</div></section>
+ <Figures items={[['Open orders',s.open.length],['Delivered',s.done.length],['Products listed',data.products.filter(p=>p.available).length],['Vendor · 88%',money(s.seller)]]}/>
+ {switchTo&&<section className="panel spread wrapRow"><div className="fill"><b>{m.listed?'Listed in the mall':'Private store'}</b><small>{m.listed?'Other shoppers can see listed products.':'Only you can see this store. Change visibility in My store.'}</small></div><button className="outlineBtn" onClick={()=>switchTo('shopper','store')}>Shop my store <ArrowUpRight/></button></section>}
+ </>}
+ <div className="spread"><h3>Open orders</h3><button className="roleLink" onClick={()=>jump('Orders')}>All orders <ChevronRight/></button></div>
+ </>
+}
+function Results({role,s,act,notify,privateOnly,demo}){
+ const owner=role==='owner',driver=role==='driver'
+ const amount=owner?s.company:driver?s.courier:s.seller
+ return <>
+ <section className="panel stack">
+  <div className="spread wrapRow"><div><small>{owner?'Company · 7%':driver?'Driver · 5%':'Vendor · 88%'}</small>
+  <h2>{money(amount)} from {s.done.length} deliveries</h2></div>
+  {!!s.done.length&&<button className="outlineBtn" onClick={()=>downloadStatement(s.done,role)}><Download/>Download test statement (CSV)</button>}</div>
+  {owner&&<><div className="spread"><b>Completed sales</b><h3>{money(s.sales)}</h3></div><Split o={{total:s.sales,...s}}/></>}
+  {owner&&!privateOnly&&!demo&&<><div className="spread"><span>Recorded company costs</span><b>{money(s.costs)}</b></div><div className="spread"><strong>Profit after costs</strong><b>{s.profit==null?'Pending':money(s.profit)}</b></div>
+  {s.missing>0&&<small>Record costs for the remaining {s.missing} orders below to calculate profit.</small>}</>}
+  <small>{privateOnly?'Private orders stay separate. ':''}Only delivered orders count. This is a test marketplace. No payouts have been sent.</small>
+ </section>
+ <section className="panel stack"><h3>Delivered orders</h3>
+ {!s.done.length&&<p>No completed deliveries yet.</p>}
+ {s.done.map(o=>owner&&!demo&&!privateOnly?<CostEntry key={o.id} {...{o,act,notify}}/>:<div className="spread" key={o.id}><div className="fill"><b>{o.shop}</b><small>{short(o.id)} · {saDate(o.updated||o.created)}</small></div><strong>{money(owner?o.company:driver?o.courier:o.seller)}</strong></div>)}
+ </section>
+ </>
+}
+
+export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home,signout,Logo,msg,demo=false,previewTools,orders}){
+ const {member:m,orders:every,products}=data,role=m.role,owner=role==='owner',driver=role==='driver',vendor=role==='vendor'
+ const [page,choose]=state(['commissions','mallEarnings'].includes(focus)?'Commissions':focus==='private'&&!driver?'Orders':nav[role][0][0])
+ const [startAt,initial]=state(''),[filter,change]=state('All'),[busy,set]=state(false)
+ const [scope,setScope]=state(focus==='private'||focus==='commissions'?'private':'auto')
+ const testCount=every.filter(o=>o.practice).length,mallCount=every.length-testCount
+ const privateOnly=Boolean(switchTo&&testCount&&(scope==='private'||(scope==='auto'&&!mallCount)))
+ const plain=every.filter(o=>!!o.practice===privateOnly),s=totals(plain)
+ const managing=['Vendors','Drivers'].includes(page),bookRole=page==='Vendors'?'vendor':'driver'
+ const paused=m.state==='suspended',limited=!['approved','suspended'].includes(m.state)
+ const canRun=m.state==='approved'
+ const overview=page==='Overview',work=['Orders','Deliveries','History'].includes(page)
+ const list=overview?s.open.slice(0,4):page==='History'?s.done:driver?s.open:filter==='Active'?s.open:filter==='Delivered'?s.done:filter==='Cancelled'?plain.filter(o=>o.status==='Cancelled'):[...s.open,...plain.filter(o=>!active(o))]
+ const jump=(p,start='')=>{choose(p);initial(start);change('All');window.scrollTo({top:0})}
+ effect(()=>{window.scrollTo({top:0})},[role,focus])
+ effect(()=>{if(paused)jump(driver?'Deliveries':'Orders')},[paused])
+ async function run(op){
+  if(busy)return
+  set(true)
+  try{if(op==='refresh'){await refresh();notify('Dashboard refreshed')}else await act('availability')}
+  catch(e){notify(friendly(e))}finally{set(false)}
+ }
+ return <div className="workspace">
+ <div className="portalTop"><div className="portalWidth">
+  <Logo go={home}/>
+  {switchTo?<RoleBar role={role} switchTo={switchTo} disabled={switching}/>:<div className="portalRole"><b>{roles[role]} dashboard</b></div>}
+  <div className="row"><button className="outlineBtn" onClick={home}><ShoppingBag/>Mall</button>
+   {!demo&&<button className="circle" aria-label="Sign out" title="Sign out" onClick={signout}><LogOut/></button>}
+  </div>
+ </div></div>
+ <div className="portalWidth pageFrame">
+ <aside>
+  <div className="personName">{owner?<span className="partnerPic"><LayoutDashboard size={19}/></span>:<Avatar person={{role,logo:m.store_images?.logo}}/>}<div className="fill"><b>{m.shop||m.name}</b><small>{roles[role]} dashboard</small></div></div>
+  <nav aria-label="Dashboard sections">
+   {nav[role].filter(([p])=>!demo||!['Vendors','Drivers','My store'].includes(p)).filter(([p])=>!paused||p==='Deliveries'||p==='Orders').map(([p,Icon])=>{
+    const num=['Vendors','Drivers'].includes(p)?data.people.filter(row=>!row.removed_at&&row.role===p.toLowerCase().slice(0,-1)&&row.state==='pending').length:p==='Orders'||p==='Deliveries'?s.open.length:0
+    return <button key={p} aria-label={p} aria-current={p===page?'page':undefined} onClick={()=>jump(p)}><Icon size={19}/>{p}{num>0&&<span>{num}</span>}</button>})}
+  </nav>
+  <div className="sideHint"><span className="pill">{demo?'Sample preview':'Test marketplace'}</span><small>No charges, payouts or real deliveries.</small></div>
+ </aside>
+ <main className="portalBody stack">
+  {previewTools}
+  <div className="spread wrapRow">
+   <div><small>{roles[role]} dashboard · {demo?'Preview':'Test mode'}</small><h1>{page}</h1></div>
+   {!demo&&<div className="row wrapRow">
+    {canRun&&!owner&&<button disabled={busy} onClick={()=>run('availability')} className={m.active?'black':'outlineBtn'}><Power/>{vendor?m.active?'Store open · Pause':'Open store':m.active?'Online · Go offline':'Go online'}</button>}
+    <button className="circle" aria-label="Refresh" disabled={busy} onClick={()=>run('refresh')}><RefreshCw/></button>
+   </div>}
+  </div>
+  {limited?<section className="panel stack"><div className="row"><Clock/><h3>Application {m.state}</h3></div><p>{m.state==='pending'?'Your application is with the mall owner for review.':'Contact the mall owner for help with your application.'}</p><button className="soft" onClick={()=>run('refresh')}>Check status</button></section>:<>
+   {paused&&<div className="notice"><p>Paused by the mall owner. You can finish existing orders. New work is on hold.</p></div>}
+   {switchTo&&testCount>0&&!managing&&!['Products','Store preview','My store'].includes(page)&&<div className="scopeChoice" role="group" aria-label="Order totals">
+    <button aria-pressed={!privateOnly} onClick={()=>setScope('mall')}>Mall orders ({mallCount})</button>
+    <button aria-pressed={privateOnly} onClick={()=>setScope('private')}>My tests ({testCount})</button>
+   </div>}
+   {overview&&<WorkSummary {...{data,role,s,jump,switchTo,act,notify,privateOnly,demo}}/>}
+   {managing&&!demo&&<Directory key={page+startAt} role={bookRole} initial={startAt} {...{data,act,notify,switchTo}}/>}
+   {page==='My store'&&canRun&&!demo&&<StoreEditor m={m} managed={!!switchTo} {...{act,notify}}/>}
+   {page==='Store preview'&&<PreviewStore {...{m,products}}/>}
+   {page==='Products'&&canRun&&<Catalogue key={startAt} creating={startAt==='add'} {...{products,act,notify,demo}}/>}
+   {driver&&page==='Deliveries'&&<>
+    <Figures items={[[m.active?'Open jobs':'Assigned',s.open.length],['Delivered',s.done.length],['Driver · 5%',money(s.courier)]]}/>
+    {switchTo&&<OwnerTools member={m} store={data.ownStore} {...{act,switchTo,notify}}/>}
+   </>}
+   {page==='Orders'&&<div className="chips">{['All','Active','Delivered','Cancelled'].map(x=><button className={x===filter?'active':''} key={x} onClick={()=>change(x)}>{x}</button>)}</div>}
+   {(work||overview)&&<>{list.length?<div className="orderGrid">{list.map(o=><Order key={o.id} {...{o,role,act,notify,demo,switchTo}}/>)}</div>:<div className="panel empty"><Package/><b>{driver?page==='History'?'No completed deliveries yet':'No deliveries available':overview?'No open orders':'No matching orders'}</b><p>{driver?'Orders appear when the store marks them ready.':'Order updates will appear here.'}</p></div>}</>}
+   {switchTo&&driver&&page==='Deliveries'&&!s.open.length&&<button className="soft" onClick={()=>switchTo(s.done.length?'owner':'vendor',privateOnly?(s.done.length?'commissions':'private'):(s.done.length?'mallEarnings':''))}>{s.done.length?'View owner commissions':'Open vendor orders'}<ChevronRight/></button>}
+   {['Earnings','Commissions'].includes(page)&&<Results {...{role,s,act,notify,privateOnly,demo}}/>}
+  </>}
+  {demo&&<div className="row"><button className="soft" onClick={home}>Shop samples</button><button className="soft" onClick={orders}>My orders</button></div>}
+ </main></div>
+ {msg&&<div className="toast" role="status">{msg}</div>}
+ </div>
+}

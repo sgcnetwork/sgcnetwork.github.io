@@ -26,3 +26,24 @@ for(const role of ['owner','vendor','driver']){
  assert(!statement([r],role).includes('PRIVATE TEST'))
 }
 console.log('Owner view requests, store images and private test labels passed')
+
+import {totals,partnerRows} from './ui/ledger.js'
+import {partnerCSV} from './ui/statements.js'
+const example={...r,company_cost:150}
+const history=[example,{...r,practice:true},{...r,status:'Ready'},{...r,status:'Cancelled'}]
+const team=[{id:'S-01',name:'Vendor',shop:'=Test store',role:'vendor',state:'approved'},{id:'DR-01',name:'Driver',role:'driver',state:'suspended'}]
+for(const role of ['driver','vendor']){
+ const rows=partnerRows(team,history,role)
+ assert.equal(rows.length,1)
+ assert.equal(rows[0].summary.company,700)
+ assert.equal(rows[0].summary.profit,550)
+ assert.equal(rows[0].summary.open.length,1)
+ assert.equal(rows[0].summary.done.length,1)
+ assert.equal(rows[0].statusLabel,role==='driver'?'Paused':'Approved')
+ assert(partnerCSV(rows,role).includes('"5.50"'))
+}
+assert.equal(totals([r]).profit,null)
+assert.equal(totals([{...r,company_cost:0}]).profit,700)
+assert.equal(totals([{...r,company_cost:900}]).profit,-200)
+assert.equal(withCover({images:{cover:'my-cover'},products:[{photo:'food'}]}).cover,'my-cover')
+console.log('Partner grouping, company costs, private order exclusion and cover photos passed')

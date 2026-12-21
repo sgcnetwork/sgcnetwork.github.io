@@ -25,3 +25,19 @@ Open [Owner access](https://e-lokishini.sgcnetwork.co.za/#owner). The owner acco
 Your store and driver profile start in private mode. The settings buttons in the Vendor and Driver views control listing your store and receiving other jobs in your area. Orders you place in your own store always stay private. Public sample stores still use the separate device preview.
 
 All three linked profiles use the verified owner's existing session. Only the server can authorise these views. The assigned roles for independent shoppers, vendors and drivers do not change.
+
+## Partner directory
+
+In [Owner access](https://e-lokishini.sgcnetwork.co.za/#owner), open **Vendors** or **Drivers**. Select a profile to review contact and service details, orders and earnings. The owner can review applications, pause new work, resume a profile and remove a partner. Paused partners can finish open orders. Deletion closes their sessions, removes their listing and retains their record in **Deleted** for reporting. Restoring a record returns it to paused status.
+
+Use **Add vendor** or **Add driver** to create an approved profile. Copy the one-use setup link and share it privately with that partner. The partner enters the matching email and sets a password. No email is sent automatically. Links expire after 48 hours. **New setup link** replaces an unused invitation.
+
+The **Commissions** page uses delivered orders only. Enter company costs against each order once, including zero if appropriate. Company profit is the 7% share less those costs. Profit stays pending until all delivered orders in the group have costs. Vendor and driver lists are different views of the same orders. Do not add their totals together. Each list can export its current filter as a CSV.
+
+## Vendor dashboard
+
+Open [Vendor sign in](https://e-lokishini.sgcnetwork.co.za/#vendor) or select Vendor from the owner bar. Under **My store** upload a cover, logo and two gallery pictures. Each upload saves immediately. Use **Save store details** for trading hours, description, category, address and contact details. The owner test store stays private unless listed.
+
+**Products** supports two photos per item, price in rand, size or unit, SKU, description and availability. Hide an item temporarily or delete it to remove it from the catalogue. **Store preview** shows the products shoppers will see. Public availability requires an approved store with at least one listed product. **Orders** and **Earnings** show sales and the vendor's share.
+
+The dashboard data service and invitation logic run in the SGC project. Keep service credentials and membership records out of this repository.

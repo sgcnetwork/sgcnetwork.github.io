@@ -52,5 +52,5 @@ export function rolePayload(view,payload={}){
  return view?{...payload,asRole:view}:payload
 }
 export function withCover(store){
- return {...store,cover:store.products.find(p=>p.photo)?.photo||photo(store.cat)}
+ return {...store,cover:store.images?.cover||store.products.find(p=>p.photo)?.photo||photo(store.cat)}
 }
