@@ -1,5 +1,5 @@
 const base='https://bxpexanyoyubxeqqlggh.supabase.co',publishable='sb_publishable_Z0_Y-Bj_G5qw4hMgDbQlgA__jj8rGGq'
-export const areas=['Bosmont','Newclare','Westbury','Coronationville','Sophiatown','Brixton','Auckland Park','Melville','Orlando East','Orlando West','Meadowlands','Dobsonville','Diepkloof','Dube','Mapetla','Zola','Lenasia','Eldorado Park','Mayfair','Fordsburg','Greymont','Florida','Soweto','Johannesburg CBD']
+import {sampleId} from './delivery.js'
 export const cats=['Food','Groceries','Fashion','Beauty','Electronics','Home','Bakery','Pizza','Other']
 export const roles={shopper:'Shopper',vendor:'Vendor',driver:'Driver',owner:'Owner'}
 export const explain={shopper:'Shop locally and follow your orders',vendor:'List products and manage your store',driver:'Find deliveries and track earnings',owner:'Review partners and manage the mall'}
@@ -39,8 +39,8 @@ const stores=[
  ['Slice of Jozi','Pizza',4.8,20,2.3,[['Pepperoni pizza',99,'30 cm thin base with tomato and mozzarella.'],['Margherita',85,'Tomato, basil and mozzarella.'],['Garlic flatbread',42,'Wood-fired with herbs.']]]
 ]
 export const samples=area=>{
- const ix=Math.max(0,areas.indexOf(area)),offset=(ix*3)%stores.length
- return stores.map(([name,cat,rating,mins,km,items],i)=>({id:'sample-'+ix+'-'+i,area,name,cat,rating,mins:mins+ix%3*5,km:(km+.2*(ix%4)).toFixed(1),active:true,demo:true,cover:'./img/shop'+i+'.webp',products:items.map(([title,price,description],j)=>({id:'ex-'+i+'-'+j,title,price:Math.round(price*100),description,available:true}))})).sort((a,b)=>(+a.id.split('-')[2]+offset)%9-(+b.id.split('-')[2]+offset)%9)
+ const key=sampleId(area),ix=typeof key==='number'?key:0,offset=(ix*3)%stores.length
+ return stores.map(([name,cat,rating,mins,km,items],i)=>({id:'sample-'+key+'-'+i,area,name,cat,rating,mins:mins+ix%3*5,km:(km+.2*(ix%4)).toFixed(1),active:true,demo:true,cover:'./img/shop'+i+'.webp',products:items.map(([title,price,description],j)=>({id:'ex-'+i+'-'+j,title,price:Math.round(price*100),description,available:true}))})).sort((a,b)=>(+a.id.split('-')[2]+offset)%9-(+b.id.split('-')[2]+offset)%9)
 }
 export function readLocalOrders(){return get('demoOrders',[])}
 export function mockOrder(store,items,amount,id){

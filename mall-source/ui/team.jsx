@@ -1,6 +1,7 @@
 import React,{useState as state} from 'react'
 import {Search,ArrowLeft,Plus,Copy,ChevronRight,Store,Bike,Pause,Play,Trash2,Undo2,Mail,Download,Check,X,Send,LockKeyhole,UserRound} from 'lucide-react'
-import {areas,cats,roles,money,friendly,short,api} from './data.js'
+import {AreaFields} from './delivery.jsx'
+import {cats,roles,money,friendly,short,api} from './data.js'
 import {saDate,partnerRows,randToCents} from './ledger.js'
 import {exportPartners} from './statements.js'
 
@@ -57,8 +58,8 @@ function Enrol({role,area,act,created,back}){
   <h3>Add {vendor?'vendor':'driver'}</h3>
   <p>Add an approved profile and generate a private link for them to set their password.</p>
   <div className="pair"><label>Full name<input required name="name" minLength={2} maxLength={70}/></label><label>Mobile number<input name="phone" required type="tel" maxLength={16} placeholder="082 123 4567"/></label></div>
-  <div className="pair"><label>Email<input name="email" type="email" required maxLength={160}/></label>
-   <label>{vendor?'Store':'Delivery'} area<select name="area" defaultValue={area}>{options(areas)}</select></label></div>
+  <label>Email<input name="email" type="email" required maxLength={160}/></label>
+  <AreaFields area={area} service/>
   {vendor?<><div className="pair"><label>Store name<input name="shop" required minLength={2} maxLength={60}/></label><label>Category<select name="category">{options(cats)}</select></label></div>
     <label>Pickup address<input name="pickup" required minLength={5} maxLength={180}/></label></>:<label>Vehicle<select name="vehicle">{options(['Bicycle','Motorbike','Scooter','Car','Van'])}</select></label>}
   {err&&<div role="alert" className="error">{err}</div>}

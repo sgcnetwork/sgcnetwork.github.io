@@ -41,3 +41,11 @@ Open [Vendor sign in](https://e-lokishini.sgcnetwork.co.za/#vendor) or select Ve
 **Products** supports two photos per item, price in rand, size or unit, SKU, description and availability. Hide an item temporarily or delete it to remove it from the catalogue. **Store preview** shows the products shoppers will see. Public availability requires an approved store with at least one listed product. **Orders** and **Earnings** show sales and the vendor's share.
 
 The dashboard data service and invitation logic run in the SGC project. Keep service credentials and membership records out of this repository.
+
+## South African delivery areas
+
+The storefront starts in a national view. Select **Deliver to** and then enter a province, city, town or village and an optional suburb or township. Any South African place can be typed. The suggestions are examples and area names from listed stores. The app uses the chosen place names to match orders. It does not verify addresses against a map or check distances.
+
+Vendors and drivers can choose their whole town or a specific suburb. A suburb limits the profile to matching orders there. A store can change its area under **My store** after open orders are complete. Drivers can use **Change area** on **Deliveries** after finishing assigned jobs. Private tests remain available to the owner's own driver profile.
+
+The street, stand or landmark is optional while browsing. You can add a unit and four-digit postal code. Enter or edit these details at checkout using fictional information during testing. The app remembers the area locally and keeps the street details out of local storage. Signed-in orders store the address with the order. It is visible to the shopper, the owner and the assigned driver during delivery. Vendors see the delivery area. Public sample orders use a sample address in their saved history.

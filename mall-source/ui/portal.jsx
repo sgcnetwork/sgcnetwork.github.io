@@ -1,5 +1,6 @@
 import React,{useState as state,useEffect as effect} from 'react'
 import {LayoutDashboard,Store,Bike,Wallet,ClipboardList,Package,LogOut,ShoppingBag,ChevronRight,Power,RefreshCw,Download,ImagePlus,Settings2,Eye,Plus,Clock,UserRound,ArrowUpRight,Truck} from 'lucide-react'
+import {DriverArea} from './delivery.jsx'
 import {Order,Split} from './partner.jsx'
 import {RoleBar,OwnerTools} from './owner.jsx'
 import {Directory,Figures,CostEntry,Avatar} from './team.jsx'
@@ -122,6 +123,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
    {page==='Products'&&canRun&&<Catalogue key={startAt} creating={startAt==='add'} {...{products,act,notify,demo}}/>}
    {driver&&page==='Deliveries'&&<>
     <Figures items={[[m.active?'Open jobs':'Assigned',s.open.length],['Delivered',s.done.length],['Driver · 5%',money(s.courier)]]}/>
+    {!demo&&canRun&&<DriverArea {...{m,act,notify}}/>}
     {switchTo&&<OwnerTools member={m} store={data.ownStore} {...{act,switchTo,notify}}/>}
    </>}
    {page==='Orders'&&<div className="chips">{['All','Active','Delivered','Cancelled'].map(x=><button className={x===filter?'active':''} key={x} onClick={()=>change(x)}>{x}</button>)}</div>}

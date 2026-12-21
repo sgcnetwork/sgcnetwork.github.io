@@ -1,6 +1,7 @@
 import React,{useState as state,useRef as ref} from 'react'
 import {Camera,Plus,ImagePlus,Trash2,Pencil,Search,Eye,EyeOff,ArrowLeft,ArrowRight,Store,Check,Package,MapPin,Clock3,ShoppingBag} from 'lucide-react'
-import {areas,cats,money,photo,friendly,withCover} from './data.js'
+import {AreaFields} from './delivery.jsx'
+import {cats,money,photo,friendly,withCover} from './data.js'
 import {randToCents} from './ledger.js'
 const options=list=>list.map(x=><option key={x}>{x}</option>)
 async function resize(file,limit,width){
@@ -66,7 +67,7 @@ export function StoreEditor({m,managed,act,notify}){
    <div className="divider"/>
    <h3>Contact & collection</h3>
    <div className="pair"><label>Contact name<input name="name" required defaultValue={m.name} minLength={2} maxLength={70}/></label><label>Mobile number<input type="tel" name="phone" required defaultValue={m.phone} maxLength={16}/></label></div>
-   <label>Store area<select name="area" defaultValue={m.area}>{options(managed?[m.area]:areas)}</select></label>
+   <AreaFields area={m.area} service/>
    <label>Pickup address<input name="pickup" required minLength={5} maxLength={180} defaultValue={m.pickup}/></label>
    <small>Shoppers see the area. Your pickup address and contact details stay off the public store page.</small>
    {managed&&<><label className="check"><input type="checkbox" name="listed" defaultChecked={m.listed}/>List this store in the mall</label><small>Leave this off for a private store. Check your details, pictures and products before listing.</small></>}

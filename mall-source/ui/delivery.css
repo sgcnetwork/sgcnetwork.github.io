@@ -1,0 +1,25 @@
+.zaFields{display:grid;gap:14px;min-width:0}
+.zaFields .pair{min-width:0}
+.zaFields datalist,.zaFields [type=hidden]{display:none}
+.zaFields label{line-height:1.3}
+.zaFields input,.zaFields select{height:46px;text-overflow:ellipsis}
+.countryRow,.allZA{display:flex;align-items:center;gap:12px}
+.countryRow{background:#f6f6f6;border-radius:14px;padding:13px 15px}
+.countryRow b{display:block;margin-bottom:2px}
+.countryRow small,.deliveryForm small{font-size:.81rem}
+.unitRow{display:grid;grid-template-columns:minmax(0,1fr) 33%;gap:12px}
+.allZA{justify-content:center;font-size:.91rem;font-weight:700;padding:4px 0}
+.deliveryForm .black{gap:8px}
+.checkoutArea{background:#f5f5f5;border-radius:14px;padding:14px;overflow-wrap:anywhere}
+.checkoutArea .fill{min-width:0}
+.checkoutArea b{display:block;margin-top:2px}
+.checkoutArea .link{font-size:.87rem;white-space:nowrap}
+.destination{min-width:0}
+.destination>span{min-width:0}
+.destination strong{display:inline-block;font-weight:inherit;max-width:min(14vw,210px);overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;white-space:nowrap}
+.countryChoice{gap:8px;font-size:.85rem;line-height:1.45;margin:0 0 18px;color:#474747}
+.countryChoice button{font-weight:700;color:black;text-decoration:underline;text-underline-offset:3px}
+.countryChoice svg,.countryRow svg,.checkoutArea svg{flex:none}
+@media(max-width:760px){.destination strong{max-width:calc(100% - 18px)}.countryChoice{margin-bottom:13px;font-size:.8rem}}
+@media(max-width:430px){.zaFields .pair{grid-template-columns:1fr}.zaFields{gap:12px}.unitRow{grid-template-columns:minmax(0,1fr) 34%}.unitRow label{justify-content:end}}
+@media(max-width:345px){.unitRow{grid-template-columns:1fr}}
