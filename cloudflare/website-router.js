@@ -163,7 +163,10 @@ async function serveElokishini(request,u){
  const mime={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',png:'image/png',webp:'image/webp',ttf:'font/ttf',svg:'image/svg+xml',webmanifest:'application/manifest+json',txt:'text/plain'};
  try{
  const versioned=['mall.html','mall.js','mall.css','sw.js','app.webmanifest'].includes(file)||/^img\/cat[0-8]\.webp$/.test(file);
- const r=await fetch(ORIGIN+'/mall-static/'+file+(versioned?'?v=3534a7011f47':''),{signal:AbortSignal.timeout(12000)});
+ // The router can deploy before Pages. Limit how long a previous build can be cached under a new version.
+ const releaseFile=['mall.js','mall.css','sw.js'].includes(file);
+ const source=ORIGIN+'/mall-static/'+file+(versioned?'?v=3534a7011f47':'')+(releaseFile?'&rev=2':'');
+ const r=await fetch(source,{signal:AbortSignal.timeout(12000),...(releaseFile?{cf:{cacheTtlByStatus:{'200-299':60,'400-599':0}}}:{})});
  if(versioned) headers['Cache-Control']='no-store';
  if(!r.ok)return new Response('Mall temporarily unavailable',{status:503,headers});
  headers['Content-Type']=mime[file.split('.').pop()];
