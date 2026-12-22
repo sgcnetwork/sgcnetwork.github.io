@@ -171,3 +171,12 @@
 .reviewImage .enlarged img{width:auto;height:auto;max-width:none;max-height:none}
 @media(max-width:680px){.docPair{grid-template-columns:1fr;gap:12px}.docPick{min-height:94px;gap:8px}.reviewImage>div:last-child{height:260px}}
 @media print{.driverDocs,.docReview{display:none!important}}
+
+.docQuestions{border-block:1px solid #e4e4e4}
+.docQuestion{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.92rem;padding:12px 0}
+.docQuestion+.docQuestion{border-top:1px solid #eee}.docQuestion .docChoice{width:158px}
+.docQuestion .docChoice button{font-size:.86rem;min-height:34px}
+.vendorDocs .docPair{align-items:stretch}.vendorDocs .docField{grid-template-rows:minmax(40px,auto) 1fr}
+.vendorDocs .docField b,.reviewImage b{min-width:0;overflow-wrap:anywhere}
+.reviewImage .spread{gap:8px}.reviewImage .soft{flex:none}
+@media(max-width:680px){.docQuestion .docChoice{width:100%;max-width:none}.vendorDocs .docField{grid-template-rows:auto 1fr}.vendorDocs .docPair{gap:18px}}

@@ -1,6 +1,7 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {Camera,Check,CheckCircle2,Clock,Eye,EyeOff,LockKeyhole,RefreshCw,Upload,X,ZoomIn,ZoomOut} from 'lucide-react'
 import {api,friendly} from './data.js'
+import {foodCategory,vendorFields,vendorSubmission} from './vendor.js'
 import {saDate} from './ledger.js'
 
 const identityName=kind=>kind==='passport'?'Passport':'ID'
@@ -102,6 +103,78 @@ export function DriverDocuments({docs,member,act,check,managed}){
  </form>
 }
 
+function YesNo({title,value,onChange,disabled}){
+ return <div className="docQuestion">
+   <b>{title}</b>
+   <div role="group" aria-label={title} className="docChoice">
+    {[true,false].map(v=><button key={String(v)} type="button" disabled={disabled} aria-pressed={value===v} onClick={()=>onChange(v)}>
+      {value===v&&<Check size={15}/>}{v?'Yes':'No'}</button>)}
+   </div>
+ </div>
+}
+
+export function VendorDocuments({docs,member,act,check,managed}){
+ const [replace,edit]=useState(false),[kind,choose]=useState(docs?.kind||'id')
+ const [registered,business]=useState(docs?.registered??null),[declared,declare]=useState(docs?.food??null)
+ const [photos,save]=useState({}),[busy,set]=useState(false),[err,fail]=useState('')
+ const automatic=foodCategory(member.category),food=automatic||declared
+ const required=vendorFields({kind,registered,food})
+ const picked=required.map(([key])=>photos[key]).filter(Boolean)
+ const duplicate=new Set(picked).size!==picked.length
+ const ready=vendorSubmission({kind,registered,food},photos)
+ const unanswered=registered===null||food===null
+ if(docs?.approved)return <div className="notice"><CheckCircle2 size={19}/><div><b>Vendor documents approved</b><small>Reviewed on {saDate(docs.approved)}. Photos removed.</small></div></div>
+ if(docs&&!docs.returned&&!replace)return <section className="panel stack formMax" role="status">
+   <div className="row"><Clock/><h3>Vendor documents awaiting review</h3></div>
+   <p>{vendorFields(docs).length} documents received on {saDate(docs.submitted)}. The mall owner will review them before your store can sell to shoppers.</p>
+   {managed&&<small>Switch to Owner and open Vendors to review the documents.</small>}
+   <div className="row wrapRow"><button className="black" onClick={check}>Check status</button>
+    <button className="soft" onClick={()=>edit(true)}>Replace documents</button></div>
+ </section>
+ function select(key,value){
+   save(old=>({...old,[key]:value}));fail('')
+ }
+ async function submit(e){
+   e.preventDefault()
+   if(!ready||busy)return
+   set(true);fail('')
+   try{
+     await act('uploadVendorDocuments',ready)
+     save({});edit(false)
+   }catch(e){fail(friendly(e))}finally{set(false)}
+ }
+ return <form className="panel stack formMax driverDocs vendorDocs" onSubmit={submit}>
+   <div className="spread wrapRow"><h3>{replace?'Replace vendor documents':'Upload vendor documents'}</h3>
+    <span className="pill"><LockKeyhole size={14}/>Private review</span></div>
+   {docs?.returned&&<div role="alert" className="notice">{automatic&&!docs.food?'Your store category now needs a food safety certificate. Submit the updated set of documents.':'The owner requested new documents. Check that all details are clear and submit the full set again.'}</div>}
+   <p>{member.state==='pending'?'Step 2 of 2. ':''}Add your ID or passport, proof of address and bank confirmation letter. Include the certificates that apply to {member.shop}.</p>
+   <div className="docQuestions">
+    <YesNo title="Is your business registered?" value={registered} disabled={busy} onChange={v=>{business(v);if(!v)select('registration','')}}/>
+    {automatic?<div className="docQuestion"><b>Food safety certificate</b><span className="pill">Required for {member.category}</span></div>:
+     <YesNo title="Does a food safety certificate apply to your store?" value={food} disabled={busy} onChange={v=>{declare(v);if(!v)select('safety','')}}/>}
+   </div>
+   <div className="spread wrapRow">
+    <div role="group" aria-label="Identity document" className="docChoice">
+      {['id','passport'].map(k=><button key={k} type="button" disabled={busy} aria-pressed={kind===k} onClick={()=>{if(k!==kind){choose(k);select('identity','')}}}>
+        {k===kind&&<Check size={16}/>}{identityName(k)}</button>)}
+    </div>
+    <small role="status">{unanswered?picked.length+' added':picked.length+' of '+required.length+' added'}</small>
+   </div>
+   <small>One clear photo or screenshot per document. JPG, PNG or WebP up to 10 MB each. For a PDF, take a screenshot of the relevant page.</small>
+   <div className="docPair">
+    {required.map(([key,title])=><DocumentField key={key==='identity'?kind:key} title={title} photo={photos[key]} select={v=>select(key,v)} disabled={busy}/>)}
+   </div>
+   <small>Only the mall owner can open submitted photos to review your application. The app removes them after a decision. Use sample documents when testing.</small>
+   {unanswered&&<small>Answer the certificate questions above to finish.</small>}
+   {duplicate&&<div className="error" role="alert">Choose a different photo for each document.</div>}
+   {err&&<div role="alert" className="error">{err}</div>}
+   <div className="row wrapRow">
+    <button className="black" disabled={busy||!ready}><Upload/>{busy?'Uploading…':'Submit documents'}</button>
+    {replace&&<button type="button" className="soft" disabled={busy} onClick={()=>{edit(false);save({});fail('');choose(docs.kind);business(docs.registered);declare(docs.food)}}>Cancel</button>}
+   </div>
+ </form>
+}
+
 function ReviewImage({title,photo,loaded,failed}){
  const [zoom,toggle]=useState(false)
  return <div className="reviewImage">
@@ -110,11 +183,14 @@ function ReviewImage({title,photo,loaded,failed}){
  </div>
 }
 
-// Photos are requested for one driver on demand, never included in the directory.
+// Only request the selected application when the owner opens it.
 export function DocumentReview({m,act,notify}){
- const docs=m.driverDocs
+ const vendor=m.role==='vendor',docs=vendor?m.vendorDocs:m.driverDocs
+ const subject=vendor?'Vendor':'Driver'
  const [photos,show]=useState(null),[busy,set]=useState(false),[err,fail]=useState('')
  const [seen,loaded]=useState({}),request=useRef(0)
+ const fields=photos?(vendor?vendorFields(photos):[['identity',identityName(photos.kind)],['licence',licenceName]]):[]
+ const complete=fields.length>0&&fields.every(([key])=>seen[key])
  function clear(){request.current++;show(null);loaded({});set(false)}
  useEffect(()=>{
    const hide=()=>{if(document.hidden)clear()}
@@ -127,36 +203,40 @@ export function DocumentReview({m,act,notify}){
    const n=++request.current
    set(true);fail('')
    try{
-     const r=await api('viewDriverDocuments',{id:m.id})
+     const r=await api(vendor?'viewVendorDocuments':'viewDriverDocuments',{id:m.id})
      if(n===request.current)show(r)
    }catch(e){if(n===request.current)fail(friendly(e))}finally{if(n===request.current)set(false)}
  }
  async function decide(approve){
    if(busy||!photos)return
-   const message=approve?(m.state==='suspended'?'Approve these documents and resume ':'Approve these documents for ')+m.label+'? The photos will be removed.':'Remove these photos and ask '+m.label+' to upload new ones in the driver dashboard?'
+   const message=approve?(m.state==='suspended'?'Approve these documents and resume ':'Approve these documents for ')+m.label+'? The photos will be removed.':'Remove these photos and ask '+m.label+' to upload new ones in the '+m.role+' dashboard?'
    if(!confirm(message))return
    set(true);fail('')
    try{
-     await act(approve?'review':'returnDriverDocuments',{id:m.id,revision:photos.revision,...(approve?{state:'approved'}:{})})
-     notify(approve?'Driver documents approved':'New photos requested')
+     await act(approve?'review':vendor?'returnVendorDocuments':'returnDriverDocuments',{id:m.id,revision:photos.revision,...(approve?{state:'approved'}:{})})
+     notify(approve?subject+' documents approved':'New photos requested')
    }catch(e){fail(friendly(e))}finally{clear()}
  }
- if(docs?.approved)return <div className="row"><CheckCircle2 size={19}/><small>{identityName(docs.kind)} and driver’s licence approved on {saDate(docs.approved)}. Photos removed.</small></div>
+ if(docs?.approved)return <div className="row"><CheckCircle2 size={19}/><small>{vendor?'Vendor documents':identityName(docs.kind)+' and driver’s licence'} approved on {saDate(docs.approved)}. Photos removed.</small></div>
  if(!docs||docs.returned)return <div className="notice"><Clock size={18}/><div><b>{docs?.returned?'New photos requested':'Waiting for documents'}</b>
-   <small>Approval requires an ID or passport and a driver’s licence.</small></div></div>
+   <small>{vendor?'The vendor must submit an ID or passport, proof of address, a bank confirmation letter and any applicable certificates.':'Approval requires an ID or passport and a driver’s licence.'}</small></div></div>
  return <section className="stack docReview">
    <div className="spread wrapRow">
-    <div><b>{identityName(docs.kind)} and driver’s licence</b><small>Submitted on {saDate(docs.submitted)} · Private review</small></div>
+    <div><b>{vendor?vendorFields(docs).length+' vendor documents':identityName(docs.kind)+' and driver’s licence'}</b><small>Submitted on {saDate(docs.submitted)} · Private review</small></div>
     <button className="outlineBtn" onClick={open} disabled={busy}>{photos?<EyeOff/>:<Eye/>}{photos?'Hide documents':busy?'Opening…':'Review documents'}</button>
    </div>
    {photos&&<>
+    {vendor&&<div className="notice"><div><b>Vendor declarations</b>
+      <small>Registered business · {photos.registered?'Yes':'No'}</small>
+      <small>Food safety certificate · {photos.food?'Applicable':'Declared not applicable'}</small>
+    </div></div>}
     <div className="docPair">
-     {['identity','licence'].map(field=><ReviewImage key={field} title={field==='identity'?identityName(photos.kind):licenceName} photo={photos[field]}
+     {fields.map(([field,title])=><ReviewImage key={field} title={title} photo={vendor?photos.photos[field]:photos[field]}
        loaded={()=>loaded(s=>({...s,[field]:true}))} failed={()=>fail('A photo cannot be displayed. Request new photos.')}/>)}
     </div>
-    <small>Check the driver’s details and licence validity. Both photos will be removed when you make a decision.</small>
+    <small>{vendor?'Check the vendor’s declarations and all documents.':'Check the driver’s details and licence validity.'} The photos will be removed when you make a decision.</small>
     <div className="row wrapRow">
-      <button className="black" disabled={busy||!seen.identity||!seen.licence} onClick={()=>decide(true)}><Check/>{m.state==='suspended'?'Approve and resume':m.state==='pending'?'Approve driver':'Approve documents'}</button>
+      <button className="black" disabled={busy||!complete} onClick={()=>decide(true)}><Check/>{m.state==='suspended'?'Approve and resume':m.state==='pending'?'Approve '+m.role:'Approve documents'}</button>
       <button className="soft" disabled={busy} onClick={()=>decide(false)}><RefreshCw/>Request new photos</button>
     </div>
    </>}

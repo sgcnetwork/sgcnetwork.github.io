@@ -30,9 +30,19 @@ All three linked profiles use the verified owner's existing session. Only the se
 
 In [Owner access](https://e-lokishini.sgcnetwork.co.za/#owner), open **Vendors** or **Drivers**. Select a profile to review contact and service details, orders and earnings. The owner can review applications, pause new work, resume a profile and remove a partner. Paused partners can finish open orders. Deletion closes their sessions, removes their listing and retains their record in **Deleted** for reporting. Restoring a record returns it to paused status.
 
-Use **Add vendor** or **Add driver** to create a profile. Copy the one-use setup link and share it privately with that partner. The partner enters the matching email and sets a password. Invited drivers then submit documents for review. No email is sent automatically. Links expire after 48 hours. **New setup link** replaces an unused invitation.
+Use **Add vendor** or **Add driver** to create a profile. Copy the one-use setup link and share it privately with that partner. The partner enters the matching email, sets a password and submits documents for review. No email is sent automatically. Links expire after 48 hours. **New setup link** replaces an unused invitation.
 
 The **Commissions** page uses delivered orders only. Enter company costs against each order once, including zero if appropriate. Company profit is the 7% share less those costs. Profit stays pending until all delivered orders in the group have costs. Vendor and driver lists are different views of the same orders. Do not add their totals together. Each list can export its current filter as a CSV.
+
+## Vendor applications
+
+New and invited vendors submit an ID or passport, proof of address and a bank confirmation letter. Registered businesses also include a business registration certificate. Food, Bakery and Pizza stores must include a food safety certificate. Other stores answer whether the certificate applies and provide it if they answer yes.
+
+Use a clear JPG, PNG or WebP photo or screenshot of each document, up to 10 MB each. For PDFs, capture the relevant page. Use sample documents during tests. The preview stays on the device until the vendor selects **Submit documents**. Vendors can replace the full set while it awaits review.
+
+In **Owner → Vendors**, choose a vendor and select **Review documents**. Check the declarations and photos before approving. Choose **Request new photos** to ask for corrections through the dashboard. The app clears the submitted photos after approval, decline or a request for replacements. Approved profiles keep the review date and document types. Documents are excluded from the public catalogue, orders and CSV reports.
+
+Public listings require approval. Switching into a food category without an approved food certificate pauses the public listing until the owner reviews an updated submission. Private owner test orders require no documents.
 
 ## Vendor dashboard
 

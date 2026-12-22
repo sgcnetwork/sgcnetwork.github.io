@@ -31,7 +31,7 @@ import {totals,partnerRows,awaitingReview} from './ui/ledger.js'
 import {partnerCSV} from './ui/statements.js'
 const example={...r,company_cost:150}
 const history=[example,{...r,practice:true},{...r,status:'Ready'},{...r,status:'Cancelled'}]
-const team=[{id:'S-01',name:'Vendor',shop:'=Test store',role:'vendor',state:'approved'},{id:'DR-01',name:'Driver',role:'driver',state:'suspended'}]
+const team=[{id:'S-01',name:'Vendor',shop:'=Test store',role:'vendor',state:'approved',vendorDocs:{approved:'confirmed'}},{id:'DR-01',name:'Driver',role:'driver',state:'suspended'}]
 for(const role of ['driver','vendor']){
  const rows=partnerRows(team,history,role)
  assert.equal(rows.length,1)
@@ -60,8 +60,28 @@ const reviewed=driverRow({state:'approved',driverDocs:{...submitted,approved:'co
 assert.equal(reviewed.statusLabel,'Approved')
 assert(!awaitingReview(reviewed))
 assert(!/passport|confirmed|2026-12-22/.test(partnerCSV([reviewed],'driver')))
-assert(awaitingReview({role:'vendor',state:'pending'}))
+assert(!awaitingReview({role:'vendor',state:'pending'}))
 console.log('Driver document review, invitations and report privacy passed')
+
+import {vendorFields,vendorSubmission,foodCategory} from './ui/vendor.js'
+for(const category of ['Food','Bakery','Pizza'])assert(foodCategory(category))
+assert(!foodCategory('Other'))
+for(const registered of [false,true])for(const food of [false,true]){
+ const choice={kind:'passport',registered,food}
+ const fields=vendorFields(choice)
+ assert.deepEqual(fields.map(([k])=>k),['identity','address','bank',...(registered?['registration']:[]),...(food?['safety']:[])])
+ const photos=Object.fromEntries(fields.map(([k])=>[k,'test '+k]))
+ assert.deepEqual(vendorSubmission(choice,{...photos,unneeded:'skip'}),{...choice,photos})
+ for(const [key] of fields)assert.equal(vendorSubmission(choice,{...photos,[key]:''}),null)
+ assert.equal(vendorSubmission(choice,{...photos,bank:photos.address}),null)
+ for(const key of ['food','registered'])assert.equal(vendorSubmission({...choice,[key]:null},photos),null)
+}
+const vendorRow=docs=>partnerRows([{...team[0],vendorDocs:docs}],[],'vendor')[0]
+assert.equal(vendorRow(null).statusLabel,'Pending')
+assert(awaitingReview(vendorRow(submitted)))
+assert(!awaitingReview(vendorRow({...submitted,returned:'returned'})))
+assert(!/passport|confirmed/.test(partnerCSV([vendorRow({...submitted,approved:'confirmed'})],'vendor')))
+console.log('Vendor declarations, certificate requirements, complete submissions and privacy passed')
 
 import {provinces,original,areaKey,parts,fullArea,covers,sameArea,emptyAddress,addressText,addressError,towns,national} from './ui/delivery.js'
 import {samples} from './ui/data.js'

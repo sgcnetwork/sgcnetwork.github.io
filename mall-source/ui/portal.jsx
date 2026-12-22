@@ -1,5 +1,5 @@
 import {DeviceAlerts,Offers} from './alerts.jsx'
-import {DriverDocuments} from './documents.jsx'
+import {DriverDocuments,VendorDocuments} from './documents.jsx'
 import {offered} from './dispatch.js'
 import React,{useState as state,useEffect as effect} from 'react'
 import {LayoutDashboard,Store,Bike,Wallet,ClipboardList,Package,LogOut,ShoppingBag,ChevronRight,Power,RefreshCw,Download,ImagePlus,Settings2,Eye,Plus,Clock,UserRound,ArrowUpRight,Truck} from 'lucide-react'
@@ -36,10 +36,10 @@ function WorkSummary({role,data,s,privateOnly,jump,switchTo,act,notify,demo}){
  {!demo&&<div className="panelPair"><Book role="vendor" {...{data,jump}}/><Book role="driver" {...{data,jump}}/></div>}
  {switchTo&&<OwnerTools member={m} store={data.ownStore} {...{act,switchTo,notify}}/>}</>:<>
  <section className="storeHeader"><img src={images.cover||data.products.find(p=>p.available&&p.photo)?.photo||photo(m.category)} alt=""/>
- <div className="storeView"><div className="row">{images.logo&&<img src={images.logo} alt=""/>}<div className="fill"><h2>{m.shop}</h2><span>{[m.category,m.area,m.active?'Open':'Closed'].filter(Boolean).join(' · ')}</span></div></div>
+ <div className="storeView"><div className="row">{images.logo&&<img src={images.logo} alt=""/>}<div className="fill"><h2>{m.shop}</h2><span>{[m.category,m.area,!demo&&(!switchTo||m.listed)&&!data.vendorDocs?.approved?'Pending verification':m.active?'Open':'Closed'].filter(Boolean).join(' · ')}</span></div></div>
  {!demo&&<div className="row wrapRow"><button className="lightBtn" onClick={()=>jump('My store')}><Settings2 size={17}/>Store settings</button><button className="ghostWhite" onClick={()=>jump('Products','add')}><Plus size={18}/>Add product</button></div>}</div></section>
  <Figures items={[['Open orders',s.open.length],['Delivered',s.done.length],['Products listed',data.products.filter(p=>p.available).length],['Vendor · 88%',money(s.seller)]]}/>
- {switchTo&&<section className="panel spread wrapRow"><div className="fill"><b>{m.listed?'Listed in the mall':'Private store'}</b><small>{m.listed?'Other shoppers can see listed products.':'Only you can see this store. Change visibility in My store.'}</small></div><button className="outlineBtn" onClick={()=>switchTo('shopper','store')}>Shop my store <ArrowUpRight/></button></section>}
+ {switchTo&&<section className="panel spread wrapRow"><div className="fill"><b>{m.listed?data.vendorDocs?.approved?'Listed in the mall':'Listing pending review':'Private store'}</b><small>{m.listed?data.vendorDocs?.approved?'Other shoppers can see listed products.':'Submit vendor documents for approval to make this store public.':'Only you can see this store. Change visibility in My store.'}</small></div><button className="outlineBtn" onClick={()=>switchTo('shopper','store')}>Shop my store <ArrowUpRight/></button></section>}
  </>}
  <div className="spread"><h3>Open orders</h3><button className="roleLink" onClick={()=>jump('Orders')}>All orders <ChevronRight/></button></div>
  </>
@@ -74,8 +74,9 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
  const plain=every.filter(o=>!!o.practice===privateOnly),s=totals(plain)
  const managing=['Vendors','Drivers'].includes(page),bookRole=page==='Vendors'?'vendor':'driver'
  const paused=m.state==='suspended',limited=!['approved','suspended'].includes(m.state)
- const needsDocs=driver&&!demo&&(!switchTo||m.listed)&&m.state!=='declined'
- const documentsDue=needsDocs&&!data.driverDocs?.approved
+ const needsDocs=(vendor||driver)&&!demo&&(!switchTo||m.listed)&&m.state!=='declined'
+ const documentsDue=driver&&needsDocs&&!data.driverDocs?.approved
+ const storePending=vendor&&needsDocs&&!data.vendorDocs?.approved
  const canRun=m.state==='approved'&&(!documentsDue||!!switchTo)
  const overview=page==='Overview',work=['Orders','Deliveries','History'].includes(page)
  const available=driver?s.open.filter(offered):[],claimed=driver?s.open.filter(o=>!offered(o)):[]
@@ -114,7 +115,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
  <aside>
   <div className="personName">{owner?<span className="partnerPic"><LayoutDashboard size={19}/></span>:<Avatar person={{role,logo:m.store_images?.logo}}/>}<div className="fill"><b>{m.shop||m.name}</b><small>{roles[role]} dashboard</small></div></div>
   <nav aria-label="Dashboard sections">
-   {nav[role].filter(([p])=>!demo||!['Vendors','Drivers','My store'].includes(p)).filter(([p])=>!paused||p==='Deliveries'||p==='Orders').map(([p,Icon])=>{
+   {nav[role].filter(([p])=>!vendor||!limited||p==='Overview').filter(([p])=>!demo||!['Vendors','Drivers','My store'].includes(p)).filter(([p])=>!paused||p==='Deliveries'||p==='Orders').map(([p,Icon])=>{
     const num=['Vendors','Drivers'].includes(p)?data.people.filter(row=>row.role===p.toLowerCase().slice(0,-1)&&awaitingReview(row)).length:p==='Orders'||p==='Deliveries'?s.open.length:0
     return <button key={p} aria-label={p} aria-current={p===page?'page':undefined} onClick={()=>jump(p)}><Icon size={19}/>{p}{num>0&&<span>{num}</span>}</button>})}
   </nav>
@@ -125,13 +126,14 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
   <div className="spread wrapRow">
    <div><small>{roles[role]} dashboard · {demo?'Preview':'Test mode'}</small><h1>{page}</h1></div>
    {!demo&&<div className="row wrapRow">
-    {canRun&&!owner&&<button disabled={busy} onClick={()=>run('availability')} className={m.active?'black':'outlineBtn'}><Power/>{vendor?m.active?'Store open · Pause':'Open store':m.active?'Online · Go offline':'Go online'}</button>}
+    {canRun&&!owner&&!storePending&&<button disabled={busy} onClick={()=>run('availability')} className={m.active?'black':'outlineBtn'}><Power/>{vendor?m.active?'Store open · Pause':'Open store':m.active?'Online · Go offline':'Go online'}</button>}
     <button className="circle" aria-label="Refresh" disabled={busy} onClick={()=>run('refresh')}><RefreshCw/></button>
    </div>}
   </div>
   {stale&&<div className="notice" role="alert">Reconnecting. Order updates may be delayed.</div>}
   {driver&&canRun&&m.active&&<Offers orders={every} show={showOffer}/>}
-  {needsDocs&&(limited||page==='Deliveries')&&<DriverDocuments key={m.id+(data.driverDocs?.submitted||'')+(data.driverDocs?.returned||'')} docs={data.driverDocs} member={m} managed={!!switchTo} act={act} check={()=>run('refresh')}/>}
+  {vendor&&needsDocs&&(limited||overview||(storePending&&(page==='My store'||paused)))&&<VendorDocuments key={m.id+JSON.stringify(data.vendorDocs||{})+m.category} docs={data.vendorDocs} member={m} managed={!!switchTo} act={act} check={()=>run('refresh')}/>}
+  {driver&&needsDocs&&(limited||page==='Deliveries')&&<DriverDocuments key={m.id+(data.driverDocs?.submitted||'')+(data.driverDocs?.returned||'')} docs={data.driverDocs} member={m} managed={!!switchTo} act={act} check={()=>run('refresh')}/>}
   {limited?(!needsDocs&&<section className="panel stack"><div className="row"><Clock/><h3>Application {m.state}</h3></div><p>{m.state==='pending'?'Your application is with the mall owner for review.':'Contact the mall owner for help with your application.'}</p><button className="soft" onClick={()=>run('refresh')}>Check status</button></section>):<>
    {paused&&<div className="notice"><p>Paused by the mall owner. You can finish existing orders. New work is on hold.</p></div>}
    {switchTo&&testCount>0&&!managing&&!['Products','Store preview','My store'].includes(page)&&<div className="scopeChoice" role="group" aria-label="Order totals">
@@ -140,7 +142,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
    </div>}
    {overview&&<WorkSummary {...{data,role,s,jump,switchTo,act,notify,privateOnly,demo}}/>}
    {managing&&!demo&&<Directory key={page+startAt} role={bookRole} initial={startAt} {...{data,act,notify,switchTo}}/>}
-   {page==='My store'&&canRun&&!demo&&<StoreEditor m={m} managed={!!switchTo} {...{act,notify}}/>}
+   {page==='My store'&&canRun&&!demo&&<StoreEditor m={m} docs={data.vendorDocs} managed={!!switchTo} {...{act,notify}}/>}
    {page==='Store preview'&&<PreviewStore {...{m,products}}/>}
    {page==='Products'&&canRun&&<Catalogue key={startAt} creating={startAt==='add'} {...{products,act,notify,demo}}/>}
    {driver&&page==='Deliveries'&&<>

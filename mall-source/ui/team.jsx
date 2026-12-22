@@ -3,7 +3,7 @@ import React,{useState as state} from 'react'
 import {Search,ArrowLeft,Plus,Copy,ChevronRight,Store,Bike,Pause,Play,Trash2,Undo2,Mail,Download,Check,X,Send,LockKeyhole,UserRound} from 'lucide-react'
 import {AreaFields} from './delivery.jsx'
 import {cats,roles,money,friendly,short,api} from './data.js'
-import {saDate,partnerRows,randToCents,awaitingReview} from './ledger.js'
+import {saDate,partnerRows,randToCents,awaitingReview,documentsFor} from './ledger.js'
 import {DocumentReview} from './documents.jsx'
 import {exportPartners} from './statements.js'
 
@@ -58,7 +58,7 @@ function Enrol({role,area,act,created,back}){
  }
  return <form onSubmit={submit} className="panel stack formMax">
   <h3>Add {vendor?'vendor':'driver'}</h3>
-  <p>{vendor?'Add an approved profile and generate a private link for them to set their password.':'Create a private setup link. The driver sets a password and submits an ID or passport and a driver’s licence for your review.'}</p>
+  <p>{vendor?'Create a private setup link. The vendor sets a password and submits their identity, address, bank and applicable business documents for your review.':'Create a private setup link. The driver sets a password and submits an ID or passport and a driver’s licence for your review.'}</p>
   <div className="pair"><label>Full name<input required name="name" minLength={2} maxLength={70}/></label><label>Mobile number<input name="phone" required type="tel" maxLength={16} placeholder="082 123 4567"/></label></div>
   <label>Email<input name="email" type="email" required maxLength={160}/></label>
   <AreaFields area={area} service/>
@@ -96,7 +96,7 @@ export function Figures({items}){
 }
 function Details({m,act,notify,invite,setInvite,switchTo}){
  const [busy,set]=state(false),[err,fail]=state(''),[info,show]=state(null),[fetching,read]=state(false)
- const vendor=m.role==='vendor',s=m.summary
+ const vendor=m.role==='vendor',s=m.summary,docs=documentsFor(m)
  async function run(op,move){
   if(busy)return
   const prompts={removePartner:'Delete '+m.label+'? Sign-in and listing access will end. The profile and order history will remain under Deleted.',restorePartner:'Restore '+m.label+' as paused?',newInvite:'Create a new link for '+m.label+'? The previous link will expire.',review:({approved:'Approve or resume ',suspended:'Pause new work for ',declined:'Decline '})[move]+m.label+'?'}
@@ -115,12 +115,12 @@ function Details({m,act,notify,invite,setInvite,switchTo}){
   <section className="panel stack">
    <div className="row"><Avatar person={m}/><div className="fill"><h3>{m.label}</h3><small>{m.statusLabel} · {roles[m.role]}{m.managed?' · Owner profile':''}</small></div></div>
    <dl className="facts">{fields.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'Not provided'}</dd></div>)}</dl>
-   {!vendor&&!m.removed_at&&!m.invited&&m.state!=='declined'&&<DocumentReview key={JSON.stringify(m.driverDocs)} {...{m,act,notify}}/>}
+   {!m.removed_at&&!m.invited&&m.state!=='declined'&&<DocumentReview key={JSON.stringify(docs)} {...{m,act,notify}}/>}
    {m.managed?<button className="soft" onClick={()=>switchTo(m.role)}>Open my {m.role} dashboard</button>:<div className="row wrapRow">
     {m.removed_at?button('restorePartner','Restore',Undo2):<>
-     {(vendor||m.driverDocs?.approved)&&(m.state==='approved'?button('review','Pause',Pause,'suspended'):button('review',m.state==='suspended'?'Resume':'Approve',Play,'approved',true))}
+     {docs?.approved&&(m.state==='approved'?button('review','Pause',Pause,'suspended'):button('review',m.state==='suspended'?'Resume':'Approve',Play,'approved',true))}
      {m.state==='pending'&&!m.invited&&button('review','Decline',X,'declined')}
-     {m.invited&&(m.state==='approved'||!vendor)&&button('newInvite','New setup link',Mail)}
+     {m.invited&&button('newInvite','New setup link',Mail)}
      {button('removePartner','Delete',Trash2)}
     </>}
    </div>}
@@ -170,7 +170,7 @@ export function Directory({role,data,act,notify,switchTo,initial=''}){
    <div className="rosterHeader"><span>{vendor?'Store':'Driver'}</span><span>Status</span><span>Delivered</span><span>{vendor?'Sales':'Driver share'}</span><span>Company 7%</span><span>Profit</span><span/></div>
    {rows.map(p=><button className="rosterRow" key={p.id} onClick={()=>{select(p.id);window.scrollTo({top:0})}}>
     <span className="row"><Avatar person={p}/><span className="fill"><b>{p.label}</b><small>{p.area} · {p.category||p.vehicle}</small>
-      {!vendor&&!p.invited&&!p.removed_at&&p.state!=='declined'&&<small>{p.driverDocs?.approved?'Documents approved':awaitingReview(p)?'Ready for review':p.driverDocs?.returned?'New photos requested':'Waiting for documents'}</small>}
+      {!p.invited&&!p.removed_at&&p.state!=='declined'&&<small>{documentsFor(p)?.approved?'Documents approved':awaitingReview(p)?'Ready for review':documentsFor(p)?.returned?'New photos requested':'Waiting for documents'}</small>}
     </span></span>
     <span><span className="pill">{p.statusLabel==='Approved'?stateLabel(p):p.statusLabel}</span></span><span data-label="Delivered">{p.summary.done.length}</span>
     <span data-label={vendor?'Sales':'Driver share'}>{money(vendor?p.summary.sales:p.summary.courier)}</span><span data-label="Company 7%">{money(p.summary.company)}</span>

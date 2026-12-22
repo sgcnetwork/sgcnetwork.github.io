@@ -2,6 +2,7 @@ import React,{useState as state,useRef as ref} from 'react'
 import {Camera,Plus,ImagePlus,Trash2,Pencil,Search,Eye,EyeOff,ArrowLeft,ArrowRight,Store,Check,Package,MapPin,Clock3,ShoppingBag} from 'lucide-react'
 import {AreaFields} from './delivery.jsx'
 import {cats,money,photo,friendly,withCover} from './data.js'
+import {foodCategory} from './vendor.js'
 import {randToCents} from './ledger.js'
 const options=list=>list.map(x=><option key={x}>{x}</option>)
 async function resize(file,limit,width){
@@ -41,14 +42,16 @@ function PhotoField({title,src,save,wide=false,product=false}){
    {err&&<small role="alert">{err}</small>}
  </div>
 }
-export function StoreEditor({m,managed,act,notify}){
+export function StoreEditor({m,docs,managed,act,notify}){
  const [error,fail]=state(''),[busy,set]=state(false)
  const pictures=m.store_images||{}
  async function save(e){
   e.preventDefault();if(busy)return
   const changes=Object.fromEntries(new FormData(e.currentTarget))
   changes.listed=changes.listed==='on'
-  if(managed&&!m.listed&&changes.listed&&!confirm('List this store and its available products in the mall?'))return
+  if(docs&&!docs.food&&!docs.returned&&foodCategory(changes.category)){
+   if(!confirm('This category requires a food safety certificate. Your public listing will pause until the owner approves the updated documents. Continue?'))return
+  }else if(managed&&!m.listed&&changes.listed&&!confirm(docs?.approved?'List this store and its available products in the mall?':'Save these settings and open the vendor document form?'))return
   set(true);fail('')
   try{await act('saveStore',changes);notify('Store details saved')}
   catch(e){fail(friendly(e))}finally{set(false)}
@@ -70,7 +73,7 @@ export function StoreEditor({m,managed,act,notify}){
    <AreaFields area={m.area} service/>
    <label>Pickup address<input name="pickup" required minLength={5} maxLength={180} defaultValue={m.pickup}/></label>
    <small>Shoppers see the area. Your pickup address and contact details stay off the public store page.</small>
-   {managed&&<><label className="check"><input type="checkbox" name="listed" defaultChecked={m.listed}/>List this store in the mall</label><small>Leave this off for a private store. Check your details, pictures and products before listing.</small></>}
+   {managed&&<><label className="check"><input type="checkbox" name="listed" defaultChecked={m.listed}/>List this store in the mall</label><small>Public listings require approved vendor documents. Leave this off for a private test store.</small></>}
    {error&&<div role="alert" className="error">{error}</div>}
    <button className="black" disabled={busy}><Check/>{busy?'Saving…':'Save store details'}</button>
   </form>

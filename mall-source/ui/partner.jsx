@@ -21,7 +21,7 @@ export function Access({role,join:requestedJoin,joining,area,enter,me,signout}){
  if(me)return <div className="pad stack"><p>You’re signed in as {me.name} ({roles[me.role]}). Sign out to switch accounts.</p><button onClick={signout} className="black">Sign out</button></div>
  return <form className="pad stack" onSubmit={submit}>
  {!owner&&<div className="chips tabs">{[false,true].map(v=><button type="button" key={String(v)} className={join===v?'active':''} onClick={()=>{joining(v);fail('')}}>{v?'Create account':'Sign in'}</button>)}</div>}
- <p>{owner?'Use your SGC email and password to access all four views.':join&&role==='driver'?'Step 1 of 2. Create your account, then upload your ID or passport and your driver’s licence for owner approval.':join&&role==='vendor'?'The mall owner reviews your application before you can sell.':explain[role]+'.'}</p>
+ <p>{owner?'Use your SGC email and password to access all four views.':join&&role==='driver'?'Step 1 of 2. Create your account, then upload your ID or passport and your driver’s licence for owner approval.':join&&role==='vendor'?'Step 1 of 2. Add your store details, then submit an ID or passport, proof of address, a bank confirmation letter and any applicable certificates for owner approval.':explain[role]+'.'}</p>
  {join&&<><label>Full name<input name="name" autoComplete="name" minLength="2" maxLength="70" required placeholder="Your full name"/></label>
  <label>Mobile number<input name="phone" type="tel" autoComplete="tel" maxLength="16" required placeholder="082 123 4567"/></label>
  <AreaFields area={area} service={role!=='shopper'}/>
@@ -31,7 +31,7 @@ export function Access({role,join:requestedJoin,joining,area,enter,me,signout}){
  <label>{owner?'SGC email':'Email'}<input name="email" type="email" required autoComplete="username" placeholder="you@example.com" maxLength="160"/></label>
  <label>{owner?'SGC password':'Password'}<div className="pw"><input name="password" type={show?'text':'password'} autoComplete={join?'new-password':'current-password'} placeholder={join?'At least 10 characters':'Password'} minLength={join?10:1} maxLength={owner?250:72} required/><button type="button" aria-label={show?'Hide password':'Show password'} onClick={()=>reveal(!show)}>{show?<EyeOff size={19}/>:<Eye size={19}/>}</button></div></label>
  {join&&<small>Test marketplace. Your profile is saved. {role==='vendor'?'Your shop and products become visible in your area once approved.':role==='driver'?'Your details are shared with the owner for review.':role==='shopper'?'The owner and your assigned driver can see your delivery address during a job.':''}</small>}
- <Failure msg={err}/><button className="black" disabled={busy}>{busy?'Please wait…':join?role==='shopper'?'Create shopper account':role==='driver'?'Continue to documents':'Submit application':'Sign in as '+roles[role].toLowerCase()}</button>
+ <Failure msg={err}/><button className="black" disabled={busy}>{busy?'Please wait…':join?role==='shopper'?'Create shopper account':'Continue to documents':'Sign in as '+roles[role].toLowerCase()}</button>
  </form>
 }
 const priceLabel={seller:'Vendor · 88%',company:'Company · 7%',courier:'Driver · 5%'}
