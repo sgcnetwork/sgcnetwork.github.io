@@ -28,7 +28,7 @@ self.addEventListener('push',event=>{
    const titles={Placed:'New delivery available',Ready:'Ready for pickup',Cancelled:'Delivery cancelled'}
    if(!data||!Object.hasOwn(titles,data.kind)||!/^([a-f0-9-]{36})$/i.test(data.id))return
    const ref='#'+data.id.slice(0,7).toUpperCase()
-   const info={body:'E-LOKISHINI MALL · Test order '+ref,tag:'elm-'+data.id,icon:'./icon-192.png',renotify:true}
+   const info={body:'E-LOKISHINI MALL · Order '+ref,tag:'elm-'+data.id,icon:'./icon-192.png',renotify:true}
    await self.registration.showNotification(titles[data.kind],info)
    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true})
    for(const client of windows)client.postMessage({type:'elm:driverUpdate'})

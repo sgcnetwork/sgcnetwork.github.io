@@ -182,3 +182,18 @@ assert(ordersChanged(dash,{...pulse,active:false}))
 assert(ordersChanged(dash,{...pulse,open:{job:'Preparing'}}))
 assert(ordersChanged(dash,{...pulse,open:{...pulse.open,next:'Placed'}}))
 console.log('Driver offers, early and late claims, pickup, both labels, progress updates and completed orders passed')
+
+import {financeCSV} from './ui/statements.js'
+const liveOrder={...r,paymode:'payfast',paymentState:'paid'}
+const reversed={...liveOrder,paymentState:'refunded'}
+const settlementLines=['driver','vendor','mall','sgc'].map(kind=>({kind,order:r.id,reference:'ref-'+kind,state:'settled',created:r.created,amount:500,number:'secret-info'}))
+const liveDriver=statement([liveOrder],'driver',settlementLines)
+assert(liveDriver.includes('"PayFast"')&&liveDriver.includes('ref-driver')&&!liveDriver.includes('ref-vendor'))
+assert(!liveDriver.includes('Simulated')&&!liveDriver.includes('secret-info'))
+assert(!statement([reversed],'owner').includes(r.id))
+assert.equal(totals([reversed,liveOrder,{...r,paymode:'test'}]).sales,12650)
+assert.equal(totals([{...r,paymode:'test',practice:true}]).sales,12650)
+assert(!financeCSV(settlementLines,true).includes('secret-info'))
+const receipts=financeCSV([{pf:'123',shop:'=formula',created:r.created,gross:12650,fee:399,reason:'secret-info'}],false)
+assert(receipts.includes('"126.50","3.99"')&&receipts.includes("'=formula")&&!receipts.includes('secret-info'))
+console.log('Live statement, settlement privacy, refund and receipt exports passed')

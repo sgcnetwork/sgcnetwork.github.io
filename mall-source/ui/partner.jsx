@@ -1,3 +1,4 @@
+import {BuyerPayments,paymentLabel} from './payments.jsx'
 import {prettyDistance} from './pricing.js'
 import {PinLink} from './pins.jsx'
 import {deliveryLabel,deliveryStage,driverAction,offered,delivering} from './dispatch.js'
@@ -32,7 +33,7 @@ export function Access({role,join:requestedJoin,joining,area,enter,me,signout}){
  </>}
  <label>{owner?'SGC email':'Email'}<input name="email" type="email" required autoComplete="username" placeholder="you@example.com" maxLength="160"/></label>
  <label>{owner?'SGC password':'Password'}<div className="pw"><input name="password" type={show?'text':'password'} autoComplete={join?'new-password':'current-password'} placeholder={join?'At least 10 characters':'Password'} minLength={join?10:1} maxLength={owner?250:72} required/><button type="button" aria-label={show?'Hide password':'Show password'} onClick={()=>reveal(!show)}>{show?<EyeOff size={19}/>:<Eye size={19}/>}</button></div></label>
- {join&&<small>Test marketplace. Your profile is saved. {role==='vendor'?'Your shop and products become visible in your area once approved.':role==='driver'?'Your details are shared with the owner for review.':role==='shopper'?'The owner and your assigned driver can see your delivery address during a job.':''}</small>}
+ {join&&<small>Your profile is saved. {role==='vendor'?'Your shop and products appear after approval and pickup pin setup.':role==='driver'?'Your details are shared with the owner for review.':role==='shopper'?'The owner and your assigned driver can see your delivery address during a job.':''}</small>}
  <Failure msg={err}/><button className="black" disabled={busy}>{busy?'Please wait…':join?role==='shopper'?'Create shopper account':'Continue to documents':'Sign in as '+roles[role].toLowerCase()}</button>
  </form>
 }
@@ -56,7 +57,7 @@ function OrderPrices({o,driver,vendor}){
     <div className="spread"><span>Delivery · {prettyDistance(o.distance_m)}</span><span>{money(o.courier)}</span></div>
    </>}
   </>}
-  <div className="spread"><b>{vendor?modern?'Vendor · 90%':'Vendor earnings':'Test order total'}</b><b>{money(vendor?o.seller:o.total)}</b></div>
+  <div className="spread"><b>{vendor?modern?'Vendor · 90%':'Vendor earnings':o.paymode==='payfast'?'Order total':'Test order total'}</b><b>{money(vendor?o.seller:o.total)}</b></div>
  </>
 }
 export function Order({o,role,act,demo=false,notify,openPreview,switchTo}){
@@ -66,14 +67,15 @@ export function Order({o,role,act,demo=false,notify,openPreview,switchTo}){
  const canCancel=active(o)&&(owner||((shopper||vendor)&&s==='Placed'))
  async function advance(move){
   if(busy)return
-  if(move==='Cancelled'&&!confirm('Cancel this test order?'))return
+  if(move==='Cancelled'&&!confirm(o.paymode==='payfast'?'Cancel this paid order and request a full refund? The owner must process it through PayFast.':'Cancel this test order?'))return
   if(move==='Delivered'&&shopper&&!confirm('Confirm you received the order?'))return
   saving(true);fail('')
   try{await act('advance',{id:o.id,status:move,...(move==='Delivered'&&driver?{code}:{} )});notify('Order '+short(o.id)+' · '+(move==='Assigned'?delivering:move==='Ready'?'Ready for pickup':move))}catch(e){fail(friendly(e))}finally{saving(false)}
  }
  return <article className="order" id={'order-'+o.id}>
  <button className="row full textLeft" onClick={()=>show(!expanded)} aria-expanded={expanded}><div className="fill"><b>{o.shop}</b>{o.practice&&<PrivateBadge/>}<small>{short(o.id)} · {new Date(o.created).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div>{!active(o)&&<span className="badge">{s}</span>}<ChevronDown size={17}/></button>
- {active(o)&&<div className="dispatchStatus" aria-live="polite">
+ {o.paymode==='payfast'?<small>{driver&&offered(o)?'Paid order':'PayFast · '+(paymentLabel[o.paymentState]||'Paid')}</small>:!o.practice&&<small>Sample order · No charge</small>}
+ {active(o)&&<div className="dispatchStatus"  aria-live="polite">
    <span className={'dispatchLabel '+(offered(o)?'awaiting':'claimed')}>{offered(o)?<Clock/>:<Bike/>}{deliveryLabel(o)}</span>
    <small>{deliveryStage(o)}</small>
  </div>}
@@ -100,12 +102,16 @@ export function Order({o,role,act,demo=false,notify,openPreview,switchTo}){
  </>}
  </article>
 }
-export function Orders({mock,orders,me,stale,act,demoAdvance,refresh,notify,account,openPreview,scrollToStores,switchTo}){
+export function Orders({finance,paymentReturn,releaseCart,mock,orders,me,stale,act,demoAdvance,refresh,notify,account,openPreview,scrollToStores,switchTo}){
+ const returned=finance?.receipts?.find(p=>p.ref===paymentReturn?.ref)
+ const waiting=finance?.pending?.find(p=>p.ref===paymentReturn?.ref)
  const arr=[...orders,...mock].sort((a,b)=>new Date(b.created)-new Date(a.created))
- return <div className="pad stack"><div className="spread"><p>Test orders · No money has moved.</p>{me&&<button onClick={()=>refresh().then(()=>notify('Orders refreshed')).catch(e=>notify(friendly(e)))} className="circle" aria-label="Refresh orders"><RefreshCw/></button>}</div>
+ return <div className="pad stack"><div className="spread"><b>{me?'Orders and payments':'Sample orders · No charge'}</b>{me&&<button onClick={()=>refresh().then(()=>notify('Orders refreshed')).catch(e=>notify(friendly(e)))} className="circle" aria-label="Refresh orders"><RefreshCw/></button>}</div>
+ {paymentReturn&&<div className="notice" role="status">{returned?(returned.order?'PayFast · '+paymentLabel[returned.state]+' · '+short(returned.order):'Your payment needs a refund. See the details below.'):waiting?(paymentReturn.cancel?'You returned from PayFast without confirmation. Check the payment before trying again.':'Waiting for payment confirmation. This page updates automatically.'):'Check the latest payment status below. Contact the mall if you were charged and no order appears.'}</div>}
+ <BuyerPayments {...{finance,act,releaseCart}}/>
  {stale&&<p role="alert">Reconnecting. Order updates may be delayed.</p>}
  {switchTo&&<button className="soft" onClick={()=>switchTo('shopper','store')}><Store/>Shop my store</button>}
- {!arr.length&&<div className="empty"><ShoppingBag/><h3>No orders yet</h3><p>Once you check out, delivery updates appear here.</p><button className="black" onClick={scrollToStores}>Explore stores</button></div>}
+ {!arr.length&&!finance?.pending?.length&&<div className="empty"><ShoppingBag/><h3>No orders yet</h3><p>Once you check out, delivery updates appear here.</p><button className="black" onClick={scrollToStores}>Explore stores</button></div>}
  {arr.map(o=><Order key={o.id} role="shopper" o={o} act={o.demo?demoAdvance:act} demo={o.demo} {...{openPreview,notify,switchTo}}/>)}
  {!me&&<button className="soft" onClick={()=>account('shopper')}>Sign in to view account orders</button>}</div>
 }

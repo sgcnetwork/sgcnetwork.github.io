@@ -24,10 +24,10 @@ export async function api(op,payload={}){
  }
  const upload=op==='uploadDriverDocuments'?'driver':op==='uploadVendorDocuments'?'vendor':''
  const documents=upload||op==='viewDriverDocuments'||op==='viewVendorDocuments'
- const x=await fetch(base+'/functions/v1/elokishini-mall'+(upload?'?upload='+upload:''),{method:'POST',headers,body:JSON.stringify({op,payload,token:current}),cache:'no-store',signal:AbortSignal.timeout(documents?90000:18000)})
+ const x=await fetch(base+'/functions/v1/elokishini-mall'+(upload?'?upload='+upload:''),{method:'POST',headers,body:JSON.stringify({op,payload,token:current}),cache:'no-store',signal:AbortSignal.timeout(documents?90000:op.startsWith('refund')||op.startsWith('merchant')?45000:25000)})
  const res=await x.json()
  if(res.expired&&current===session()){session(null);window.dispatchEvent(new Event('elm:expired'))}
- if(res.error||!x.ok)throw Error(res.error||'Connection unavailable. Please try again.')
+ if(res.error||!x.ok)throw Object.assign(Error(res.error||'Connection unavailable. Please try again.'),{closed:!!res.closed})
  return res
 }
 const stores=[

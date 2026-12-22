@@ -1,7 +1,7 @@
 import {active} from './data.js'
 
 export function totals(orders){
- const done=orders.filter(x=>x.status==='Delivered')
+ const done=orders.filter(x=>x.status==='Delivered'&&(x.paymode==='payfast'?x.paymentState==='paid':x.paymode!=='test'||x.practice||x.demo))
  const sum=k=>done.reduce((n,o)=>n+(o[k]||0),0)
  const missing=done.filter(o=>o.company_cost==null).length
  const costs=sum('company_cost'),company=sum('company')

@@ -93,7 +93,7 @@ export function DriverDocuments({docs,member,act,check,managed}){
     <DocumentField title={licenceName} photo={licence} select={v=>{setLicence(v);fail('')}} disabled={busy}/>
    </div>
    <small>JPG, PNG or WebP up to 10 MB each. Only the mall owner can open submitted photos to review your application. The app removes the photos after a decision.</small>
-   <small>Test marketplace. Use sample documents when testing.</small>
+   <small>Submit only your own documents. The owner checks them before approval.</small>
    {identity&&identity===licence&&<div className="error" role="alert">Choose a different photo for each document.</div>}
    {err&&<div role="alert" className="error">{err}</div>}
    <div className="row wrapRow">
@@ -164,7 +164,7 @@ export function VendorDocuments({docs,member,act,check,managed}){
    <div className="docPair">
     {required.map(([key,title])=><DocumentField key={key==='identity'?kind:key} title={title} photo={photos[key]} select={v=>select(key,v)} disabled={busy}/>)}
    </div>
-   <small>Only the mall owner can open submitted photos to review your application. The app removes them after a decision. Use sample documents when testing.</small>
+   <small>Only the mall owner can open submitted photos to review your application. The app removes them after a decision.</small>
    {unanswered&&<small>Answer the certificate questions above to finish.</small>}
    {duplicate&&<div className="error" role="alert">Choose a different photo for each document.</div>}
    {err&&<div role="alert" className="error">{err}</div>}

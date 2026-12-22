@@ -56,7 +56,7 @@ export function DeliveryForm({area,dest,localities,apply}){
   <div className="divider"/>
   <div className="spread"><b>Delivery details</b>{!!addressText(info)&&<button type="button" className="link" onClick={()=>{change(emptyAddress);bump(reset+1);fail('')}}>Clear address</button>}</div>
   <AddressFields key={reset} value={info} change={change}/>
-  <small>Use a test address or leave it blank to browse. Only your area is remembered on this device.</small>
+  <small>Enter the delivery address or leave it blank to browse. Only your area is remembered on this device.</small>
   {error&&<div className="error" role="alert">{error}</div>}
   <button className="black"><MapPin size={18}/>{addressText(info)?'Use this address':'Use this area'}</button>
   {area!==national&&<button type="button" className="allZA" onClick={()=>apply(national,emptyAddress)}><Globe2 size={18}/>Browse all of South Africa<ChevronRight size={17}/></button>}

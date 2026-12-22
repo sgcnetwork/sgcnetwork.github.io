@@ -27,7 +27,7 @@ export function Fees({total,quote,cartOnly=false,children}){
   {quote&&<div className="spread quoteTotal"><b>Total including fees</b><h3>{money(quote.total)}</h3></div>}
  </div>
 }
-export function Checkout({cart,total,myOrder,ownStore,area,actionRole,dest,localities,busy,order}){
+export function Checkout({live,cart,total,myOrder,ownStore,area,actionRole,dest,localities,busy,order}){
  const {store,items}=cart
  const test=store.demo||myOrder
  const origin=myOrder&&ownStore?.pickup_pin||samplePickup
@@ -48,10 +48,12 @@ export function Checkout({cart,total,myOrder,ownStore,area,actionRole,dest,local
   getQuote()
   return ()=>{cancelled=true}
  },[cart,pin,attempt,actionRole])
- const ready=quote&&!busy&&!editing
+ const ready=quote&&!busy&&!editing&&(test||live)
  return <form className="pad stack" onSubmit={e=>{e.preventDefault();if(ready)order(e,pin,quote)}}>
   <h3>{store.name}</h3>{myOrder&&<PrivateBadge/>}
-  <div className="notice"><CreditCard/><div><b>In-app test payment</b><p>No money moves and no delivery will be sent. Use a fictional address and pin while testing.</p></div></div>
+  {test?<div className="notice"><CreditCard/><div><b>In-app test payment</b><p>No money moves and no delivery will be sent. Use a fictional address and pin while testing.</p></div></div>:
+    <div className="notice"><Lock/><div><b>{live?'Secure payment with PayFast':'Payments paused'}</b>
+    <p>{live?'PayFast will open for payment in rand. We send your order to the store and drivers once payment is confirmed.':'You can review prices now. This store cannot accept payment yet.'}</p></div></div>}
   {!store.demo&&<div className="checkoutArea"><small>This store delivers to</small><b>{fullArea(store.area)}</b></div>}
   <CheckoutAddress sample={store.demo} {...{area,dest,myOrder,localities}}/>
   <PinPicker label="Delivery pin" value={pin} onChange={choose} onEditing={setEditing} disabled={busy}>
@@ -65,6 +67,6 @@ export function Checkout({cart,total,myOrder,ownStore,area,actionRole,dest,local
    {(editing||!pin||!current)&&<small>{editing?'Confirm or cancel the pin change.':pin?'Calculating delivery…':'Set a delivery pin to see the total.'}</small>}
    {!store.demo&&pin&&current&&!editing&&<button type="button" disabled={busy} className="link" onClick={()=>retry(n=>n+1)}>Refresh delivery fee</button>}
   </Fees></div>
-  <button className="black" disabled={!ready}><Lock size={17}/>{busy?'Placing order…':ready?'Place test order · '+money(quote.total):'Place test order'}</button>
+  <button className="black" disabled={!ready}><Lock size={17}/>{busy?(test?'Placing order…':'Opening PayFast…'):test?(ready?'Place test order · '+money(quote.total):'Place test order'):!live?'Payments paused':ready?'Pay '+money(quote.total)+' with PayFast':'Pay with PayFast'}</button>
  </form>
 }

@@ -15,7 +15,7 @@ function localAlert(member,order,title){
  const key=session()
  registration().then(sw=>{
    if(key&&key===session()&&localEnabled(member.id))return sw.showNotification(title,{
-     body:'E-LOKISHINI MALL · Test order '+short(order.id),tag:'elm-'+order.id,icon:'./icon-192.png'
+     body:'E-LOKISHINI MALL · Order '+short(order.id),tag:'elm-'+order.id,icon:'./icon-192.png'
    })
  }).catch(()=>{})
 }

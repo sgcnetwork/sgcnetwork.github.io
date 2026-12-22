@@ -10,7 +10,22 @@ Use Node.js 22 or later. From this folder run `npm ci`, `npm test` and `npm run 
 
 Review the changes in this folder, mall-static and cloudflare/website-router.js together. Publish the new static files on SGC and deploy the matching router. Check the live SGC subdomain with a fresh load. Changes to the account service are deployed separately in the SGC Supabase project.
 
-Checkout remains in test mode. Only completed orders count in statements. The app does not send payments or payouts.
+## PayFast checkout
+
+Open **Owner → Payments** and select **Check connection**. Use **Update merchant** to enter the approved live merchant ID, key and passphrase directly from PayFast Developer Settings. Confirm marketplace approval and select **Verify and enable PayFast**. The check authenticates the API with the merchant ID and passphrase. Ensure the checkout key matches the same live account. This setting is specific to the mall. Keep all credentials out of the repository, screenshots and messages.
+
+Only verified, publicly listed stores can accept customer payments. Sample orders and the owner’s own test orders are free. **Pause payments** blocks new public checkouts. Previously issued PayFast forms may still complete. The server creates a delivery order only after PayFast confirms a valid, matching payment. A shopper returning from PayFast can check **My orders** for confirmation. Do not pay again while confirmation is pending. Checkouts expire after 30 minutes. Late, duplicate and unmatched amounts on known checkouts go to the refund queue.
+
+## Manual EFT payouts
+
+1. Approved vendors and drivers enter their South African bank details under **Earnings → Add account**. Only the owner can reveal the account number while reviewing an outstanding transfer.
+2. After delivery, go to **Owner → Payments → Outstanding**. The vendor earns 90% of products, the mall earns 10%, the driver earns the full delivery fee and SGC earns the 1.5% handling fee. PayFast processing costs are shown separately in **Receipts**. The collecting account must cover those costs.
+3. Confirm the recipient independently, select **Review bank details** and **Reserve for settlement**. Make the EFT in your banking app. The mall never sends a transfer. To release an unused reservation, first confirm that no payment went through.
+4. Select **Record settlement** with a unique bank reference after confirmation. For retained shares, record the accounting reference once reconciled. Use **Settled** to check the recorded entries. Each tab can export its filtered records, without bank account numbers.
+
+## Full refunds
+
+Paid cancellations open a refund request. A shopper can also request a refund of a delivered order in **My orders**. In **Owner → Payments → Refunds**, resolve any reserved EFT, check eligibility, confirm the amount and select the PayFast refund button once. **Check refund status** updates the order after PayFast confirms the full refund. If PayFast requires bank details, use the PayFast dashboard and recheck the status in the mall. If the outcome is uncertain, verify the transaction in PayFast before taking further action. A confirmed refund cancels amounts still due and flags settled amounts for recovery. Use **Record recovery** only when reconciled. Partial refunds are outside this workflow.
 
 ## Owner access
 
@@ -32,7 +47,7 @@ In [Owner access](https://e-lokishini.sgcnetwork.co.za/#owner), open **Vendors**
 
 Use **Add vendor** or **Add driver** to create a profile. Copy the one-use setup link and share it privately with that partner. The partner enters the matching email, sets a password and submits documents for review. No email is sent automatically. Links expire after 48 hours. **New setup link** replaces an unused invitation.
 
-The **Commissions** page uses delivered orders only. Enter company costs against each order once, including zero if appropriate. Mall profit is the 10% product commission less those costs. Handling belongs to SGC Network and is counted separately. Profit stays pending until all delivered orders in the group have costs. Vendor and driver lists are different views of the same orders. Do not add their totals together. Each list can export its current filter as a CSV.
+The **Commissions** page counts paid deliveries and excludes open or confirmed refunds from earnings. Enter company costs against each order once, including zero if appropriate. Mall profit is the 10% product commission less those costs. Handling belongs to SGC Network and is counted separately. Profit stays pending until all delivered orders in the group have costs. Vendor and driver lists are different views of the same orders. Do not add their totals together. Each list can export its current filter as a CSV.
 
 ## Vendor applications
 
@@ -89,7 +104,7 @@ New mall jobs require approved documents for existing drivers, new drivers and t
 
 ## Driver alerts and order status
 
-Open [Driver sign in](https://e-lokishini.sgcnetwork.co.za/#driver). Approved drivers can choose **Go online** on the **Deliveries** page. New jobs appear for online drivers who cover the delivery area. The original service offers jobs when the store marks them ready. The updated dispatch service can offer them at checkout. The dashboard checks for changes every five seconds while visible. **View order** takes the driver to the offer. Going offline stops new offers and keeps accepted deliveries accessible.
+Open [Driver sign in](https://e-lokishini.sgcnetwork.co.za/#driver). Approved drivers can choose **Go online** on the **Deliveries** page. New jobs appear for online drivers who cover the delivery area. The service offers public orders once PayFast confirms payment. The dashboard checks for changes every five seconds while visible. **View order** takes the driver to the offer. Going offline stops new offers and keeps accepted deliveries accessible.
 
 The order card says **ORDER TO BE COLLECTED** until the first driver selects **Accept delivery**. The server assigns that driver under a row lock. Other drivers lose the offer, and the shopper, vendor, driver and owner see **DELIVERY IN PROGRESS**. Store preparation appears separately. The driver can confirm pickup only after the vendor selects **Ready for pickup**. The shopper’s address and phone are available to the assigned driver from readiness until the job ends. Delivery codes, cancellations, completion and commissions follow the usual rules.
 

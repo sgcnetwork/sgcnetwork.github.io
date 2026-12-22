@@ -1,3 +1,4 @@
+import {goPayfast} from './payments.jsx'
 import {useOrderUpdates} from './alerts.jsx'
 import {previewUpdate} from './dispatch.js'
 import React,{useState as state,useEffect as effect,useRef as ref} from 'react'
@@ -58,6 +59,7 @@ function Mall(){
  const [invite,setInvite]=state('')
  const [switching,changing]=state(false),[focus,setFocus]=state('')
  const view=ref(''),moving=ref(false),epoch=ref(0),refreshId=ref(0),catalogId=ref(0),savingCount=ref(0)
+ const [live,setLive]=state(false),[paymentReturn,returning]=state(null),[previewStores,setPreviewStores]=state(false)
  const me=data?.member, count=cart?.items.reduce((n,x)=>n+x.qty,0)||0,total=cart?.items.reduce((n,x)=>n+x.qty*x.price,0)||0
  const isOwner=me?.role==='owner'||data?.owner?.role==='owner'
  const actionRole=isOwner&&me.role!=='owner'?me.role:''
@@ -65,7 +67,7 @@ function Mall(){
  const myOrder=isOwner&&cart&&data?.ownStore?.id===cart.store.id
  const anywhere=area===national
  const belongs=s=>anywhere||covers(s.area,area)
- const samplesHere=samples(area),all=[...(ownStore&&belongs(ownStore)&&ownStore.products.length?[ownStore]:[]),...stores.filter(s=>belongs(s)&&s.id!==ownStore?.id),...samplesHere]
+ const samplesHere=samples(area),all=[...(ownStore&&belongs(ownStore)&&ownStore.products.length?[ownStore]:[]),...stores.filter(s=>belongs(s)&&s.id!==ownStore?.id),...((!stores.length||previewStores)?samplesHere:[])]
  const found=all.filter(s=>(!onlySaved||saved.includes(s.id))&&(category==='All'||s.cat===category)&&(s.name+' '+s.cat+' '+s.products.map(x=>x.title+' '+x.description).join(' ')).toLowerCase().includes(term.toLowerCase().trim())&&(!filter.rating||s.rating>=filter.rating)&&(!filter.time||s.mins+10<=filter.time)&&(!filter.open||s.active)&&(!filter.local||!s.demo))
  if(sort)found.sort((a,b)=>[0,(a.mins??500)-(b.mins??500),(b.rating??0)-(a.rating??0),(a.km??500)-(b.km??500),a.name.localeCompare(b.name)][sort])
  const nfilters=Object.values(filter).filter(Boolean).length
@@ -85,7 +87,7 @@ function Mall(){
  const accountMenu=()=>modal('account')
  const loadCatalog=async a=>{
    const seq=++catalogId.current
-   try{const res=await api('catalog',{area:a});if(seq===catalogId.current){real(res.stores.map(withCover));setLocalities(res.areas||[]);connection(false)}}
+   try{const res=await api('catalog',{area:a});if(seq===catalogId.current){setLive(!!res.live);real(res.stores.map(withCover));setLocalities(res.areas||[]);connection(false)}}
    catch{if(seq===catalogId.current)connection(true)}
  }
  const refresh=async()=>{
@@ -98,12 +100,30 @@ function Mall(){
  const forget=()=>{
    ++epoch.current;++refreshId.current;view.current='';moving.current=false;changing(false)
    try{sessionStorage.removeItem('elm.alerts')}catch{}
-   session(null);setData(null);setDest(emptyAddress);trial(readLocalOrders());pick(null);replace(null);cartTo(null);setFocus('')
+   returning(null);session(null);setData(null);setDest(emptyAddress);trial(readLocalOrders());pick(null);replace(null);cartTo(null);setFocus('')
  }
  effect(()=>{loadCatalog(area)},[area])
  effect(()=>{
+  if(!cart||!data?.finance?.receipts?.some(r=>r.cart===cart.id))return
+  cartTo(null)
+ },[data?.finance,cart])
+ const releaseCart=id=>{if(cart?.id===id)cartTo({...cart,id:tid()});returning(null)}
+ effect(()=>{
    const expired=()=>{forget();modal('account');notify('Your session ended. Sign in again.')}
    const openRoute=async()=>{
+     const params=new URLSearchParams(location.search),payRef=params.get('checkout')
+     if(payRef&&/^[a-f0-9-]{36}$/.test(payRef)){
+       history.replaceState(null,'',location.pathname)
+       returning({ref:payRef,cancel:params.get('result')==='cancel'})
+       if(!session()){account('shopper');return}
+       try{
+         const current=await refresh()
+         if(current?.member?.role==='shopper')modal('orders')
+         else if(current?.member?.role==='owner')await switchTo('shopper','orders')
+         else modal('account')
+       }catch(e){notify(friendly(e))}
+       return
+     }
      const hash=location.hash.slice(1)
      if(hash.startsWith('invite=')){
        if(session()){modal('account');notify('Sign out before using a partner invitation.');return}
@@ -152,7 +172,7 @@ function Mall(){
      })
      if(id===epoch.current){
        await refresh()
-       if(['review','saveProduct','stock','availability','ownerProfile','storeImage','saveStore','removeProduct','removePartner','restorePartner'].includes(op))loadCatalog(area)
+       if(['review','saveProduct','stock','availability','ownerProfile','merchantConnect','paymentSwitch','storeImage','saveStore','removeProduct','removePartner','restorePartner'].includes(op))loadCatalog(area)
      }
      return r
    }finally{savingCount.current--}
@@ -163,7 +183,7 @@ function Mall(){
    setData({member:x.member,people:[],orders:[],products:[]});refresh().catch(e=>notify(friendly(e)))
    if(x.member.role==='shopper'){
      if(!cart&&anywhere)setAreaAndSave(x.member.area)
-     if(resume&&cart){modal('checkout');pending(false)}
+     if(paymentReturn)modal('orders');else if(resume&&cart){modal('checkout');pending(false)}
      else{close();notify('Welcome, '+x.member.name.split(' ')[0])}
    }else modal('dashboard')
  }
@@ -229,9 +249,21 @@ function Mall(){
       const example=mockOrder({...cart.store,area:place},cart.items,total,cart.id,quote.distance_m)
       if(addressText(address))example.address=addressText(address)+', '+place
       updateMock([example,...mock].slice(0,60))
-    }else await act('order',{id:cart.id,dropoffPin,quote,vendor:cart.store.id,items:cart.items,address:addressText(address)||'Sample delivery address',area:place})
+    }else{
+     const payload={id:cart.id,dropoffPin,quote,vendor:cart.store.id,items:cart.items,address:addressText(address)||'Sample delivery address',area:place}
+     if(myOrder)await act('order',payload)
+     else{
+      const result=await api('startCheckout',rolePayload(actionRole,payload))
+      if(!result.paid){
+       setAreaAndSave(place);setDest(address)
+       goPayfast(result,quote.total)
+       return
+      }
+      await refresh()
+     }
+    }
     setAreaAndSave(place);setDest(address);cartTo(null);modal('orders')
-   }catch(e){notify(friendly(e))}finally{lock.current=false;saving(false)}
+   }catch(e){if(e.closed)releaseCart(cart.id);notify(friendly(e))}finally{lock.current=false;saving(false)}
  }
  const openPreview=(r='owner',store=null)=>{preview(r);mimic(store);modal('preview')}
  const demoAdvance=async (op,p)=>{
@@ -283,6 +315,8 @@ function Mall(){
  <h2>{onlySaved?'Saved stores':term?'Search results':category==='All'?anywhere?'Explore stores':'Stores near you':category+(anywhere?'':' near you')}</h2>
  <div className="actions"><button onClick={()=>modal('sort')} className={sort?'selected':''}><span className="sortName">{sort?sortOpts[sort]:'Sort by'}</span><ChevronDown size={17}/></button><button aria-label="Filters" onClick={()=>modal('filter')} className={nfilters?'selected':''}><SlidersHorizontal size={17}/><span>Filters</span>{nfilters?' ('+nfilters+')':''}</button></div></div>
  {anywhere&&!visibleBranch&&<div className="row countryChoice"><MapPin size={16}/><span><button onClick={()=>modal('area')}>Enter your address</button> to find stores that deliver to you.</span></div>}
+ {!stores.length&&!offline&&!onlySaved&&<div className="note">No public stores are listed here yet. Sample stores let you try the app without paying.</div>}
+ {!!stores.length&&!onlySaved&&<button className="link" onClick={()=>setPreviewStores(!previewStores)}>{previewStores?'Hide sample stores':'Show sample stores'}</button>}
  {found.length?<div className="stores">{found.map(s=><article key={s.id}>
  <button className="card" onClick={()=>openStore(s)}><div className="cover"><img src={s.cover} alt={s.name} loading="lazy"/><span className="time"><Clock3 size={15} strokeWidth={2.3}/>{!s.active?'Closed':s.mins?s.mins+'–'+(s.mins+10)+' min':'Local delivery'}</span></div>
  <div className="cardtitle"><h3>{s.name}</h3><b>{s.rating&&<Star size={15} fill="currentColor"/>}{s.rating||'New'}</b></div>
@@ -293,7 +327,7 @@ function Mall(){
  </section>
  <section className="partners"><button onClick={()=>account('vendor',true)}><Store/><span><strong>{isOwner?'Vendor dashboard':'Sell on E-LOKISHINI'}</strong><small>{isOwner?'Manage your store':'Register your store'}</small></span><ChevronRight/></button><button onClick={()=>account('driver',true)}><Bike/><span><strong>{isOwner?'Driver dashboard':'Deliver in your area'}</strong><small>{isOwner?'View your deliveries':'Apply as a driver'}</small></span><ChevronRight/></button></section>
  </main>
- <footer><div className="wrap"><Logo go={home}/><div><button onClick={orders}>Orders</button><button onClick={()=>modal('install')}>Install app</button>{!isOwner&&<button onClick={()=>openPreview()}>Try dashboards</button>}<button onClick={()=>account('owner')}>Owner access</button></div><p>Test marketplace · No real charges, payouts or deliveries.</p></div></footer>
+ <footer><div className="wrap"><Logo go={home}/><div><button onClick={orders}>Orders</button><button onClick={()=>modal('install')}>Install app</button>{!isOwner&&<button onClick={()=>openPreview()}>Try dashboards</button>}<button onClick={()=>account('owner')}>Owner access</button></div><p>{live?'Secure payments through PayFast · Sample orders are free.':'Store registrations open · Customer payments paused.'}</p></div></footer>
  <nav className="bottom"><button onClick={home} aria-pressed={!onlySaved&&!mod}><Home/>Home</button><button onClick={showSaved} aria-pressed={onlySaved}><Heart/>Saved</button><button onClick={orders}><ReceiptText/>Orders</button><button onClick={accountMenu}><UserRound/>Account</button></nav>
  {!mod&&msg&&<div className="toast" role="status">{msg}</div>}
  {mod==='categories'&&drawer('All categories',<div className="more">{cats.map((c,i)=><button key={c} onClick={()=>storeQ(c)}><img alt="" src={'./img/cat'+i+'.webp'}/>{c}</button>)}</div>)}
@@ -314,12 +348,12 @@ function Mall(){
  {myOrder&&<PrivateBadge/>}<Fees total={total} cartOnly/>
  <button className="black" onClick={checkout}>Checkout</button>
  <button className="link" onClick={()=>cartTo(null)}>Clear cart</button></div>)}
- {mod==='checkout'&&cart&&drawer('Checkout',<Checkout key={cart.id} area={anywhere?cart.store.area:area} {...{cart,total,myOrder,ownStore,actionRole,dest,localities,busy,order}}/>,cartAction)}
+ {mod==='checkout'&&cart&&drawer('Checkout',<Checkout live={data?.finance?.live??live} key={cart.id} area={anywhere?cart.store.area:area} {...{cart,total,myOrder,ownStore,actionRole,dest,localities,busy,order}}/>,cartAction)}
  {mod==='account'&&drawer(me?'My account':'Sign in or join',<div className="pad">
  {me?<><div className="notice"><UserRound/><div><strong>{data.owner?.name||me.name}</strong><p>{roles[me.role]} · {me.area}</p></div></div>{switcher()}<button className="option" onClick={()=>me.role==='shopper'?orders():modal('dashboard')}><LayoutGrid/><b className="fill">{me.role==='shopper'?'My orders':roles[me.role]+' dashboard'}</b><ChevronRight/></button><button className="option" onClick={signout}><LogOut/>Sign out</button></>:Object.entries(roles).map(([r,label])=>{const Icon=icons[r];return <button className="option" key={r} onClick={()=>account(r)}><span className="circle"><Icon/></span><span className="fill"><b>{label}</b><small>{explain[r]}</small></span><ChevronRight size={19}/></button>})}
  <div className="extra"><button onClick={orders}><ReceiptText/>Orders</button>{isOwner?<button onClick={()=>switchTo('shopper','store')}><Store/>My store</button>:<button onClick={()=>openPreview()}><LayoutGrid/>Try dashboards</button>}<button onClick={()=>modal('install')}><Smartphone/>Install</button></div></div>)}
  {mod==='access'&&drawer(roles[role]+' '+(join&&role!=='owner'?'sign up':'sign in'),<Access {...{role,join,joining,area,enter,me,signout}}/>,resume?cartAction:accountMenu)}
- {mod==='orders'&&drawer('Your orders',<>{switcher()}<Orders switchTo={ownerSwitch} {...{mock,me,act,refresh,account,notify,demoAdvance,openPreview,scrollToStores}} stale={stale} orders={me?.role==='shopper'?data.orders:[]}/></>,null,true)}
+ {mod==='orders'&&drawer('Your orders',<>{switcher()}<Orders finance={me?.role==='shopper'?data.finance:null} paymentReturn={paymentReturn} releaseCart={releaseCart} switchTo={ownerSwitch} {...{mock,me,act,refresh,account,notify,demoAdvance,openPreview,scrollToStores}} stale={stale} orders={me?.role==='shopper'?data.orders:[]}/></>,null,true)}
  {mod==='install'&&drawer('Install E-LOKISHINI',<div className="pad stack"><div className="notice"><Smartphone/><p>Add the mall to your home screen for quick access. Sign-in and checkout require a connection.</p></div>{promptInstall&&!install?<button className="black" onClick={async()=>{await promptInstall.prompt();promptInstall=null;installTip(true)}}>Install app</button>:<><b>Android and desktop</b><p>Open your browser menu and choose Install app or Add to Home screen.</p><b>iPhone</b><p>Open the mall in Safari, tap Share and choose Add to Home Screen.</p></>}</div>)}
  </>
 }

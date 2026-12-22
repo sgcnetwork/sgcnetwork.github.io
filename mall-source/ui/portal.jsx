@@ -1,8 +1,9 @@
+import {Finance} from './payments.jsx'
 import {DeviceAlerts,Offers} from './alerts.jsx'
 import {DriverDocuments,VendorDocuments} from './documents.jsx'
 import {offered} from './dispatch.js'
 import React,{useState as state,useEffect as effect} from 'react'
-import {LayoutDashboard,Store,Bike,Wallet,ClipboardList,Package,LogOut,ShoppingBag,ChevronRight,Power,RefreshCw,Download,ImagePlus,Settings2,Eye,Plus,Clock,UserRound,ArrowUpRight,Truck} from 'lucide-react'
+import {ReceiptText as ReceiptIcon,LayoutDashboard,Store,Bike,Wallet,ClipboardList,Package,LogOut,ShoppingBag,ChevronRight,Power,RefreshCw,Download,ImagePlus,Settings2,Eye,Plus,Clock,UserRound,ArrowUpRight,Truck} from 'lucide-react'
 import {DriverArea} from './delivery.jsx'
 import {Order,Split} from './partner.jsx'
 import {RoleBar,OwnerTools} from './owner.jsx'
@@ -14,7 +15,7 @@ import {totals,partnerRows,saDate,awaitingReview} from './ledger.js'
 import './portal.css'
 
 const nav={
- owner:[['Overview',LayoutDashboard],['Vendors',Store],['Drivers',Bike],['Orders',ClipboardList],['Commissions',Wallet]],
+ owner:[['Overview',LayoutDashboard],['Vendors',Store],['Drivers',Bike],['Orders',ClipboardList],['Commissions',Wallet],['Payments',ReceiptIcon]],
  vendor:[['Overview',LayoutDashboard],['Orders',ClipboardList],['Products',Package],['My store',Settings2],['Store preview',Eye],['Earnings',Wallet]],
  driver:[['Deliveries',Truck],['History',ClipboardList],['Earnings',Wallet]]
 }
@@ -46,7 +47,7 @@ function WorkSummary({role,data,s,privateOnly,jump,switchTo,act,notify,demo}){
  <div className="spread"><h3>Open orders</h3><button className="roleLink" onClick={()=>jump('Orders')}>All orders <ChevronRight/></button></div>
  </>
 }
-function Results({role,s,act,notify,privateOnly,demo}){
+function Results({role,s,act,notify,privateOnly,demo,settlements}){
  const owner=role==='owner',driver=role==='driver'
  const amount=owner?s.company:driver?s.courier:s.seller
  const heading=owner?(s.pricing_version===2?'Mall · 10%':'Mall commission'):driver?'Delivery fees':(s.pricing_version===2?'Vendor · 90%':'Vendor earnings')
@@ -54,13 +55,13 @@ function Results({role,s,act,notify,privateOnly,demo}){
  <section className="panel stack">
   <div className="spread wrapRow"><div><small>{heading}</small>
   <h2>{money(amount)} from {s.done.length} {s.done.length===1?'delivery':'deliveries'}</h2></div>
-  {!!s.done.length&&<button className="outlineBtn" onClick={()=>downloadStatement(s.done,role)}><Download/>Download test statement (CSV)</button>}</div>
+  {!!s.done.length&&<button className="outlineBtn" onClick={()=>downloadStatement(s.done,role,settlements)}><Download/>{privateOnly||demo?'Download test statement (CSV)':'Download statement (CSV)'}</button>}</div>
   {owner&&<><div className="spread"><span>Products sold</span><b>{money(s.subtotal)}</b></div><div className="spread"><b>Shopper total</b><h3>{money(s.sales)}</h3></div><Split o={s}/></>}
   {!owner&&!driver&&<><div className="spread"><span>Product sales</span><b>{money(s.subtotal)}</b></div><div className="spread"><span>Mall commission</span><b>{money(s.company)}</b></div></>}
   {driver&&<small>You earn 100% of the delivery fee on each new order.</small>}
   {owner&&!privateOnly&&!demo&&<><div className="spread"><span>Recorded mall costs</span><b>{money(s.costs)}</b></div><div className="spread"><strong>Mall profit after costs</strong><b>{s.profit==null?'Pending':money(s.profit)}</b></div>
   {s.missing>0&&<small>Record costs for the remaining {s.missing} orders below to calculate profit.</small>}</>}
-  <small>{privateOnly?'Private orders stay separate. ':''}Only delivered orders count. This is a test marketplace. No payouts have been sent.</small>
+  <small>{privateOnly?'Private orders stay separate. ':''}{privateOnly||demo?'Test orders have no real payouts.':'Only delivered, paid orders count. Open refunds are held separately.'}</small>
  </section>
  <section className="panel stack"><h3>Delivered orders</h3>
  {!s.done.length&&<p>No completed deliveries yet.</p>}
@@ -120,16 +121,16 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
  <aside>
   <div className="personName">{owner?<span className="partnerPic"><LayoutDashboard size={19}/></span>:<Avatar person={{role,logo:m.store_images?.logo}}/>}<div className="fill"><b>{m.shop||m.name}</b><small>{roles[role]} dashboard</small></div></div>
   <nav aria-label="Dashboard sections">
-   {nav[role].filter(([p])=>!vendor||!limited||p==='Overview').filter(([p])=>!demo||!['Vendors','Drivers','My store'].includes(p)).filter(([p])=>!paused||p==='Deliveries'||p==='Orders').map(([p,Icon])=>{
+   {nav[role].filter(([p])=>!vendor||!limited||p==='Overview').filter(([p])=>!demo||!['Vendors','Drivers','My store','Payments'].includes(p)).filter(([p])=>!paused||p==='Deliveries'||p==='Orders').map(([p,Icon])=>{
     const num=['Vendors','Drivers'].includes(p)?data.people.filter(row=>row.role===p.toLowerCase().slice(0,-1)&&awaitingReview(row)).length:p==='Orders'||p==='Deliveries'?s.open.length:0
     return <button key={p} aria-label={p} aria-current={p===page?'page':undefined} onClick={()=>jump(p)}><Icon size={19}/>{p}{num>0&&<span>{num}</span>}</button>})}
   </nav>
-  <div className="sideHint"><span className="pill">{demo?'Sample preview':'Test marketplace'}</span><small>No charges, payouts or real deliveries.</small></div>
+  <div className="sideHint"><span className="pill">{demo?'Sample preview':data.finance?.live?'PayFast enabled':'Payments paused'}</span><small>{demo?'No charges or real deliveries.':'Only confirmed payments create public orders.'}</small></div>
  </aside>
  <main className="portalBody stack">
   {previewTools}
   <div className="spread wrapRow">
-   <div><small>{roles[role]} dashboard · {demo?'Preview':'Test mode'}</small><h1>{page}</h1></div>
+   <div><small>{roles[role]} dashboard · {demo?'Preview':privateOnly&&page!=='Payments'?'Private test':data.finance?.live?'Live':'Payments paused'}</small><h1>{page}</h1></div>
    {!demo&&<div className="row wrapRow">
     {canRun&&!owner&&!storePending&&(!vendor||m.pickup_pin||switchTo&&!m.listed)&&<button disabled={busy} onClick={()=>run('availability')} className={m.active?'black':'outlineBtn'}><Power/>{vendor?m.active?'Store open · Pause':'Open store':m.active?'Online · Go offline':'Go online'}</button>}
     <button className="circle" aria-label="Refresh" disabled={busy} onClick={()=>run('refresh')}><RefreshCw/></button>
@@ -141,10 +142,12 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
   {driver&&needsDocs&&(limited||page==='Deliveries')&&<DriverDocuments key={m.id+(data.driverDocs?.submitted||'')+(data.driverDocs?.returned||'')} docs={data.driverDocs} member={m} managed={!!switchTo} act={act} check={()=>run('refresh')}/>}
   {limited?(!needsDocs&&<section className="panel stack"><div className="row"><Clock/><h3>Application {m.state}</h3></div><p>{m.state==='pending'?'Your application is with the mall owner for review.':'Contact the mall owner for help with your application.'}</p><button className="soft" onClick={()=>run('refresh')}>Check status</button></section>):<>
    {paused&&<div className="notice"><p>Paused by the mall owner. You can finish existing orders. New work is on hold.</p></div>}
-   {switchTo&&testCount>0&&!managing&&!['Products','Store preview','My store'].includes(page)&&<div className="scopeChoice" role="group" aria-label="Order totals">
+   {switchTo&&testCount>0&&!managing&&!['Products','Store preview','My store','Payments'].includes(page)&&<div className="scopeChoice" role="group" aria-label="Order totals">
     <button aria-pressed={!privateOnly} onClick={()=>setScope('mall')}>Mall orders ({mallCount})</button>
     <button aria-pressed={privateOnly} onClick={()=>setScope('private')}>My tests ({testCount})</button>
    </div>}
+   {overview&&owner&&!demo&&<section className="panel spread wrapRow"><div><b>{data.finance?.live?'PayFast checkout active':'Customer payments paused'}</b><small>Manage payment settings, refunds and settlements.</small></div><button className="outlineBtn" onClick={()=>jump('Payments')}>Manage payments</button></section>}
+   {!demo&&data.finance&&((page==='Payments'&&owner)||(page==='Earnings'&&!owner&&!privateOnly))&&<Finance finance={data.finance} {...{owner,act}}/>}
    {overview&&<WorkSummary {...{data,role,s,jump,switchTo,act,notify,privateOnly,demo}}/>}
    {managing&&!demo&&<Directory key={page+startAt} role={bookRole} initial={startAt} {...{data,act,notify,switchTo}}/>}
    {page==='My store'&&canRun&&!demo&&<StoreEditor m={m} docs={data.vendorDocs} managed={!!switchTo} {...{act,notify}}/>}
@@ -161,7 +164,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
      {switchTo&&<OwnerTools member={m} store={data.ownStore} {...{act,switchTo,notify}}/>}
    </>}
    {switchTo&&driver&&page==='Deliveries'&&!s.open.length&&<button className="soft" onClick={()=>switchTo(s.done.length?'owner':'vendor',privateOnly?(s.done.length?'commissions':'private'):(s.done.length?'mallEarnings':''))}>{s.done.length?'View owner commissions':'Open vendor orders'}<ChevronRight/></button>}
-   {['Earnings','Commissions'].includes(page)&&<Results {...{role,s,act,notify,privateOnly,demo}}/>}
+   {['Earnings','Commissions'].includes(page)&&<Results {...{role,s,act,notify,privateOnly,demo}} settlements={data.finance?.settlements}/>}
   </>}
   {demo&&<div className="row"><button className="soft" onClick={home}>Shop samples</button><button className="soft" onClick={orders}>My orders</button></div>}
  </main></div>
