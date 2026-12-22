@@ -1,3 +1,4 @@
+import {PinPicker} from './pins.jsx'
 import React,{useState as state,useRef as ref} from 'react'
 import {Camera,Plus,ImagePlus,Trash2,Pencil,Search,Eye,EyeOff,ArrowLeft,ArrowRight,Store,Check,Package,MapPin,Clock3,ShoppingBag} from 'lucide-react'
 import {AreaFields} from './delivery.jsx'
@@ -44,11 +45,15 @@ function PhotoField({title,src,save,wide=false,product=false}){
 }
 export function StoreEditor({m,docs,managed,act,notify}){
  const [error,fail]=state(''),[busy,set]=state(false)
+ const [pin,choose]=state(m.pickup_pin||null),[editing,setEditing]=state(false)
  const pictures=m.store_images||{}
  async function save(e){
   e.preventDefault();if(busy)return
   const changes=Object.fromEntries(new FormData(e.currentTarget))
   changes.listed=changes.listed==='on'
+  if(editing)return fail('Confirm the new pickup pin or cancel the edit.')
+  if(pin)changes.pickupPin=pin
+  else if(!managed||changes.listed)return fail('Set a pickup pin to list this store.')
   if(docs&&!docs.food&&!docs.returned&&foodCategory(changes.category)){
    if(!confirm('This category requires a food safety certificate. Your public listing will pause until the owner approves the updated documents. Continue?'))return
   }else if(managed&&!m.listed&&changes.listed&&!confirm(docs?.approved?'List this store and its available products in the mall?':'Save these settings and open the vendor document form?'))return
@@ -72,10 +77,13 @@ export function StoreEditor({m,docs,managed,act,notify}){
    <div className="pair"><label>Contact name<input name="name" required defaultValue={m.name} minLength={2} maxLength={70}/></label><label>Mobile number<input type="tel" name="phone" required defaultValue={m.phone} maxLength={16}/></label></div>
    <AreaFields area={m.area} service/>
    <label>Pickup address<input name="pickup" required minLength={5} maxLength={180} defaultValue={m.pickup}/></label>
-   <small>Shoppers see the area. Your pickup address and contact details stay off the public store page.</small>
+   <small>Only the area appears on the public store page. Check the pin when you change the address.</small>
+   <PinPicker label="Store pickup pin" value={pin} onChange={choose} onEditing={setEditing} disabled={busy}>
+    <small>Match the pickup address. The mall uses this pin to calculate the delivery fee. A pin is required for a public listing.</small>
+   </PinPicker>
    {managed&&<><label className="check"><input type="checkbox" name="listed" defaultChecked={m.listed}/>List this store in the mall</label><small>Public listings require approved vendor documents. Leave this off for a private test store.</small></>}
    {error&&<div role="alert" className="error">{error}</div>}
-   <button className="black" disabled={busy}><Check/>{busy?'Saving…':'Save store details'}</button>
+   <button className="black" disabled={busy||editing}><Check/>{busy?'Saving…':'Save store details'}</button>
   </form>
  </div>
 }

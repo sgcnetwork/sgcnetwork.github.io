@@ -1,10 +1,11 @@
 const base='https://bxpexanyoyubxeqqlggh.supabase.co',publishable='sb_publishable_Z0_Y-Bj_G5qw4hMgDbQlgA__jj8rGGq'
 import {sampleId} from './delivery.js'
+import {split} from './pricing.js'
+export {split}
 export const cats=['Food','Groceries','Fashion','Beauty','Electronics','Home','Bakery','Pizza','Other']
 export const roles={shopper:'Shopper',vendor:'Vendor',driver:'Driver',owner:'Owner'}
 export const explain={shopper:'Shop locally and follow your orders',vendor:'List products and manage your store',driver:'Find deliveries and track earnings',owner:'Review partners and manage the mall'}
 export const money=(n)=>'R'+(n/100).toLocaleString('en-ZA',{minimumFractionDigits:n%100?2:0,maximumFractionDigits:2}).replace(',','.')
-export function split(total){let company=Math.round(total*7/100),courier=Math.round(total*5/100);return {total,company,courier,seller:total-company-courier}}
 export function photo(cat){return './img/shop'+[0,1,2,4,6,7,5,8,1][Math.max(0,cats.indexOf(cat))]+'.webp'}
 export const status=['Placed','Preparing','Ready','Assigned','On the way','Delivered']
 export const short=id=>'#'+id.slice(0,7).toUpperCase()
@@ -45,8 +46,8 @@ export const samples=area=>{
  return stores.map(([name,cat,rating,mins,km,items],i)=>({id:'sample-'+key+'-'+i,area,name,cat,rating,mins:mins+ix%3*5,km:(km+.2*(ix%4)).toFixed(1),active:true,demo:true,cover:'./img/shop'+i+'.webp',products:items.map(([title,price,description],j)=>({id:'ex-'+i+'-'+j,title,price:Math.round(price*100),description,available:true}))})).sort((a,b)=>(+a.id.split('-')[2]+offset)%9-(+b.id.split('-')[2]+offset)%9)
 }
 export function readLocalOrders(){return get('demoOrders',[])}
-export function mockOrder(store,items,amount,id){
- return {id,shop:store.name,area:store.area,items,...split(amount),status:'Placed',demo:true,vendor:store.id,pickup:'Demo collection point',address:'Demo address, '+store.area,code:String(Math.floor(10000+Math.random()*90000)),created:new Date().toISOString()}
+export function mockOrder(store,items,amount,id,metres){
+ return {id,shop:store.name,area:store.area,items,...split(amount,metres),status:'Placed',demo:true,vendor:store.id,pickup:'Demo collection point',address:'Demo address, '+store.area,code:String(Math.floor(10000+Math.random()*90000)),created:new Date().toISOString()}
 }
 export function friendly(err){return /fetch|network|timed out|timeout|json/i.test(err.message)?'Could not reach the mall. Check your connection and retry.':err.message}
 

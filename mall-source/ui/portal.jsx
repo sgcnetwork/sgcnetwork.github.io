@@ -32,14 +32,16 @@ function WorkSummary({role,data,s,privateOnly,jump,switchTo,act,notify,demo}){
  const m=data.member,owner=role==='owner',images=m.store_images||{}
  const pending=data.people.filter(awaitingReview).length
  return <>
- {owner?<><Figures items={[['Completed sales',money(s.sales),s.done.length+' delivered'],['Company · 7%',money(s.company),'Before costs'],privateOnly||demo?['Driver · 5%',money(s.courier),'Test deliveries']:['Company profit',s.profit==null?'Pending':money(s.profit),s.missing?s.missing+' orders need costs':'After entered costs'],['Open orders',s.open.length,pending+' applications']]}/>
+ {owner?<><Figures items={[['Products sold',money(s.subtotal),s.done.length+' delivered'],[s.pricing_version===2?'Mall · 10%':'Mall commission',money(s.company),'Before costs'],privateOnly||demo?['Delivery fees',money(s.courier),'Test deliveries']:['Mall profit',s.profit==null?'Pending':money(s.profit),s.missing?s.missing+' orders need costs':'After entered costs'],['Open orders',s.open.length,pending+' applications']]}/>
+ <div className="panel"><div className="spread wrapRow"><b>Shopper total</b><b>{money(s.sales)}</b></div><Split o={s}/></div>
  {!demo&&<div className="panelPair"><Book role="vendor" {...{data,jump}}/><Book role="driver" {...{data,jump}}/></div>}
  {switchTo&&<OwnerTools member={m} store={data.ownStore} {...{act,switchTo,notify}}/>}</>:<>
  <section className="storeHeader"><img src={images.cover||data.products.find(p=>p.available&&p.photo)?.photo||photo(m.category)} alt=""/>
- <div className="storeView"><div className="row">{images.logo&&<img src={images.logo} alt=""/>}<div className="fill"><h2>{m.shop}</h2><span>{[m.category,m.area,!demo&&(!switchTo||m.listed)&&!data.vendorDocs?.approved?'Pending verification':m.active?'Open':'Closed'].filter(Boolean).join(' · ')}</span></div></div>
+ <div className="storeView"><div className="row">{images.logo&&<img src={images.logo} alt=""/>}<div className="fill"><h2>{m.shop}</h2><span>{[m.category,m.area,!demo&&(!switchTo||m.listed)&&!data.vendorDocs?.approved?'Pending verification':!demo&&(!switchTo||m.listed)&&!m.pickup_pin?'Pickup pin needed':m.active?'Open':'Closed'].filter(Boolean).join(' · ')}</span></div></div>
  {!demo&&<div className="row wrapRow"><button className="lightBtn" onClick={()=>jump('My store')}><Settings2 size={17}/>Store settings</button><button className="ghostWhite" onClick={()=>jump('Products','add')}><Plus size={18}/>Add product</button></div>}</div></section>
- <Figures items={[['Open orders',s.open.length],['Delivered',s.done.length],['Products listed',data.products.filter(p=>p.available).length],['Vendor · 88%',money(s.seller)]]}/>
- {switchTo&&<section className="panel spread wrapRow"><div className="fill"><b>{m.listed?data.vendorDocs?.approved?'Listed in the mall':'Listing pending review':'Private store'}</b><small>{m.listed?data.vendorDocs?.approved?'Other shoppers can see listed products.':'Submit vendor documents for approval to make this store public.':'Only you can see this store. Change visibility in My store.'}</small></div><button className="outlineBtn" onClick={()=>switchTo('shopper','store')}>Shop my store <ArrowUpRight/></button></section>}
+ <Figures items={[['Open orders',s.open.length],['Delivered',s.done.length],['Products listed',data.products.filter(p=>p.available).length],[s.pricing_version===2?'Vendor · 90%':'Vendor earnings',money(s.seller)]]}/>
+ {!demo&&(!switchTo||m.listed)&&!m.pickup_pin&&<section className="panel spread wrapRow"><div className="fill"><b>Set your store pickup pin</b><small>Shoppers can order once your documents are approved, the pickup pin is saved and you have products available.</small></div><button className="outlineBtn" onClick={()=>jump('My store')}>Set pickup pin</button></section>}
+ {switchTo&&<section className="panel spread wrapRow"><div className="fill"><b>{m.listed?data.vendorDocs?.approved&&m.pickup_pin?'Listed in the mall':'Listing pending':'Private store'}</b><small>{m.listed?data.vendorDocs?.approved&&m.pickup_pin?'Other shoppers can see listed products.':'Set a pickup pin and get your vendor documents approved to make this store public.':'Only you can see this store. Change visibility in My store.'}</small></div><button className="outlineBtn" onClick={()=>switchTo('shopper','store')}>Shop my store <ArrowUpRight/></button></section>}
  </>}
  <div className="spread"><h3>Open orders</h3><button className="roleLink" onClick={()=>jump('Orders')}>All orders <ChevronRight/></button></div>
  </>
@@ -47,13 +49,16 @@ function WorkSummary({role,data,s,privateOnly,jump,switchTo,act,notify,demo}){
 function Results({role,s,act,notify,privateOnly,demo}){
  const owner=role==='owner',driver=role==='driver'
  const amount=owner?s.company:driver?s.courier:s.seller
+ const heading=owner?(s.pricing_version===2?'Mall · 10%':'Mall commission'):driver?'Delivery fees':(s.pricing_version===2?'Vendor · 90%':'Vendor earnings')
  return <>
  <section className="panel stack">
-  <div className="spread wrapRow"><div><small>{owner?'Company · 7%':driver?'Driver · 5%':'Vendor · 88%'}</small>
-  <h2>{money(amount)} from {s.done.length} deliveries</h2></div>
+  <div className="spread wrapRow"><div><small>{heading}</small>
+  <h2>{money(amount)} from {s.done.length} {s.done.length===1?'delivery':'deliveries'}</h2></div>
   {!!s.done.length&&<button className="outlineBtn" onClick={()=>downloadStatement(s.done,role)}><Download/>Download test statement (CSV)</button>}</div>
-  {owner&&<><div className="spread"><b>Completed sales</b><h3>{money(s.sales)}</h3></div><Split o={{total:s.sales,...s}}/></>}
-  {owner&&!privateOnly&&!demo&&<><div className="spread"><span>Recorded company costs</span><b>{money(s.costs)}</b></div><div className="spread"><strong>Profit after costs</strong><b>{s.profit==null?'Pending':money(s.profit)}</b></div>
+  {owner&&<><div className="spread"><span>Products sold</span><b>{money(s.subtotal)}</b></div><div className="spread"><b>Shopper total</b><h3>{money(s.sales)}</h3></div><Split o={s}/></>}
+  {!owner&&!driver&&<><div className="spread"><span>Product sales</span><b>{money(s.subtotal)}</b></div><div className="spread"><span>Mall commission</span><b>{money(s.company)}</b></div></>}
+  {driver&&<small>You earn 100% of the delivery fee on each new order.</small>}
+  {owner&&!privateOnly&&!demo&&<><div className="spread"><span>Recorded mall costs</span><b>{money(s.costs)}</b></div><div className="spread"><strong>Mall profit after costs</strong><b>{s.profit==null?'Pending':money(s.profit)}</b></div>
   {s.missing>0&&<small>Record costs for the remaining {s.missing} orders below to calculate profit.</small>}</>}
   <small>{privateOnly?'Private orders stay separate. ':''}Only delivered orders count. This is a test marketplace. No payouts have been sent.</small>
  </section>
@@ -126,7 +131,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
   <div className="spread wrapRow">
    <div><small>{roles[role]} dashboard · {demo?'Preview':'Test mode'}</small><h1>{page}</h1></div>
    {!demo&&<div className="row wrapRow">
-    {canRun&&!owner&&!storePending&&<button disabled={busy} onClick={()=>run('availability')} className={m.active?'black':'outlineBtn'}><Power/>{vendor?m.active?'Store open · Pause':'Open store':m.active?'Online · Go offline':'Go online'}</button>}
+    {canRun&&!owner&&!storePending&&(!vendor||m.pickup_pin||switchTo&&!m.listed)&&<button disabled={busy} onClick={()=>run('availability')} className={m.active?'black':'outlineBtn'}><Power/>{vendor?m.active?'Store open · Pause':'Open store':m.active?'Online · Go offline':'Go online'}</button>}
     <button className="circle" aria-label="Refresh" disabled={busy} onClick={()=>run('refresh')}><RefreshCw/></button>
    </div>}
   </div>
@@ -146,7 +151,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
    {page==='Store preview'&&<PreviewStore {...{m,products}}/>}
    {page==='Products'&&canRun&&<Catalogue key={startAt} creating={startAt==='add'} {...{products,act,notify,demo}}/>}
    {driver&&page==='Deliveries'&&<>
-    {(!documentsDue||open.length>0||switchTo)&&<Figures items={[[m.active?'Available':'Offline',available.length],['In progress',claimed.length],['Driver · 5%',money(s.courier)]]}/>}
+    {(!documentsDue||open.length>0||switchTo)&&<Figures items={[[m.active?'Available':'Offline',available.length],['In progress',claimed.length],['Delivery fees',money(s.courier)]]}/>}
    </>}
    {page==='Orders'&&<div className="chips">{['All','Active','Delivered','Cancelled'].map(x=><button className={x===filter?'active':''} key={x} onClick={()=>change(x)}>{x}</button>)}</div>}
    {(work||overview)&&(!documentsDue||page!=='Deliveries'||list.length>0||switchTo)&&<>{list.length?<div className="orderGrid">{list.map(o=><Order key={o.id} {...{o,role,act,notify,demo,switchTo}}/>)}</div>:<div className="panel empty"><Package/><b>{driver?page==='History'?'No completed deliveries yet':'No deliveries available':overview?'No open orders':'No matching orders'}</b><p>{driver?page==='History'?'Your completed deliveries will appear here.':m.active?'You’ll be alerted when a delivery is available.':'Go online to receive new delivery requests.':'Order updates will appear here.'}</p></div>}</>}

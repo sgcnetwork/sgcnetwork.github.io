@@ -1,17 +1,41 @@
 import {strict as assert} from 'node:assert'
 import {statement} from './ui/statements.js'
 import {split,rolePayload,withCover} from './ui/data.js'
-const r={id:'123-test',created:'2026-12-20T23:01:00Z',shop:'=1+1',area:'Bosmont',driverName:'Sample',driver:'DR-01',vendor:'S-01',address:'Private address',status:'Delivered',...split(10000)}
+const r={id:'123-test',created:'2026-12-20T23:01:00Z',shop:'=1+1',area:'Bosmont',driverName:'Sample',driver:'DR-01',vendor:'S-01',address:'Private address',status:'Delivered',...split(10000,4000)}
 const list=[r,{...r,status:'Cancelled',id:'excluded'},{...r,status:'Ready',id:'waiting'}]
 const own=statement(list,'owner'),seller=statement(list,'vendor'),driver=statement(list,'driver')
-assert(own.includes('"100.00","88.00","7.00","5.00"'))
+assert(own.includes('"100.00","1.50","25.00","126.50","10.00","90.00"'))
 assert(own.includes('2026-12-21 01:01'))
 assert(own.includes('DR-01'))
 assert(!driver.includes('S-01')&&!seller.includes('DR-01'))
-assert(driver.includes('"5.00"')&&seller.includes('"88.00"'))
-assert(!driver.includes('"88.00"')&&!seller.includes('"5.00"'))
+assert(driver.includes('"25.00"')&&seller.includes('"90.00"'))
+assert(!driver.includes('"90.00"')&&!seller.includes('"25.00"'))
 for(const f of [own,seller,driver]){assert(f.includes("'=1+1"));assert(!f.includes('Private address')&&!f.includes('waiting')&&!f.includes('excluded'));assert(f.includes('Simulated only'))}
-for(let n=1;n<200000;n++){const x=split(n);assert.equal(x.company+x.courier+x.seller,n)}
+import {distanceMetres,parsePin,samplePin,samplePickup,handlingFee} from './ui/pricing.js'
+for(let n=1;n<200000;n++){
+ const x=split(n,n%15001)
+ assert.equal(x.company+x.seller,n)
+ assert.equal(x.company+x.courier+x.seller+x.handling,x.total)
+ assert.equal(x.total,n+x.handling+x.courier)
+}
+for(const [m,price] of [[0,2000],[3000,2000],[3001,2500],[5000,2500],[5001,3500],[10000,3500],[10001,4500],[15000,4500]]){
+ const point=samplePin(samplePickup,m/1000)
+ assert.equal(distanceMetres(samplePickup,point),m)
+ assert.equal(split(10000,m).courier,price)
+}
+for(const m of [-1,null,15001,NaN])assert.throws(()=>split(10000,m))
+for(const amount of [0,-1,1.11,10000001,NaN])assert.throws(()=>split(amount,0))
+assert.deepEqual(split(15000,4000),{subtotal:15000,distance_m:4000,courier:2500,company:1500,seller:13500,handling:225,total:17725,pricing_version:2})
+assert.equal(handlingFee(1),0)
+assert.equal(handlingFee(100),2)
+assert.equal(handlingFee(5000),75)
+assert.equal(split(105,0).seller,94)
+assert.deepEqual(parsePin(' -26.18,  27.965 '),samplePickup)
+for(const invalid of ['','-26.3', '-26.3, 100','-26, 28.5, 55','no pin'])assert.equal(parsePin(invalid),null)
+const legacy={...r,pricing_version:1,subtotal:null,distance_m:null,total:10000,seller:8800,company:700,courier:500,handling:0}
+assert(statement([legacy],'owner').includes('"100.00","0.00","5.00","100.00","7.00","88.00"'))
+assert(!driver.includes('SGC Network')&&!seller.includes('SGC Network'))
+assert(!own.includes('NaN')&&!seller.includes('NaN')&&!driver.includes('NaN'))
 console.log('3 role exports, date, formula escaping, isolation and 199999 totals passed')
 const p={id:'test',status:'Preparing'}
 assert.deepEqual(rolePayload('',p),p)
@@ -30,21 +54,25 @@ console.log('Owner view requests, store images and private test labels passed')
 import {totals,partnerRows,awaitingReview} from './ui/ledger.js'
 import {partnerCSV} from './ui/statements.js'
 const example={...r,company_cost:150}
+assert.equal(totals([legacy,r]).sales,22650)
+assert.equal(totals([legacy,r]).subtotal,20000)
+assert.equal(totals([legacy,r]).handling,150)
+assert.equal(totals([{...example,company_cost:1100}]).profit,-100)
 const history=[example,{...r,practice:true},{...r,status:'Ready'},{...r,status:'Cancelled'}]
 const team=[{id:'S-01',name:'Vendor',shop:'=Test store',role:'vendor',state:'approved',vendorDocs:{approved:'confirmed'}},{id:'DR-01',name:'Driver',role:'driver',state:'suspended'}]
 for(const role of ['driver','vendor']){
  const rows=partnerRows(team,history,role)
  assert.equal(rows.length,1)
- assert.equal(rows[0].summary.company,700)
- assert.equal(rows[0].summary.profit,550)
+ assert.equal(rows[0].summary.company,1000)
+ assert.equal(rows[0].summary.profit,850)
  assert.equal(rows[0].summary.open.length,1)
  assert.equal(rows[0].summary.done.length,1)
  assert.equal(rows[0].statusLabel,role==='driver'?'Paused':'Approved')
- assert(partnerCSV(rows,role).includes('"5.50"'))
+ assert(partnerCSV(rows,role).includes('"8.50"'))
 }
 assert.equal(totals([r]).profit,null)
-assert.equal(totals([{...r,company_cost:0}]).profit,700)
-assert.equal(totals([{...r,company_cost:900}]).profit,-200)
+assert.equal(totals([{...r,company_cost:0}]).profit,1000)
+assert.equal(totals([{...r,company_cost:900}]).profit,100)
 assert.equal(withCover({images:{cover:'my-cover'},products:[{photo:'food'}]}).cover,'my-cover')
 console.log('Partner grouping, company costs, private order exclusion and cover photos passed')
 

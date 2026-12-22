@@ -1,3 +1,5 @@
+import {prettyDistance} from './pricing.js'
+import {PinLink} from './pins.jsx'
 import {deliveryLabel,deliveryStage,driverAction,offered,delivering} from './dispatch.js'
 import {NextRole,PrivateBadge} from './owner.jsx'
 import React,{useState as state,useRef as ref} from 'react'
@@ -25,7 +27,7 @@ export function Access({role,join:requestedJoin,joining,area,enter,me,signout}){
  {join&&<><label>Full name<input name="name" autoComplete="name" minLength="2" maxLength="70" required placeholder="Your full name"/></label>
  <label>Mobile number<input name="phone" type="tel" autoComplete="tel" maxLength="16" required placeholder="082 123 4567"/></label>
  <AreaFields area={area} service={role!=='shopper'}/>
- {role==='vendor'&&<><div className="pair"><label>Store name<input required name="shop" minLength="2" maxLength="60"/></label><label>Category<select required name="category"><Options items={cats}/></select></label></div><label>Pickup address<input required name="pickup" minLength="5" maxLength="180" placeholder="Street number and street name"/></label></>}
+ {role==='vendor'&&<><div className="pair"><label>Store name<input required name="shop" minLength="2" maxLength="60"/></label><label>Category<select required name="category"><Options items={cats}/></select></label></div><label>Pickup address<input required name="pickup" minLength="5" maxLength="180" placeholder="Street number and street name"/></label><small>After approval, set the pickup pin under My store to appear in the mall. The mall takes 10% of product sales. You keep 90%.</small></>}
  {role==='driver'&&<label>Vehicle<select required name="vehicle"><Options items={['Bicycle','Motorbike','Scooter','Car','Van']}/></select></label>}
  </>}
  <label>{owner?'SGC email':'Email'}<input name="email" type="email" required autoComplete="username" placeholder="you@example.com" maxLength="160"/></label>
@@ -34,9 +36,28 @@ export function Access({role,join:requestedJoin,joining,area,enter,me,signout}){
  <Failure msg={err}/><button className="black" disabled={busy}>{busy?'Please wait…':join?role==='shopper'?'Create shopper account':'Continue to documents':'Sign in as '+roles[role].toLowerCase()}</button>
  </form>
 }
-const priceLabel={seller:'Vendor · 88%',company:'Company · 7%',courier:'Driver · 5%'}
 export function Split({o}){
- return <div className="breakdown">{['seller','company','courier'].map(k=><div key={k}><span>{priceLabel[k]}</span><strong>{money(o[k])}</strong></div>)}</div>
+ const modern=o.pricing_version===2
+ const labels=modern?{seller:'Vendor · 90%',company:'Mall · 10%',courier:'Driver · 100% delivery',handling:'SGC Network · 1.5%'}:
+  {seller:'Vendor',company:'Mall',courier:'Driver',...(o.handling?{handling:'SGC Network'}:{})}
+ return <div className="breakdown">{Object.entries(labels).map(([k,label])=><div key={k}><span>{label}</span><strong>{money(o[k])}</strong></div>)}</div>
+}
+function OrderPrices({o,driver,vendor}){
+ const modern=o.pricing_version===2
+ if(driver)return <>
+  {modern&&<small>Straight-line distance · {prettyDistance(o.distance_m)}</small>}
+  <div className="spread"><b>{modern?'Full delivery fee':'Driver earnings'}</b><b>{money(o.courier)}</b></div>
+ </>
+ return <>
+  {modern&&<>
+   <div className="spread"><span>Products</span><b>{money(o.subtotal)}</b></div>
+   {vendor?<div className="spread"><span>Mall commission · 10%</span><span>−{money(o.company)}</span></div>:<>
+    <div className="spread"><span>SGC Network handling · 1.5%</span><span>{money(o.handling)}</span></div>
+    <div className="spread"><span>Delivery · {prettyDistance(o.distance_m)}</span><span>{money(o.courier)}</span></div>
+   </>}
+  </>}
+  <div className="spread"><b>{vendor?modern?'Vendor · 90%':'Vendor earnings':'Test order total'}</b><b>{money(vendor?o.seller:o.total)}</b></div>
+ </>
 }
 export function Order({o,role,act,demo=false,notify,openPreview,switchTo}){
  const [busy,saving]=state(false),[err,fail]=state(''),[code,otp]=state(''),[expanded,show]=state(active(o))
@@ -60,11 +81,12 @@ export function Order({o,role,act,demo=false,notify,openPreview,switchTo}){
  {s!=='Cancelled'&&<div className="progress">{status.map((t,i)=><span title={t==='Assigned'?'Driver accepted and store ready':t} key={t} className={i<=status.indexOf(s)?'done':''}/>)}</div>}
  <div className="row"><MapPin size={18}/><p>{(driver&&(offered(o)||!['Assigned','On the way'].includes(s)))||!o.address||vendor?fullArea(o.area):o.demo?o.address:o.address+', '+fullArea(o.area)}</p></div>
  {driver&&o.pickup&&!offered(o)&&active(o)&&<p>Pickup at {o.pickup}</p>}
+ {driver&&active(o)&&(o.pickup_pin||o.dropoff_pin)&&<div className="row wrapRow"><PinLink point={o.pickup_pin}>Pickup map</PinLink><PinLink point={o.dropoff_pin}>Delivery map</PinLink></div>}
  {driver&&o.driver&&['Placed','Preparing'].includes(s)&&<p>Delivery accepted. Wait for the store to mark it ready before pickup.</p>}
  {driver&&o.phone&&<p>Shopper · <a href={'tel:'+o.phone}>{o.phone}</a></p>}
  {!driver&&o.driverName&&<p>Driver · {o.driverName}</p>}
  {!driver&&o.items.map((p,i)=><div key={i} className="spread"><span>{p.qty} × {p.title}</span><span>{money(p.price*p.qty)}</span></div>)}
- <div className="spread"><b>{driver?'Driver share · 5%':vendor?'Vendor share · 88%':'Test order total'}</b><b>{money(driver?o.courier:vendor?o.seller:o.total)}</b></div>
+ <OrderPrices {...{o,driver,vendor}}/>
  {owner&&s!=='Cancelled'&&<Split o={o}/>}
  {shopper&&active(o)&&o.code&&<div className="note">Delivery code <b className="code">{o.code}</b><br/>Share it with the driver only when you receive your order.</div>}
  {driver&&s==='On the way'&&<label>Delivery code<input inputMode="numeric" placeholder={demo?'Sample code '+o.code:'Ask the shopper for their code'} maxLength="5" value={code} onChange={e=>otp(e.target.value)}/></label>}

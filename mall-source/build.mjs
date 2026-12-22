@@ -6,7 +6,8 @@ process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const dir='../mall-static/'
 const route='../cloudflare/website-router.js'
 const list=fs.readdirSync(dir+'img').filter(f=>/\.(webp|svg|ttf|txt)$/.test(f)).sort().map(f=>'img/'+f)
-await build({entryPoints:{mall:'ui/mall.jsx'},outdir:dir,bundle:true,minify:true,legalComments:'eof',format:'esm',external:['./img/*'],target:'es2020',define:{'process.env.NODE_ENV':'"production"'}})
+await build({entryPoints:{mall:'ui/mall.jsx'},outdir:dir,bundle:true,minify:true,loader:{'.png':'dataurl'},
+ footer:{js:'/*! Leaflet 1.9.4\n'+fs.readFileSync('Leaflet-LICENSE.txt','utf8')+'*/'},legalComments:'eof',format:'esm',external:['./img/*'],target:'es2020',define:{'process.env.NODE_ENV':'"production"'}})
 fs.copyFileSync('ui/app.webmanifest',dir+'app.webmanifest')
 const keys=['app.webmanifest','icon-192.png','icon-512.png','mall.css','mall.js',...list]
 const digest=createHash('sha256')

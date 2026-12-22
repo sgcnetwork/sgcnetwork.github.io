@@ -20,7 +20,7 @@ Open [Owner access](https://e-lokishini.sgcnetwork.co.za/#owner). The owner acco
 2. Place an order at your store as **Shopper**. The delivery code is on **My orders**.
 3. Switch to **Vendor**, accept the order and mark it ready for pickup.
 4. Switch to **Driver**, accept the delivery and confirm pickup. Use **View code as shopper** to check the code and **Continue as driver** to finish.
-5. Under **Owner → Commissions**, select **My tests**. A completed R100 order shows R88 for the vendor, R7 for the company and R5 for the driver. **Mall orders** keeps other transactions separate.
+5. Under **Owner → Commissions**, select **My tests**. For R100 in products and a 4 km pin, the shopper total is R126.50. The vendor earns R90, the mall earns R10, SGC Network earns R1.50 and the driver earns R25. **Mall orders** keeps other transactions separate.
 
 Your store and driver profile start in private mode. The settings buttons in the Vendor and Driver views control listing your store and receiving other jobs in your area. Orders you place in your own store always stay private. Public sample stores still use the separate device preview.
 
@@ -32,7 +32,7 @@ In [Owner access](https://e-lokishini.sgcnetwork.co.za/#owner), open **Vendors**
 
 Use **Add vendor** or **Add driver** to create a profile. Copy the one-use setup link and share it privately with that partner. The partner enters the matching email, sets a password and submits documents for review. No email is sent automatically. Links expire after 48 hours. **New setup link** replaces an unused invitation.
 
-The **Commissions** page uses delivered orders only. Enter company costs against each order once, including zero if appropriate. Company profit is the 7% share less those costs. Profit stays pending until all delivered orders in the group have costs. Vendor and driver lists are different views of the same orders. Do not add their totals together. Each list can export its current filter as a CSV.
+The **Commissions** page uses delivered orders only. Enter company costs against each order once, including zero if appropriate. Mall profit is the 10% product commission less those costs. Handling belongs to SGC Network and is counted separately. Profit stays pending until all delivered orders in the group have costs. Vendor and driver lists are different views of the same orders. Do not add their totals together. Each list can export its current filter as a CSV.
 
 ## Vendor applications
 
@@ -42,7 +42,7 @@ Use a clear JPG, PNG or WebP photo or screenshot of each document, up to 10 MB e
 
 In **Owner → Vendors**, choose a vendor and select **Review documents**. Check the declarations and photos before approving. Choose **Request new photos** to ask for corrections through the dashboard. The app clears the submitted photos after approval, decline or a request for replacements. Approved profiles keep the review date and document types. Documents are excluded from the public catalogue, orders and CSV reports.
 
-Public listings require approval. Switching into a food category without an approved food certificate pauses the public listing until the owner reviews an updated submission. Private owner test orders require no documents.
+Public listings require approval, a saved pickup pin and at least one available product. Switching into a food category without an approved food certificate pauses the public listing until the owner reviews an updated submission. Private owner test orders require no documents.
 
 ## Vendor dashboard
 
@@ -54,7 +54,26 @@ The dashboard data service and invitation logic run in the SGC project. Keep ser
 
 ## South African delivery areas
 
-The storefront starts in a national view. Select **Deliver to** and then enter a province, city, town or village and an optional suburb or township. Any South African place can be typed. The suggestions are examples and area names from listed stores. The app uses the chosen place names to match orders. It does not verify addresses against a map or check distances.
+The storefront starts in a national view. Select **Deliver to** and then enter a province, city, town or village and an optional suburb or township. Any South African place can be typed. The suggestions are examples and area names from listed stores. The app uses these place names to match stores and drivers. Checkout also checks the distance between the store and shopper pins. The shopper should check that the street address and pin match.
+
+### Checkout and delivery prices
+
+In **Vendor → My store**, save the pickup pin with the address. Shoppers choose a delivery pin at checkout. They can use their device location, tap the map, or paste latitude and longitude. The interactive map loads tiles from OpenStreetMap only when opened. The sample store and private test checkout offer example pins for the four bands. A private store without a pin uses a labelled sample pickup point.
+
+The server calculates straight-line distance to the nearest metre and applies these prices.
+
+| Pin distance | Driver earns |
+| --- | --- |
+| Up to 3 km | R20 |
+| Over 3 km to 5 km | R25 |
+| Over 5 km to 10 km | R35 |
+| Over 10 km to 15 km | R45 |
+
+Beyond 15 km, checkout stops. These distances do not account for roads. Changing the pin requests a new quote. The server rechecks the cart, distance and quote when the order is placed.
+
+The shopper pays for the products plus delivery and a 1.5% SGC Network handling fee on products, with no minimum. The mall takes 10% of products and the vendor receives the remainder. Each percentage rounds once to the nearest cent per order. The driver receives the full delivery fee. Statements keep the original amounts for earlier orders.
+
+Only an assigned driver sees the pickup pin. The delivery pin appears when the order is ready for pickup. The server clears it on completion or cancellation and retains the distance for statements. Neither pin appears in public listings or CSV files.
 
 Vendors and drivers can choose their whole town or a specific suburb. A suburb limits the profile to matching orders there. A store can change its area under **My store** after open orders are complete. Drivers can use **Change area** on **Deliveries** after finishing assigned jobs. Private tests remain available to the owner's own driver profile.
 

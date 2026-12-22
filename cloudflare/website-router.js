@@ -156,7 +156,7 @@ async function serveAnwaar(request,u){
 async function serveElokishini(request,u){
  if(u.protocol!=='https:'){u.protocol='https:';return Response.redirect(u.href,301)}
  if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405});
- const headers={'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'self'; connect-src 'self' https://bxpexanyoyubxeqqlggh.supabase.co; img-src 'self' data: blob: https://bxpexanyoyubxeqqlggh.supabase.co; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'"};
+ const headers={'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'self'; connect-src 'self' https://bxpexanyoyubxeqqlggh.supabase.co; img-src 'self' data: blob: https://tile.openstreetmap.org https://bxpexanyoyubxeqqlggh.supabase.co; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'"};
  if(u.pathname==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers:{...headers,'Content-Type':'text/plain'}});
  const file=['/','/index.html'].includes(u.pathname)?'mall.html':u.pathname.slice(1);
  if(!/^(?:mall\.(?:html|js|css)|sw\.js|app\.webmanifest|icon-(?:192|512)\.png|img\/(?:(?:cat[0-8]|shop[0-8]|ride)\.webp|mark\.svg|(?:400Regular|700Bold)\.ttf|Inter-LICENSE\.txt))$/.test(file))return new Response('Not found',{status:404,headers});
@@ -165,7 +165,7 @@ async function serveElokishini(request,u){
  const versioned=['mall.html','mall.js','mall.css','sw.js','app.webmanifest'].includes(file)||/^img\/cat[0-8]\.webp$/.test(file);
  // The router can deploy before Pages. Limit how long a previous build can be cached under a new version.
  const releaseFile=['mall.js','mall.css','sw.js'].includes(file);
- const source=ORIGIN+'/mall-static/'+file+(versioned?'?v=3534a7011f47':'')+(releaseFile?'&rev=2':'');
+ const source=ORIGIN+'/mall-static/'+file+(versioned?'?v=fee4c9ebdadf':'')+(releaseFile?'&rev=2':'');
  const r=await fetch(source,{signal:AbortSignal.timeout(12000),...(releaseFile?{cf:{cacheTtlByStatus:{'200-299':60,'400-599':0}}}:{})});
  if(versioned) headers['Cache-Control']='no-store';
  if(!r.ok)return new Response('Mall temporarily unavailable',{status:503,headers});

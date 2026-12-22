@@ -78,11 +78,12 @@ export function CostEntry({o,act,notify}){
    catch(e){fail(friendly(e))}finally{set(false)}
  }
  return <div className="costLine">
- <div className="spread wrapRow"><div><b>{short(o.id)} · {o.shop}</b><small>Delivered · {o.driverName||'Driver unavailable'}</small><small>{saDate(o.updated||o.created)} · Sale {money(o.total)} · Company {money(o.company)}</small>
+ <div className="spread wrapRow"><div><b>{short(o.id)} · {o.shop}</b><small>Delivered · {o.driverName||'Driver unavailable'}</small><small>{saDate(o.updated||o.created)} · Products {money(o.subtotal??o.total)} · Mall {money(o.company)}</small>
+ {o.pricing_version===2&&<small>SGC Network {money(o.handling)} · Delivery {money(o.courier)} · Vendor {money(o.seller)} · Total {money(o.total)}</small>}
  {o.company_cost!=null&&<small>Costs {money(o.company_cost)} · Profit {money(o.company-o.company_cost)} {o.cost_note&&'· '+o.cost_note}</small>}</div>
  {!open&&<button className="soft" onClick={()=>edit(true)}>{o.company_cost==null?'Add costs':'Edit costs'}</button>}</div>
  {open&&<form onSubmit={save} className="stack">
- <div className="pair"><label>Company costs (R)<input required type="number" min="0" max="1000000" step=".01" name="cost" defaultValue={o.company_cost==null?'':o.company_cost/100}/></label>
+ <div className="pair"><label>Mall costs (R)<input required type="number" min="0" max="1000000" step=".01" name="cost" defaultValue={o.company_cost==null?'':o.company_cost/100}/></label>
  <label>Note (optional)<input name="note" maxLength={140} defaultValue={o.cost_note||''} placeholder="e.g. payment fee"/></label></div>
  <small>Enter the full cost for this order once. Both the vendor and driver reports use the same amount. Enter 0 if there were no costs.</small>
  {err&&<div className="error" role="alert">{err}</div>}
@@ -127,7 +128,7 @@ function Details({m,act,notify,invite,setInvite,switchTo}){
    {m.invited&&!m.removed_at&&<small>Awaiting setup{m.invite_until?' · Link expires '+saDate(m.invite_until):''}. Only the invited partner can set their password.</small>}
    {err&&<div role="alert" className="error">{err}</div>}
   </section>
-  <Figures items={[[vendor?'Store sales':'Order value',money(s.sales),s.done.length+' delivered'],[vendor?'Vendor · 88%':'Driver · 5%',money(vendor?s.seller:s.courier),s.open.length+' active'],['Company · 7%',money(s.company),'Costs entered '+money(s.costs)],['Company profit',s.profit==null?'Pending':money(s.profit),s.missing?s.missing+' missing costs':'After recorded costs']]}/>
+  <Figures items={[[vendor?'Product sales':'Shopper total',money(vendor?s.subtotal:s.sales),s.done.length+' delivered'],[vendor?'Vendor · 90%':'Delivery fees',money(vendor?s.seller:s.courier),s.open.length+' active'],['Mall · 10%',money(s.company),'Costs entered '+money(s.costs)],['Mall profit',s.profit==null?'Pending':money(s.profit),s.missing?s.missing+' missing costs':'After recorded costs']]}/>
   {vendor&&<section className="panel stack">
    <div className="spread wrapRow"><h3>Store & products</h3><button className="soft" disabled={fetching} onClick={async()=>{
     if(info)return show(null)
@@ -167,17 +168,17 @@ export function Directory({role,data,act,notify,switchTo,initial=''}){
     <select aria-label="Profile status" value={filter} onChange={e=>choose(e.target.value)}>{options(['Current','Pending','Approved','Invited','Paused','Declined','Deleted'])}</select>
     <select aria-label="Sort by" value={sort} onChange={e=>orderBy(e.target.value)}>{options(['Newest','Name','Largest commission','Highest profit'])}</select>
    </div>
-   <div className="rosterHeader"><span>{vendor?'Store':'Driver'}</span><span>Status</span><span>Delivered</span><span>{vendor?'Sales':'Driver share'}</span><span>Company 7%</span><span>Profit</span><span/></div>
+   <div className="rosterHeader"><span>{vendor?'Store':'Driver'}</span><span>Status</span><span>Delivered</span><span>{vendor?'Sales':'Driver share'}</span><span>Mall 10%</span><span>Profit</span><span/></div>
    {rows.map(p=><button className="rosterRow" key={p.id} onClick={()=>{select(p.id);window.scrollTo({top:0})}}>
     <span className="row"><Avatar person={p}/><span className="fill"><b>{p.label}</b><small>{p.area} · {p.category||p.vehicle}</small>
       {!p.invited&&!p.removed_at&&p.state!=='declined'&&<small>{documentsFor(p)?.approved?'Documents approved':awaitingReview(p)?'Ready for review':documentsFor(p)?.returned?'New photos requested':'Waiting for documents'}</small>}
     </span></span>
     <span><span className="pill">{p.statusLabel==='Approved'?stateLabel(p):p.statusLabel}</span></span><span data-label="Delivered">{p.summary.done.length}</span>
-    <span data-label={vendor?'Sales':'Driver share'}>{money(vendor?p.summary.sales:p.summary.courier)}</span><span data-label="Company 7%">{money(p.summary.company)}</span>
+    <span data-label={vendor?'Sales':'Driver share'}>{money(vendor?p.summary.subtotal:p.summary.courier)}</span><span data-label="Mall 10%">{money(p.summary.company)}</span>
     <span data-label="Profit"><b>{p.summary.profit==null?'Pending':money(p.summary.profit)}</b></span><ChevronRight size={19}/>
    </button>)}
    {!rows.length&&<div className="empty">{vendor?<Store/>:<Bike/>}<h3>{active.length||filter!=='Current'||search?'No matches':'No '+role+'s yet'}</h3><p>{active.length||filter!=='Current'||search?'Change your search or status filter.':'Add a '+role+' or review applications here.'}</p></div>}
   </div>
-  <small>Only delivered mall orders count. Profit is the 7% company share less recorded costs. Pending means an order still needs costs entered. Vendor and driver reports group the same orders.</small>
+  <small>Only delivered mall orders count. Mall profit is the 10% commission on products less recorded costs. SGC Network handling fees are separate. Pending means an order still needs costs entered. Vendor and driver reports group the same orders.</small>
  </div>
 }

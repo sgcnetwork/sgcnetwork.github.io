@@ -2,10 +2,11 @@ import {useOrderUpdates} from './alerts.jsx'
 import {previewUpdate} from './dispatch.js'
 import React,{useState as state,useEffect as effect,useRef as ref} from 'react'
 import {createRoot} from 'react-dom/client'
-import {MapPin,Search,ChevronDown,ChevronLeft,ChevronRight,ShoppingBag,SlidersHorizontal,Heart,UserRound,Star,Clock3,Ellipsis,X,Check,Minus,Plus,Store,Truck,Package,ShoppingBasket,ReceiptText,Home,LayoutGrid,Bike,ShieldCheck,LogOut,Settings2,CreditCard,CheckCircle2,Lock,Eye,EyeOff,RefreshCw,Wallet,ClipboardList,ImagePlus,Clock,Smartphone,Menu,MapPinned,Banknote,ShoppingCart,Tag,BadgeCheck,CircleHelp,Share2,Download,PlusCircle,XCircle,Info,ChevronUp,Trash2,Compass,HandCoins,LocateFixed} from 'lucide-react'
-import {DeliveryForm,CheckoutAddress} from './delivery.jsx'
+import {MapPin,Search,ChevronDown,ChevronLeft,ChevronRight,ShoppingBag,SlidersHorizontal,Heart,UserRound,Star,Clock3,Ellipsis,X,Check,Minus,Plus,Store,Truck,Package,ShoppingBasket,ReceiptText,Home,LayoutGrid,Bike,ShieldCheck,LogOut,Settings2,CheckCircle2,Eye,EyeOff,RefreshCw,Wallet,ClipboardList,ImagePlus,Clock,Smartphone,Menu,MapPinned,Banknote,ShoppingCart,Tag,BadgeCheck,CircleHelp,Share2,Download,PlusCircle,XCircle,Info,ChevronUp,Trash2,Compass,HandCoins,LocateFixed} from 'lucide-react'
+import {Checkout,Fees} from './checkout.jsx'
+import {DeliveryForm} from './delivery.jsx'
 import {national,emptyAddress,fullArea,sameArea,covers,addressText,addressError} from './delivery.js'
-import {cats,roles,explain,money,split,photo,status,active,short,tid,get,save,session,api,samples,readLocalOrders,mockOrder,friendly} from './data.js'
+import {cats,roles,explain,money,photo,status,active,short,tid,get,save,session,api,samples,readLocalOrders,mockOrder,friendly} from './data.js'
 import {RoleBar,PrivateBadge} from './owner.jsx'
 import {rolePayload,withCover} from './data.js'
 import './mall.css'
@@ -209,10 +210,10 @@ function Mall(){
   const items=cart?.items||[],qty=(items.find(x=>x.id===p.id)?.qty||0)+dx
   if(qty>30)return
   const next=items.some(x=>x.id===p.id)?items.map(x=>x.id===p.id?{...x,qty}:x).filter(x=>x.qty>0):[...items,{id:p.id,title:p.title,price:p.price,qty:1}]
-  cartTo(next.length?{id:tid(),store:{id:s.id,name:s.name,area:s.area,demo:s.demo,own:s.own},items:next}:null)
+  cartTo(next.length?{id:tid(),store:{id:s.id,name:s.name,area:s.area,demo:s.demo,own:s.own,km:s.km},items:next}:null)
  }
  const checkout=()=>{if(isOwner&&me.role!=='shopper')return switchTo('shopper','checkout');if(!cart.store.demo&&me?.role!=='shopper')return account('shopper',false,true);modal('checkout')}
- const order=async e=>{
+ const order=async (e,dropoffPin,quote)=>{
    e.preventDefault();if(lock.current||!cart)return
    const values=Object.fromEntries(new FormData(e.currentTarget))
    const address={street:values.street,unit:values.unit,postal:values.postal}
@@ -225,10 +226,10 @@ function Mall(){
    lock.current=true;saving(true)
    try{
     if(cart.store.demo){
-      const example=mockOrder({...cart.store,area:place},cart.items,total,cart.id)
+      const example=mockOrder({...cart.store,area:place},cart.items,total,cart.id,quote.distance_m)
       if(addressText(address))example.address=addressText(address)+', '+place
       updateMock([example,...mock].slice(0,60))
-    }else await act('order',{id:cart.id,vendor:cart.store.id,items:cart.items,address:addressText(address)||'Sample delivery address',area:place})
+    }else await act('order',{id:cart.id,dropoffPin,quote,vendor:cart.store.id,items:cart.items,address:addressText(address)||'Sample delivery address',area:place})
     setAreaAndSave(place);setDest(address);cartTo(null);modal('orders')
    }catch(e){notify(friendly(e))}finally{lock.current=false;saving(false)}
  }
@@ -307,19 +308,13 @@ function Mall(){
  {picked.demo&&<p className="note">Sample store · Try a test order with no charge or delivery.</p>}{!picked.active&&!picked.own&&<p className="note">This store is currently closed.</p>}
  {picked.products.map(p=><ProductRow key={p.id} product={p} qty={cart?.store.id===picked.id&&cart.items.find(x=>x.id===p.id)?.qty} adjust={dx=>adjust(picked,p,dx)} disabled={!picked.active}/>)}</div>
  {count>0&&<div className="dock"><button className="black full" onClick={cartAction}><ShoppingBag/>View cart ({count}) · {money(total)}</button></div>}</>,null,true)}
- {mod==='replace'&&drawer('Start a new cart?',<div className="pad stack"><p>Your cart contains items from {cart?.store.name}. Each order is delivered from one store. Switching will remove those items.</p><button className="black" onClick={()=>{cartTo({id:tid(),store:{id:change.s.id,name:change.s.name,area:change.s.area,demo:change.s.demo,own:change.s.own},items:[{id:change.p.id,title:change.p.title,price:change.p.price,qty:1}]});modal('store')}}>Start new cart</button><button className="soft" onClick={cartAction}>Keep current cart</button></div>)}
+ {mod==='replace'&&drawer('Start a new cart?',<div className="pad stack"><p>Your cart contains items from {cart?.store.name}. Each order is delivered from one store. Switching will remove those items.</p><button className="black" onClick={()=>{cartTo({id:tid(),store:{id:change.s.id,name:change.s.name,area:change.s.area,demo:change.s.demo,own:change.s.own,km:change.s.km},items:[{id:change.p.id,title:change.p.title,price:change.p.price,qty:1}]});modal('store')}}>Start new cart</button><button className="soft" onClick={cartAction}>Keep current cart</button></div>)}
  {mod==='cart'&&drawer('Your cart',!cart?<Empty title="Your cart is empty" detail="Find something you love at a nearby store." action="Explore stores" onClick={scrollToStores}/>:<div className="pad stack"><h3>{cart.store.name}</h3><div>{cart.items.map(p=><div key={p.id} className="line"><div className="fill"><b>{p.title}</b><p>{money(p.price*p.qty)}</p></div><Counter qty={p.qty} adjust={dx=>adjust(cart.store,p,dx)}/></div>)}</div>
  <button className="link" onClick={()=>{const s=all.find(s=>s.id===cart.store.id);if(s)openStore(s);else close()}}>Add more items</button>
- {myOrder&&<PrivateBadge/>}<div className="spread"><b>Order total</b><h3>{money(total)}</h3></div>
- <button className="black" onClick={checkout}>Checkout · {money(total)}</button>
+ {myOrder&&<PrivateBadge/>}<Fees total={total} cartOnly/>
+ <button className="black" onClick={checkout}>Checkout</button>
  <button className="link" onClick={()=>cartTo(null)}>Clear cart</button></div>)}
- {mod==='checkout'&&cart&&drawer('Checkout',<form className="pad stack" onSubmit={order}><h3>{cart.store.name}</h3>{myOrder&&<PrivateBadge/>}
- {!cart.store.demo&&<div className="checkoutArea"><small>This store delivers to</small><b>{fullArea(cart.store.area)}</b></div>}
- <CheckoutAddress area={anywhere?cart.store.area:area} sample={cart.store.demo} {...{dest,myOrder,localities}}/>
- <div className="notice"><CreditCard/><div><b>In-app test payment</b><p>No money moves and no delivery will be sent. Use a fictional address while testing.</p></div></div>
- {cart.items.map(p=><div className="spread" key={p.id}><span>{p.qty} × {p.title}</span><b>{money(p.qty*p.price)}</b></div>)}
- <div className="spread"><b>Total including delivery</b><h3>{money(total)}</h3></div>
- <button className="black" disabled={busy}><Lock size={17}/>{busy?'Placing order…':'Place test order · '+money(total)}</button></form>,cartAction)}
+ {mod==='checkout'&&cart&&drawer('Checkout',<Checkout key={cart.id} area={anywhere?cart.store.area:area} {...{cart,total,myOrder,ownStore,actionRole,dest,localities,busy,order}}/>,cartAction)}
  {mod==='account'&&drawer(me?'My account':'Sign in or join',<div className="pad">
  {me?<><div className="notice"><UserRound/><div><strong>{data.owner?.name||me.name}</strong><p>{roles[me.role]} · {me.area}</p></div></div>{switcher()}<button className="option" onClick={()=>me.role==='shopper'?orders():modal('dashboard')}><LayoutGrid/><b className="fill">{me.role==='shopper'?'My orders':roles[me.role]+' dashboard'}</b><ChevronRight/></button><button className="option" onClick={signout}><LogOut/>Sign out</button></>:Object.entries(roles).map(([r,label])=>{const Icon=icons[r];return <button className="option" key={r} onClick={()=>account(r)}><span className="circle"><Icon/></span><span className="fill"><b>{label}</b><small>{explain[r]}</small></span><ChevronRight size={19}/></button>})}
  <div className="extra"><button onClick={orders}><ReceiptText/>Orders</button>{isOwner?<button onClick={()=>switchTo('shopper','store')}><Store/>My store</button>:<button onClick={()=>openPreview()}><LayoutGrid/>Try dashboards</button>}<button onClick={()=>modal('install')}><Smartphone/>Install</button></div></div>)}

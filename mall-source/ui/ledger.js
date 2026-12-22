@@ -5,7 +5,9 @@ export function totals(orders){
  const sum=k=>done.reduce((n,o)=>n+(o[k]||0),0)
  const missing=done.filter(o=>o.company_cost==null).length
  const costs=sum('company_cost'),company=sum('company')
- return {done,open:orders.filter(active),sales:sum('total'),seller:sum('seller'),courier:sum('courier'),company,costs,missing,
+ return {done,open:orders.filter(active),sales:sum('total'),
+         pricing_version:done.every(o=>o.pricing_version===2)?2:1,
+         subtotal:done.reduce((n,o)=>n+(o.subtotal??o.total??0),0),handling:sum('handling'),seller:sum('seller'),courier:sum('courier'),company,costs,missing,
          profit:missing?null:company-costs}
 }
 export const documentsFor=m=>m.role==='vendor'?m.vendorDocs:m.driverDocs
