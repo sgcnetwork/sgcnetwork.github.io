@@ -8,6 +8,11 @@ export function totals(orders){
  return {done,open:orders.filter(active),sales:sum('total'),seller:sum('seller'),courier:sum('courier'),company,costs,missing,
          profit:missing?null:company-costs}
 }
+export function awaitingReview(m){
+ if(m.removed_at||m.invited)return false
+ if(m.role==='driver')return !!m.driverDocs&&!m.driverDocs.returned&&!m.driverDocs.approved
+ return m.state==='pending'
+}
 export function partnerRows(people,orders,role){
  const grouped=new Map()
  for(const o of orders){
@@ -17,7 +22,7 @@ export function partnerRows(people,orders,role){
  }
  return people.filter(m=>m.role===role).map(m=>{
    const history=grouped.get(m.id)||[]
-   const state=m.removed_at?'Deleted':m.state==='suspended'?'Paused':m.state==='pending'?'Pending':m.state==='declined'?'Declined':m.invited?'Invited':'Approved'
+   const state=m.removed_at?'Deleted':m.state==='suspended'?'Paused':m.state==='declined'?'Declined':m.invited?'Invited':m.state==='pending'||(role==='driver'&&!m.driverDocs?.approved)?'Pending':'Approved'
    return {...m,history,summary:totals(history),label:m.shop||m.name,statusLabel:state}
  })
 }

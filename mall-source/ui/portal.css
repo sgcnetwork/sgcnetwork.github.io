@@ -154,3 +154,20 @@
  .workspace[data-role=driver] aside nav button svg{display:none}
  .workspace[data-role=driver] .figures>div{padding-inline:8px}
 }
+
+/* Photos are local previews until both are submitted together. */
+.driverDocs .pill,.docChoice,.docChoice button{display:flex;align-items:center;gap:7px}
+.docChoice{background:#f2f2f2;border-radius:24px;align-self:flex-start;padding:4px;width:min(100%,275px);gap:4px}
+.docChoice button{border-radius:22px;min-height:38px;justify-content:center;flex:1;font-size:.9rem;font-weight:700}
+.docChoice button[aria-pressed=true]{color:white;background:#101010}
+.docPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.docField,.reviewImage{display:grid;grid-template-rows:auto 1fr;gap:8px;min-width:0;font-size:.93rem}
+.docField .spread{min-height:32px}.docField .circle{width:30px;height:30px}
+.docPick{border:1.5px dashed #a9a9a9;background:#fafafa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:148px;padding:14px;border-radius:15px;font-size:.89rem;font-weight:650}
+.docPick:hover{background:#f4f4f4;border-color:#111}.docPick img{width:100%;height:145px;object-fit:contain}
+.docReview{border-bottom:1px solid #e5e5e5;padding-bottom:18px}
+.reviewImage>div:last-child{border-radius:12px;overflow:auto;background:#f5f5f5;height:clamp(240px,38vw,440px)}
+.reviewImage img{display:block;width:100%;height:100%;object-fit:contain}
+.reviewImage .enlarged img{width:auto;height:auto;max-width:none;max-height:none}
+@media(max-width:680px){.docPair{grid-template-columns:1fr;gap:12px}.docPick{min-height:94px;gap:8px}.reviewImage>div:last-child{height:260px}}
+@media print{.driverDocs,.docReview{display:none!important}}

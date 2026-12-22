@@ -1,4 +1,5 @@
 import {DeviceAlerts,Offers} from './alerts.jsx'
+import {DriverDocuments} from './documents.jsx'
 import {offered} from './dispatch.js'
 import React,{useState as state,useEffect as effect} from 'react'
 import {LayoutDashboard,Store,Bike,Wallet,ClipboardList,Package,LogOut,ShoppingBag,ChevronRight,Power,RefreshCw,Download,ImagePlus,Settings2,Eye,Plus,Clock,UserRound,ArrowUpRight,Truck} from 'lucide-react'
@@ -9,7 +10,7 @@ import {Directory,Figures,CostEntry,Avatar} from './team.jsx'
 import {Catalogue,StoreEditor,PreviewStore} from './merchant.jsx'
 import {downloadStatement} from './statements.js'
 import {roles,money,active,short,photo,friendly} from './data.js'
-import {totals,partnerRows,saDate} from './ledger.js'
+import {totals,partnerRows,saDate,awaitingReview} from './ledger.js'
 import './portal.css'
 
 const nav={
@@ -18,7 +19,7 @@ const nav={
  driver:[['Deliveries',Truck],['History',ClipboardList],['Earnings',Wallet]]
 }
 function Book({data,role,jump}){
- const rows=partnerRows(data.people,data.orders,role).filter(p=>!p.removed_at).sort((a,b)=>Number(b.state==='pending')-Number(a.state==='pending')||b.summary.company-a.summary.company)
+ const rows=partnerRows(data.people,data.orders,role).filter(p=>!p.removed_at).sort((a,b)=>Number(awaitingReview(b))-Number(awaitingReview(a))||b.summary.company-a.summary.company)
  const title=roles[role]+'s'
  return <section className="panel book">
   <div className="spread"><h3>{title} <span className="num">{rows.length}</span></h3><button className="roleLink" onClick={()=>jump(title)}>Manage <ChevronRight/></button></div>
@@ -29,7 +30,7 @@ function Book({data,role,jump}){
 }
 function WorkSummary({role,data,s,privateOnly,jump,switchTo,act,notify,demo}){
  const m=data.member,owner=role==='owner',images=m.store_images||{}
- const pending=data.people.filter(p=>!p.removed_at&&p.state==='pending').length
+ const pending=data.people.filter(awaitingReview).length
  return <>
  {owner?<><Figures items={[['Completed sales',money(s.sales),s.done.length+' delivered'],['Company · 7%',money(s.company),'Before costs'],privateOnly||demo?['Driver · 5%',money(s.courier),'Test deliveries']:['Company profit',s.profit==null?'Pending':money(s.profit),s.missing?s.missing+' orders need costs':'After entered costs'],['Open orders',s.open.length,pending+' applications']]}/>
  {!demo&&<div className="panelPair"><Book role="vendor" {...{data,jump}}/><Book role="driver" {...{data,jump}}/></div>}
@@ -73,7 +74,9 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
  const plain=every.filter(o=>!!o.practice===privateOnly),s=totals(plain)
  const managing=['Vendors','Drivers'].includes(page),bookRole=page==='Vendors'?'vendor':'driver'
  const paused=m.state==='suspended',limited=!['approved','suspended'].includes(m.state)
- const canRun=m.state==='approved'
+ const needsDocs=driver&&!demo&&(!switchTo||m.listed)&&m.state!=='declined'
+ const documentsDue=needsDocs&&!data.driverDocs?.approved
+ const canRun=m.state==='approved'&&(!documentsDue||!!switchTo)
  const overview=page==='Overview',work=['Orders','Deliveries','History'].includes(page)
  const available=driver?s.open.filter(offered):[],claimed=driver?s.open.filter(o=>!offered(o)):[]
  const open=driver?[...claimed,...available]:s.open
@@ -112,7 +115,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
   <div className="personName">{owner?<span className="partnerPic"><LayoutDashboard size={19}/></span>:<Avatar person={{role,logo:m.store_images?.logo}}/>}<div className="fill"><b>{m.shop||m.name}</b><small>{roles[role]} dashboard</small></div></div>
   <nav aria-label="Dashboard sections">
    {nav[role].filter(([p])=>!demo||!['Vendors','Drivers','My store'].includes(p)).filter(([p])=>!paused||p==='Deliveries'||p==='Orders').map(([p,Icon])=>{
-    const num=['Vendors','Drivers'].includes(p)?data.people.filter(row=>!row.removed_at&&row.role===p.toLowerCase().slice(0,-1)&&row.state==='pending').length:p==='Orders'||p==='Deliveries'?s.open.length:0
+    const num=['Vendors','Drivers'].includes(p)?data.people.filter(row=>row.role===p.toLowerCase().slice(0,-1)&&awaitingReview(row)).length:p==='Orders'||p==='Deliveries'?s.open.length:0
     return <button key={p} aria-label={p} aria-current={p===page?'page':undefined} onClick={()=>jump(p)}><Icon size={19}/>{p}{num>0&&<span>{num}</span>}</button>})}
   </nav>
   <div className="sideHint"><span className="pill">{demo?'Sample preview':'Test marketplace'}</span><small>No charges, payouts or real deliveries.</small></div>
@@ -128,7 +131,8 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
   </div>
   {stale&&<div className="notice" role="alert">Reconnecting. Order updates may be delayed.</div>}
   {driver&&canRun&&m.active&&<Offers orders={every} show={showOffer}/>}
-  {limited?<section className="panel stack"><div className="row"><Clock/><h3>Application {m.state}</h3></div><p>{m.state==='pending'?'Your application is with the mall owner for review.':'Contact the mall owner for help with your application.'}</p><button className="soft" onClick={()=>run('refresh')}>Check status</button></section>:<>
+  {needsDocs&&(limited||page==='Deliveries')&&<DriverDocuments key={m.id+(data.driverDocs?.submitted||'')+(data.driverDocs?.returned||'')} docs={data.driverDocs} member={m} managed={!!switchTo} act={act} check={()=>run('refresh')}/>}
+  {limited?(!needsDocs&&<section className="panel stack"><div className="row"><Clock/><h3>Application {m.state}</h3></div><p>{m.state==='pending'?'Your application is with the mall owner for review.':'Contact the mall owner for help with your application.'}</p><button className="soft" onClick={()=>run('refresh')}>Check status</button></section>):<>
    {paused&&<div className="notice"><p>Paused by the mall owner. You can finish existing orders. New work is on hold.</p></div>}
    {switchTo&&testCount>0&&!managing&&!['Products','Store preview','My store'].includes(page)&&<div className="scopeChoice" role="group" aria-label="Order totals">
     <button aria-pressed={!privateOnly} onClick={()=>setScope('mall')}>Mall orders ({mallCount})</button>
@@ -140,10 +144,10 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
    {page==='Store preview'&&<PreviewStore {...{m,products}}/>}
    {page==='Products'&&canRun&&<Catalogue key={startAt} creating={startAt==='add'} {...{products,act,notify,demo}}/>}
    {driver&&page==='Deliveries'&&<>
-    <Figures items={[[m.active?'Available':'Offline',available.length],['In progress',claimed.length],['Driver · 5%',money(s.courier)]]}/>
+    {(!documentsDue||open.length>0||switchTo)&&<Figures items={[[m.active?'Available':'Offline',available.length],['In progress',claimed.length],['Driver · 5%',money(s.courier)]]}/>}
    </>}
    {page==='Orders'&&<div className="chips">{['All','Active','Delivered','Cancelled'].map(x=><button className={x===filter?'active':''} key={x} onClick={()=>change(x)}>{x}</button>)}</div>}
-   {(work||overview)&&<>{list.length?<div className="orderGrid">{list.map(o=><Order key={o.id} {...{o,role,act,notify,demo,switchTo}}/>)}</div>:<div className="panel empty"><Package/><b>{driver?page==='History'?'No completed deliveries yet':'No deliveries available':overview?'No open orders':'No matching orders'}</b><p>{driver?page==='History'?'Your completed deliveries will appear here.':m.active?'You’ll be alerted when a delivery is available.':'Go online to receive new delivery requests.':'Order updates will appear here.'}</p></div>}</>}
+   {(work||overview)&&(!documentsDue||page!=='Deliveries'||list.length>0||switchTo)&&<>{list.length?<div className="orderGrid">{list.map(o=><Order key={o.id} {...{o,role,act,notify,demo,switchTo}}/>)}</div>:<div className="panel empty"><Package/><b>{driver?page==='History'?'No completed deliveries yet':'No deliveries available':overview?'No open orders':'No matching orders'}</b><p>{driver?page==='History'?'Your completed deliveries will appear here.':m.active?'You’ll be alerted when a delivery is available.':'Go online to receive new delivery requests.':'Order updates will appear here.'}</p></div>}</>}
    {driver&&page==='Deliveries'&&!demo&&canRun&&<>
      <DeviceAlerts key={String(!!data.devicePush)} push={!!data.devicePush} member={m} managed={!!switchTo}/>
      <DriverArea {...{m,act,notify}}/>

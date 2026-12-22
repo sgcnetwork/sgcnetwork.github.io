@@ -27,7 +27,7 @@ for(const role of ['owner','vendor','driver']){
 }
 console.log('Owner view requests, store images and private test labels passed')
 
-import {totals,partnerRows} from './ui/ledger.js'
+import {totals,partnerRows,awaitingReview} from './ui/ledger.js'
 import {partnerCSV} from './ui/statements.js'
 const example={...r,company_cost:150}
 const history=[example,{...r,practice:true},{...r,status:'Ready'},{...r,status:'Cancelled'}]
@@ -47,6 +47,21 @@ assert.equal(totals([{...r,company_cost:0}]).profit,700)
 assert.equal(totals([{...r,company_cost:900}]).profit,-200)
 assert.equal(withCover({images:{cover:'my-cover'},products:[{photo:'food'}]}).cover,'my-cover')
 console.log('Partner grouping, company costs, private order exclusion and cover photos passed')
+
+const applicant={id:'D-1',role:'driver',state:'pending',name:'Sample'}
+const driverRow=change=>partnerRows([{...applicant,...change}],[],'driver')[0]
+const submitted={kind:'passport',submitted:'2026-12-22T08:00:00Z'}
+assert.equal(driverRow({invited:true}).statusLabel,'Invited')
+assert(!awaitingReview(driverRow({})))
+assert(awaitingReview(driverRow({driverDocs:submitted})))
+assert(!awaitingReview(driverRow({driverDocs:{...submitted,returned:'sent back'}})))
+assert.equal(driverRow({state:'approved'}).statusLabel,'Pending')
+const reviewed=driverRow({state:'approved',driverDocs:{...submitted,approved:'confirmed'}})
+assert.equal(reviewed.statusLabel,'Approved')
+assert(!awaitingReview(reviewed))
+assert(!/passport|confirmed|2026-12-22/.test(partnerCSV([reviewed],'driver')))
+assert(awaitingReview({role:'vendor',state:'pending'}))
+console.log('Driver document review, invitations and report privacy passed')
 
 import {provinces,original,areaKey,parts,fullArea,covers,sameArea,emptyAddress,addressText,addressError,towns,national} from './ui/delivery.js'
 import {samples} from './ui/data.js'

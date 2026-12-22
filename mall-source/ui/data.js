@@ -21,7 +21,8 @@ export async function api(op,payload={}){
   if(!x.ok||!who.access_token)throw Error('Use the verified SGC owner email and password.')
   payload={...payload,password:undefined,ownerToken:who.access_token}
  }
- const x=await fetch(base+'/functions/v1/elokishini-mall',{method:'POST',headers,body:JSON.stringify({op,payload,token:current}),signal:AbortSignal.timeout(18000)})
+ const upload=op==='uploadDriverDocuments'
+ const x=await fetch(base+'/functions/v1/elokishini-mall'+(upload?'?upload=driver':''),{method:'POST',headers,body:JSON.stringify({op,payload,token:current}),cache:'no-store',signal:AbortSignal.timeout(upload||op==='viewDriverDocuments'?60000:18000)})
  const res=await x.json()
  if(res.expired&&current===session()){session(null);window.dispatchEvent(new Event('elm:expired'))}
  if(res.error||!x.ok)throw Error(res.error||'Connection unavailable. Please try again.')

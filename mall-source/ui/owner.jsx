@@ -50,7 +50,7 @@ export function OwnerTools({member:m,store,act,switchTo,notify}){
      <><label>Driver name<input name="name" required minLength={2} maxLength={70} defaultValue={m.name}/></label>
      <label>Vehicle<select name="vehicle" defaultValue={m.vehicle}>{['Bicycle','Motorbike','Scooter','Car','Van'].map(v=><option key={v}>{v}</option>)}</select></label></>}
     <label className="check"><input type="checkbox" name="listed" defaultChecked={m.listed}/>{vendor?'List this store in the mall':'Include other mall deliveries'}</label>
-    <small>{vendor?'Before listing, replace the sample name and address. Edit or hide the starter item under Products.':'Other shoppers can see your driver name when you accept their order.'}</small>
+    <small>{vendor?'Before listing, replace the sample name and address. Edit or hide the starter item under Products.':'Mall deliveries require an ID or passport and a driver’s licence. Save to open the upload form. Private test orders do not require documents.'}</small>
     {err&&<div className="error" role="alert">{err}</div>}
     <div className="row"><button type="button" disabled={busy} className="soft" onClick={()=>open(false)}>Cancel</button><button disabled={busy} className="black fill">{busy?'Saving…':'Save settings'}</button></div>
   </form>:vendor?<button className="roleLink" onClick={()=>switchTo('shopper','store')}>Shop my store <ArrowRight/></button>:null}

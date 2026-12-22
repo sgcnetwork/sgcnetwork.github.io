@@ -30,7 +30,7 @@ All three linked profiles use the verified owner's existing session. Only the se
 
 In [Owner access](https://e-lokishini.sgcnetwork.co.za/#owner), open **Vendors** or **Drivers**. Select a profile to review contact and service details, orders and earnings. The owner can review applications, pause new work, resume a profile and remove a partner. Paused partners can finish open orders. Deletion closes their sessions, removes their listing and retains their record in **Deleted** for reporting. Restoring a record returns it to paused status.
 
-Use **Add vendor** or **Add driver** to create an approved profile. Copy the one-use setup link and share it privately with that partner. The partner enters the matching email and sets a password. No email is sent automatically. Links expire after 48 hours. **New setup link** replaces an unused invitation.
+Use **Add vendor** or **Add driver** to create a profile. Copy the one-use setup link and share it privately with that partner. The partner enters the matching email and sets a password. Invited drivers then submit documents for review. No email is sent automatically. Links expire after 48 hours. **New setup link** replaces an unused invitation.
 
 The **Commissions** page uses delivered orders only. Enter company costs against each order once, including zero if appropriate. Company profit is the 7% share less those costs. Profit stays pending until all delivered orders in the group have costs. Vendor and driver lists are different views of the same orders. Do not add their totals together. Each list can export its current filter as a CSV.
 
@@ -49,6 +49,14 @@ The storefront starts in a national view. Select **Deliver to** and then enter a
 Vendors and drivers can choose their whole town or a specific suburb. A suburb limits the profile to matching orders there. A store can change its area under **My store** after open orders are complete. Drivers can use **Change area** on **Deliveries** after finishing assigned jobs. Private tests remain available to the owner's own driver profile.
 
 The street, stand or landmark is optional while browsing. You can add a unit and four-digit postal code. Enter or edit these details at checkout using fictional information during testing. The app remembers the area locally and keeps the street details out of local storage. Signed-in orders store the address with the order. It is visible to the shopper, the owner and the assigned driver during delivery. Vendors see the delivery area. Public sample orders use a sample address in their saved history.
+
+## Driver documents
+
+Go to [Driver](https://e-lokishini.sgcnetwork.co.za/#driver) and create an account or sign in. Under **Deliveries**, select **ID** or **Passport** and add a separate photo of the driver’s licence. Each photo can be a JPG, PNG or WebP up to 10 MB. Use sample documents when testing. Select **Submit documents**. Drivers can replace both photos while awaiting review.
+
+In **Owner → Drivers**, select the driver and open **Review documents**. Check both images before approving. **Request new photos** puts a message on the driver dashboard. A decision clears the photos from the application. Approved profiles keep a record of the document type and review date. Only the owner can open submitted images in the mall. They are excluded from order data and CSV reports.
+
+New mall jobs require approved documents for existing drivers, new drivers and the owner's driver profile when listed. Previously accepted orders can still be completed. Private test orders need no documents.
 
 ## Driver alerts and order status
 
