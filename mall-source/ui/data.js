@@ -47,3 +47,8 @@ export function rolePayload(view,payload={}){
 export function withCover(store){
  return {...store,cover:store.images?.cover||store.products.find(p=>p.photo)?.photo||photo(store.cat)}
 }
+
+export async function recoveryApi(op,payload){
+ const r=await fetch(base+'/functions/v1/elokishini-recovery',{method:'POST',headers:{'Content-Type':'application/json',apikey:publishable},body:JSON.stringify({op,payload}),cache:'no-store',signal:AbortSignal.timeout(25000)})
+ const j=await r.json();if(!r.ok||j.error)throw Error(j.error||'Recovery is temporarily unavailable.');return j
+}

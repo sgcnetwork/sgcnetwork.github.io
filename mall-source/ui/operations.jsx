@@ -1,5 +1,5 @@
 import React,{useState as state,useEffect as effect,useRef as ref} from 'react'
-import {api,rolePayload,friendly,short} from './data.js'
+import {api,rolePayload,friendly,short,recoveryApi} from './data.js'
 import {PinLink} from './pins.jsx'
 
 export function SupportCentre({me,orders=[],act,notify}){
@@ -32,4 +32,19 @@ export function DriverTracking({o,role,switchTo}){
 export function ReleaseDriver({o,act,notify}){
  const [busy,set]=state(false)
  return <button disabled={busy} className="soft" onClick={async()=>{if(!confirm('Release the driver before pickup? The delivery will be offered again.'))return;set(true);try{await act('releaseDriver',{id:o.id});notify('Delivery offered again')}catch(e){notify(friendly(e))}finally{set(false)}}}>Release driver for reassignment</button>
+}
+
+export function Recovery({link,role='shopper',recover,signin}){
+ const [kind,choose]=state('password'),[busy,waiting]=state(false),[err,fail]=state(''),[done,set]=state(false)
+ const complete=!!link
+ async function submit(e){e.preventDefault();if(busy)return;waiting(true);fail('');const values=Object.fromEntries(new FormData(e.currentTarget));try{
+  if(complete&&link.kind==='password'&&values.password!==values.confirm)throw Error('Passwords do not match.')
+  const result=await recoveryApi(complete?'complete':'request',complete?{token:link.token,password:values.password}:{kind,role:values.role||role,email:values.email})
+  if(result.token)await recover(result);else set(true)
+ }catch(e){fail(friendly(e))}finally{waiting(false)}}
+ if(done)return <div className="stack note" role="status">{complete?<><b>Password changed.</b><button className="black" onClick={()=>signin(role)}>Sign in</button></>:<><b>Check your email</b><p>If the email is connected to an eligible account or paid guest order, a one-time recovery link will be sent. The link lasts 20 minutes.</p></>}</div>
+ return <form className="stack" onSubmit={submit}>
+ {!complete?<><label>Recovery type<select value={kind} onChange={e=>choose(e.target.value)}><option value="password">Reset account password</option><option value="guest">Recover paid guest orders</option></select></label>{kind==='password'&&<label>Account type<select name="role" defaultValue={role==='owner'?'shopper':role}>{['shopper','vendor','driver'].map(r=><option key={r}>{r}</option>)}</select></label>}<label>Email<input name="email" type="email" autoComplete="email" required maxLength={160}/></label></>:link.kind==='password'?<><label>New password<input name="password" type="password" minLength={10} maxLength={72} required autoComplete="new-password"/></label><label>Confirm password<input name="confirm" type="password" minLength={10} maxLength={72} required autoComplete="new-password"/></label></>:<p>Use this one-time link to recover the paid orders associated with your guest email.</p>}
+ {err&&<p className="error" role="alert">{err}</p>}<button className="black" disabled={busy}>{busy?'Please wait…':complete?link.kind==='password'?'Reset password':'Recover guest orders':'Send recovery link'}</button>
+ </form>
 }

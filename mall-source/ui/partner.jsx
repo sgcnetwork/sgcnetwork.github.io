@@ -11,7 +11,7 @@ import {fullArea} from './delivery.js'
 import {cats,roles,explain,money,status,active,short,session,api,friendly} from './data.js'
 function Options({items}){return items.map(x=><option key={x} value={x}>{x}</option>)}
 function Failure({msg}){return msg?<div className="error" role="alert">{msg}</div>:null}
-export function Access({role,join:requestedJoin,joining,area,enter,me,signout}){
+export function Access({role,join:requestedJoin,joining,area,enter,me,signout,openRecovery}){
  const [busy,saving]=state(false),[err,fail]=state(''),[show,reveal]=state(false)
  const owner=role==='owner',join=!owner&&requestedJoin
  async function submit(e){
@@ -36,6 +36,7 @@ export function Access({role,join:requestedJoin,joining,area,enter,me,signout}){
  <label>{owner?'SGC password':'Password'}<div className="pw"><input name="password" type={show?'text':'password'} autoComplete={join?'new-password':'current-password'} placeholder={join?'At least 10 characters':'Password'} minLength={join?10:1} maxLength={owner?250:72} required/><button type="button" aria-label={show?'Hide password':'Show password'} onClick={()=>reveal(!show)}>{show?<EyeOff size={19}/>:<Eye size={19}/>}</button></div></label>
  {join&&<small>Your profile is saved. {role==='vendor'?'Your shop and products appear after approval and pickup pin setup.':role==='driver'?'Your details are shared with the owner for review.':role==='shopper'?'The owner and your assigned driver can see your delivery address during a job.':''}</small>}
  <Failure msg={err}/><button className="black" disabled={busy}>{busy?'Please wait…':join?role==='shopper'?'Create shopper account':'Continue to documents':'Sign in as '+roles[role].toLowerCase()}</button>
+ {!owner&&!join&&<button type="button" className="link" onClick={()=>openRecovery(role)}>Forgot password?</button>}
  </form>
 }
 export function Split({o}){

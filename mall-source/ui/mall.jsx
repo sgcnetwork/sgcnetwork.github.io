@@ -1,4 +1,4 @@
-import {SupportCentre} from './operations.jsx'
+import {SupportCentre,Recovery} from './operations.jsx'
 import {categoryIcons} from './category-icons.js'
 import {goPayfast} from './payments.jsx'
 import {useOrderUpdates} from './alerts.jsx'
@@ -79,7 +79,7 @@ function Mall(){
  const [data,setData]=state(null),[stores,real]=state([]),[offline,connection]=state(false),[picked,pick]=state(null),[cart,basket]=state(()=>validCart(get('cart',null))),[change,replace]=state(null),[dest,setDest]=state(emptyAddress),[busy,saving]=state(false)
  const [msg,toast]=state(''),[install,installTip]=state(false),[resume,pending]=state(false)
  const list=ref(),search=ref(),timer=ref(),lock=ref(false)
- const [invite,setInvite]=state('')
+ const [invite,setInvite]=state(''),[recovery,setRecovery]=state(null),[recoveryRole,setRecoveryRole]=state('shopper')
  const [switching,changing]=state(false),[focus,setFocus]=state('')
  const view=ref(''),moving=ref(false),epoch=ref(0),refreshId=ref(0),catalogId=ref(0),savingCount=ref(0)
  const [live,setLive]=state(false),[paymentReturn,returning]=state(null)
@@ -111,6 +111,7 @@ function Mall(){
    pending(checkout);setRole(r);joining(r!=='owner'&&register);modal('access')
  }
  const accountMenu=()=>modal('account')
+ const openRecovery=(r='shopper')=>{setRecovery(null);setRecoveryRole(r);modal('recovery')}
  const loadCatalog=async a=>{
    const seq=++catalogId.current
    try{
@@ -156,6 +157,7 @@ function Mall(){
        return
      }
      const hash=location.hash.slice(1)
+     if(/^recover=(password|guest):[a-f0-9]{64}$/.test(hash)){const [kind,token]=hash.slice(8).split(':');setRecovery({kind,token});history.replaceState(null,'',location.pathname+location.search);modal('recovery');return}
      if(hash.startsWith('invite=')){
        if(session()){modal('account');notify('Sign out before using a partner invitation.');return}
        setInvite(hash.slice(7));history.replaceState(null,'',location.pathname+location.search);modal('claim');return
@@ -303,7 +305,7 @@ function Mall(){
   <main className="authStage">
     <section className="entryImage"><img src="./img/shop0.webp" alt=""/><div><Store size={30}/><h1>{mod==='claim'?'Join the mall.':'Your store, your way.'}</h1><p>{mod==='claim'?'Set up your private partner login.':'Manage your store, products, orders and earnings.'}</p></div></section>
     <div className="entryForm"><h2>{mod==='claim'?'Set up your account':join?'Vendor sign up':'Vendor sign in'}</h2>
-    {mod==='claim'?<InviteClaim code={invite} enter={enter} close={r=>account(r)}/>:<Access {...{role,join,joining,area,enter,me,signout}}/>}
+    {mod==='claim'?<InviteClaim code={invite} enter={enter} close={r=>account(r)}/>:<Access {...{role,join,joining,area,enter,me,signout,openRecovery}}/>}
     </div>
   </main>
   {msg&&<div className="toast" role="status">{msg}</div>}
@@ -363,9 +365,10 @@ function Mall(){
  {mod==='checkout'&&cart&&drawer('Checkout',<Checkout live={data?.finance?.live??live} key={cart.id} area={anywhere?cart.store.area:area} {...{cart,total,actionRole,dest,localities,busy,order}}/>,cartAction)}
  {mod==='account'&&drawer(me?.guest_email?'Guest session':me?'My account':'Sign in or join',<div className="pad">
  {me?<><div className="notice"><UserRound/><div><strong>{data.owner?.name||me.name}</strong><p>{me.guest_email?'Guest shopper':roles[me.role]} · {me.area}</p></div></div>{switcher()}<button className="option" onClick={()=>me.role==='shopper'?orders():modal('dashboard')}><LayoutGrid/><b className="fill">{me.role==='shopper'?'My orders':roles[me.role]+' dashboard'}</b><ChevronRight/></button><button className="option" onClick={signout}><LogOut/>{me.guest_email?'End guest session':'Sign out'}</button></>:Object.entries(roles).map(([r,label])=>{const Icon=icons[r];return <button className="option" key={r} onClick={()=>account(r)}><span className="circle"><Icon/></span><span className="fill"><b>{label}</b><small>{explain[r]}</small></span><ChevronRight size={19}/></button>})}
- <div className="extra"><button onClick={()=>modal('support')}><CircleHelp/>Support</button><button onClick={orders}><ReceiptText/>Orders</button>{isOwner&&<button onClick={()=>switchTo('vendor')}><Store/>My store</button>}<button onClick={()=>modal('install')}><Smartphone/>Install</button></div></div>)}
+ <div className="extra">{!me&&<button onClick={()=>openRecovery()}>Recover access</button>}<button onClick={()=>modal('support')}><CircleHelp/>Support</button><button onClick={orders}><ReceiptText/>Orders</button>{isOwner&&<button onClick={()=>switchTo('vendor')}><Store/>My store</button>}<button onClick={()=>modal('install')}><Smartphone/>Install</button></div></div>)}
  {mod==='access'&&drawer(roles[role]+' '+(join&&role!=='owner'?'sign up':'sign in'),<Access {...{role,join,joining,area,enter,me,signout}}/>,resume?cartAction:accountMenu)}
  {mod==='orders'&&drawer('Your orders',<>{switcher()}<Orders finance={me?.role==='shopper'?data.finance:null} paymentReturn={paymentReturn} releaseCart={releaseCart} switchTo={ownerSwitch} {...{me,act,refresh,account,notify,scrollToStores}} stale={stale} orders={me?.role==='shopper'?data.orders:[]}/></>,null,true)}
+ {mod==='recovery'&&drawer('Account and guest order recovery',<div className="pad stack">{me&&recovery?.kind==='guest'?<><p>Sign out before recovering another guest session.</p><button className="soft" onClick={async()=>{await signout();modal('recovery')}}>Sign out</button></>:<Recovery link={recovery} role={recoveryRole} signin={r=>account(r)} recover={async x=>{await enter(x);session(x.token,true);modal('orders')}}/>}</div>,accountMenu)}
  {mod==='support'&&drawer('Mall support',<div className="pad stack">{me?<SupportCentre me={me} orders={data?.orders||[]} {...{act,notify}}/>:<><p>Sign in or return to your guest session to securely access support and order-related cases.</p><button className="black" onClick={()=>account('shopper')}>Sign in</button></>}</div>)}
  {mod==='install'&&drawer('Install E-LOKISHINI',<div className="pad stack"><div className="notice"><Smartphone/><p>Add the mall to your home screen for quick access. Guest checkout and sign-in require a connection.</p></div>{promptInstall&&!install?<button className="black" onClick={async()=>{await promptInstall.prompt();promptInstall=null;installTip(true)}}>Install app</button>:<><b>Android and desktop</b><p>Open your browser menu and choose Install app or Add to Home screen.</p><b>iPhone</b><p>Open the mall in Safari, tap Share and choose Add to Home Screen.</p></>}</div>)}
  </>
