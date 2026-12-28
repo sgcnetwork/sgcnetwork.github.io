@@ -1,10 +1,11 @@
-import {SupportCentre} from './operations.jsx'
+import {PolicyCentre} from './policies.jsx'
+import {SupportCentre,RiskMonitor,EmailVerification,LaunchSettings} from './operations.jsx'
 import {Finance} from './payments.jsx'
 import {DeviceAlerts,Offers} from './alerts.jsx'
 import {DriverDocuments,VendorDocuments} from './documents.jsx'
 import {offered} from './dispatch.js'
 import React,{useState as state,useEffect as effect} from 'react'
-import {ReceiptText as ReceiptIcon,LayoutDashboard,Store,Bike,Wallet,ClipboardList,Package,LogOut,ShoppingBag,ChevronRight,Power,RefreshCw,Download,ImagePlus,Settings2,Eye,Plus,Clock,UserRound,ArrowUpRight,Truck} from 'lucide-react'
+import {ReceiptText as ReceiptIcon,LayoutDashboard,Store,Bike,Wallet,ClipboardList,Package,LogOut,ShoppingBag,ChevronRight,Power,RefreshCw,Download,ImagePlus,Settings2,Eye,Plus,Clock,UserRound,ArrowUpRight,Truck,ShieldCheck as ShieldIcon} from 'lucide-react'
 import {DriverArea} from './delivery.jsx'
 import {Order,Split} from './partner.jsx'
 import {RoleBar,OwnerTools} from './owner.jsx'
@@ -16,7 +17,7 @@ import {totals,partnerRows,saDate,awaitingReview} from './ledger.js'
 import './portal.css'
 
 const nav={
- owner:[['Overview',LayoutDashboard],['Vendors',Store],['Drivers',Bike],['Orders',ClipboardList],['Commissions',Wallet],['Payments',ReceiptIcon],['Support',ClipboardList],['Launch settings',Settings2]],
+ owner:[['Overview',LayoutDashboard],['Vendors',Store],['Drivers',Bike],['Orders',ClipboardList],['Commissions',Wallet],['Payments',ReceiptIcon],['Support',ClipboardList],['Risk monitor',ShieldIcon],['Policies',ClipboardList],['Launch settings',Settings2]],
  vendor:[['Overview',LayoutDashboard],['Orders',ClipboardList],['Products',Package],['My store',Settings2],['Store preview',Eye],['Documents',ClipboardList],['Earnings',Wallet],['Support',ClipboardList]],
  driver:[['Deliveries',Truck],['History',ClipboardList],['Documents',ReceiptIcon],['Earnings',Wallet],['Support',ClipboardList]]
 }
@@ -142,7 +143,10 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
   {vendor&&needsDocs&&(page==='Documents'||overview||(storePending&&(limited||page==='My store'||paused)))&&<VendorDocuments key={m.id+JSON.stringify(data.vendorDocs||{})+m.category} docs={data.vendorDocs} member={m} managed={!!switchTo} act={act} check={()=>run('refresh')}/>}
   {driver&&needsDocs&&(page==='Documents'||page==='Deliveries'||limited)&&<DriverDocuments key={m.id+JSON.stringify(data.driverDocs||{})} docs={data.driverDocs} member={m} managed={!!switchTo} act={act} check={()=>run('refresh')}/>}
   {!demo&&page==='Support'&&<SupportCentre me={m} orders={every} {...{act,notify}}/>}
-  {!demo&&owner&&page==='Launch settings'&&<section className="panel stack"><h3>Promotions and subscriptions</h3><p><b>Promotional codes: disabled</b></p><p><b>Subscription payments: disabled</b></p><small>Neither will be activated until the owner approves pricing, funding and rules.</small></section>}
+  {!demo&&owner&&page==='Policies'&&<PolicyCentre owner/>}
+  {!demo&&owner&&page==='Risk monitor'&&<RiskMonitor act={act}/>}
+  {!demo&&owner&&page==='Launch settings'&&<LaunchSettings act={act}/>}
+  {!demo&&!owner&&<EmailVerification me={m} {...{refresh,notify}}/>}
   {limited?(!needsDocs&&<section className="panel stack"><div className="row"><Clock/><h3>Application {m.state}</h3></div><p>{m.state==='pending'?'Your application is with the mall owner for review.':'Contact the mall owner for help with your application.'}</p><button className="soft" onClick={()=>run('refresh')}>Check status</button></section>):<>
    {paused&&<div className="notice"><p>Paused by the mall owner. You can finish existing orders. New work is on hold.</p></div>}
    {switchTo&&testCount>0&&!managing&&!['Products','Store preview','My store','Payments'].includes(page)&&<div className="scopeChoice" role="group" aria-label="Order totals">

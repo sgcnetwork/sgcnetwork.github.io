@@ -112,7 +112,7 @@ function ProductForm({p,act,close,notify}){
     <label>Product name<input name="title" required defaultValue={p.title} autoFocus minLength={2} maxLength={80}/></label>
     <div className="pair"><label>Price (R)<input name="price" type="number" required step=".01" min=".01" max="100000" value={price} onChange={e=>update(e.target.value)} placeholder="0.00"/></label>
      <label>Size or unit<input name="unit" defaultValue={p.unit_label} maxLength={45} placeholder="500 g, pair, 2 pack"/></label></div>
-    <label>Stock quantity (blank if untracked)<input name="stockQty" type="number" min="0" max="1000000" step="1" defaultValue={p.stock_qty??""}/></label><small>Set stock separately for each size or colour SKU.</small><label>SKU (optional)<input name="sku" defaultValue={p.sku} maxLength={45} placeholder="Your product code"/></label>
+    <div className="pair"><label>Product family (optional)<input name="variantGroup" defaultValue={p.variant_group||''} maxLength={80} placeholder="e.g. Linen shirt"/></label><label>Variant option<input name="variantOption" defaultValue={p.variant_option||''} maxLength={80} placeholder="e.g. Blue / Medium"/></label></div><small>Use the same product family for all variants. Each option has its own price, SKU and stock.</small><label>Stock quantity (blank if untracked)<input name="stockQty" type="number" min="0" max="1000000" step="1" defaultValue={p.stock_qty??""}/></label><small>Set stock separately for each size or colour SKU.</small><label>SKU (optional)<input name="sku" defaultValue={p.sku} maxLength={45} placeholder="Your product code"/></label>
     <label>Description<textarea name="description" defaultValue={p.description} rows={5} maxLength={500} placeholder="Ingredients, colours, sizes or other details"/></label>
     <label className="check"><input type="checkbox" name="available" defaultChecked={p.available!==false}/>Available to order</label>
     {err&&<div role="alert" className="error">{err}</div>}
@@ -123,7 +123,7 @@ function ProductForm({p,act,close,notify}){
 }
 export function Catalogue({products,act,notify,demo=false,creating=false}){
  const [edit,change]=state(creating?{}:null),[term,query]=state(''),[filter,set]=state('All')
- const rows=products.filter(p=>(filter==='All'||p.available===(filter==='Listed'))&&[p.title,p.description,p.sku,p.unit_label].join(' ').toLowerCase().includes(term.toLowerCase().trim()))
+ const rows=products.filter(p=>(filter==='All'||p.available===(filter==='Listed'))&&[p.title,p.description,p.sku,p.unit_label,p.variant_group,p.variant_option].join(' ').toLowerCase().includes(term.toLowerCase().trim()))
  async function action(p,op){
   if(op==='removeProduct'&&!confirm('Delete '+p.title+'? This removes the product and photos. Past orders keep their details.'))return
   try{await act(op,{id:p.id});notify(op==='stock'?(p.available?'Product hidden':'Product listed'):'Product deleted')}
@@ -138,8 +138,8 @@ export function Catalogue({products,act,notify,demo=false,creating=false}){
     <div className="itemBody stack">
      <div className="spread"><b>{p.title}</b><strong>{money(p.price)}</strong></div>
      {(p.unit_label||p.sku)&&<small>{[p.unit_label,p.sku].filter(Boolean).join(' · ')}</small>}
-     <p>{p.description||'No description'}</p>{p.stock_qty!=null&&<small className={p.stock_qty<=5?"note":""}>{p.stock_qty===0?"Out of stock":p.stock_qty<=5?"Low stock · "+p.stock_qty+" left":p.stock_qty+" in stock"}</small>}
-     {!demo&&<div className="row"><button className="outlineBtn" onClick={()=>change(p)}><Pencil/>Edit</button><button className="outlineBtn" onClick={()=>action(p,'stock')}>{p.available?<EyeOff/>:<Eye/>}{p.available?'Hide':'List'}</button><button className="circle" aria-label={'Delete '+p.title} onClick={()=>action(p,'removeProduct')}><Trash2/></button></div>}
+     {p.variant_group&&<small>{p.variant_group} · {p.variant_option}</small>}<p>{p.description||'No description'}</p>{p.stock_qty!=null&&<small className={p.stock_qty<=5?"note":""}>{p.stock_qty===0?"Out of stock":p.stock_qty<=5?"Low stock · "+p.stock_qty+" left":p.stock_qty+" in stock"}</small>}
+     {!demo&&<div className="row"><button className="outlineBtn" onClick={()=>change(p)}><Pencil/>Edit</button><button className="outlineBtn" onClick={()=>change({...p,id:undefined,sku:'',variant_group:p.variant_group||p.title,variant_option:'',stock_qty:null})}>Add variant</button><button className="outlineBtn" onClick={()=>action(p,'stock')}>{p.available?<EyeOff/>:<Eye/>}{p.available?'Hide':'List'}</button><button className="circle" aria-label={'Delete '+p.title} onClick={()=>action(p,'removeProduct')}><Trash2/></button></div>}
     </div>
    </article>)}</div>
    {!rows.length&&<div className="panel empty"><Package/><h3>{products.length?'No matching products':'Your catalogue is empty'}</h3><p>{products.length?'Try another search or filter.':'Add your first product with its photo, price and description.'}</p></div>}

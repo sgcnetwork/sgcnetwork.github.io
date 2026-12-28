@@ -30,7 +30,7 @@ export function Fees({total,quote,cartOnly=false,children}){
 export function Checkout({live,cart,total,myOrder,ownStore,area,actionRole,dest,localities,busy,order}){
  const {store,items}=cart
  const [pin,choose]=useState(null)
- const [editing,setEditing]=useState(false),[attempt,retry]=useState(0),[result,setResult]=useState(null)
+ const [editing,setEditing]=useState(false),[attempt,retry]=useState(0),[result,setResult]=useState(null),[route,setRoute]=useState(null),[routeBusy,setRouteBusy]=useState(false)
  const current=result?.pin===pin&&result?.cart===cart&&result?.attempt===attempt?result:null
  const quote=current?.quote
  useEffect(()=>{
@@ -45,6 +45,13 @@ export function Checkout({live,cart,total,myOrder,ownStore,area,actionRole,dest,
   getQuote()
   return ()=>{cancelled=true}
  },[cart,pin,attempt,actionRole])
+ async function estimateRoad(){
+  if(!pin||routeBusy)return;setRouteBusy(true)
+  try{const value=await api('routeEstimate',{vendor:store.id,area:store.area,dropoffPin:pin});setRoute({pin,value})}
+  catch(e){setRoute({pin,value:{available:false,reason:friendly(e)}})}
+  finally{setRouteBusy(false)}
+ }
+ const road=route?.pin===pin?route.value:null
  const ready=quote&&!busy&&!editing&&live
  return <form className="pad stack" onSubmit={e=>{e.preventDefault();if(ready)order(e,pin,quote)}}>
   <h3>{store.name}</h3>
@@ -52,6 +59,7 @@ export function Checkout({live,cart,total,myOrder,ownStore,area,actionRole,dest,
   <div className="checkoutArea"><small>This store delivers to</small><b>{fullArea(store.area)}</b></div>
   <CheckoutAddress {...{area,dest,localities}}/>
   <PinPicker label="Delivery pin" value={pin} onChange={choose} onEditing={setEditing} disabled={busy}><small>Set the pin at your delivery address. Only your assigned driver sees it once the store is ready.</small></PinPicker>
+  {pin&&!editing&&<div className="note stack"><b>Road distance and driving time</b><small>Request an estimate using the store and delivery coordinates. This is driving time only, not preparation or live traffic. Delivery fees still use the current straight-line pricing bands.</small><button type="button" className="soft" disabled={routeBusy} onClick={estimateRoad}>{routeBusy?'Estimating…':'Estimate road route'}</button>{road&&(road.available?<p>{prettyDistance(road.distance_m)} · approximately {Math.max(1,Math.ceil(road.duration_s/60))} minutes driving</p>:<small>{road.reason||'Road route unavailable.'}</small>)}</div>}
   {items.map(p=><div className="spread" key={p.id}><span>{p.qty} × {p.title}</span><b>{money(p.qty*p.price)}</b></div>)}
   <div aria-live="polite"><Fees total={total} quote={editing?null:quote}>
    {current?.error&&!editing&&<small role="alert">{current.error}</small>}

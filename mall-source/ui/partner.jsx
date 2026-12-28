@@ -8,20 +8,22 @@ import React,{useState as state,useRef as ref} from 'react'
 import {Store,Eye,EyeOff,ShieldCheck,UserRound,Clock,MapPin,Package,ShoppingBag,Check,CheckCircle2,RefreshCw,ClipboardList,Plus,ChevronDown,ReceiptText,FileImage,Wallet,Bike,Lock,Download,HandCoins,Power,ChevronRight} from 'lucide-react'
 import {AreaFields} from './delivery.jsx'
 import {fullArea} from './delivery.js'
-import {cats,roles,explain,money,status,active,short,session,api,friendly} from './data.js'
+import {cats,roles,explain,money,status,active,short,session,api,friendly,ownerAuthBegin,ownerAuthEnroll,ownerAuthFinish} from './data.js'
 function Options({items}){return items.map(x=><option key={x} value={x}>{x}</option>)}
 function Failure({msg}){return msg?<div className="error" role="alert">{msg}</div>:null}
 export function Access({role,join:requestedJoin,joining,area,enter,me,signout,openRecovery}){
- const [busy,saving]=state(false),[err,fail]=state(''),[show,reveal]=state(false)
+ const [busy,saving]=state(false),[err,fail]=state(''),[show,reveal]=state(false),[mfa,setMfa]=state(null)
  const owner=role==='owner',join=!owner&&requestedJoin
  async function submit(e){
   e.preventDefault();if(busy)return
   const values=Object.fromEntries(new FormData(e.currentTarget));fail('');saving(true)
   try{
+    if(owner){setMfa(await ownerAuthBegin(values.email.trim(),values.password));return}
     const res=await api(join?'register':'login',{role,...values,email:values.email.trim()})
     await enter(res)
   }catch(e){fail(friendly(e))}finally{saving(false)}
  }
+ if(owner&&mfa)return <div className="pad stack"><h3>{mfa.enrolled?'Authenticator verification':'Secure your owner account'}</h3>{!mfa.factor?<><p>Set up your authenticator before accessing the owner dashboard. Install an authenticator app on your phone, then scan the setup QR code.</p><button className="black" disabled={busy} onClick={async()=>{saving(true);fail('');try{setMfa(await ownerAuthEnroll(mfa))}catch(e){fail(friendly(e))}finally{saving(false)}}}>Set up authenticator</button></>:<form className="stack" onSubmit={async e=>{e.preventDefault();if(busy)return;const code=new FormData(e.currentTarget).get('code');saving(true);fail('');try{await enter(await ownerAuthFinish(mfa,code));setMfa(null)}catch(e){fail(friendly(e))}finally{saving(false)}}}>{mfa.setup&&<><p>Scan this code in your authenticator. Keep the setup key private.</p>{mfa.setup.qr_code?.startsWith('data:image/svg+xml')&&<img alt="Authenticator setup QR code" src={mfa.setup.qr_code} style={{width:220,maxWidth:'100%',alignSelf:'center',background:'#fff'}}/>}<details><summary>Manual setup key</summary><code style={{overflowWrap:'anywhere'}}>{mfa.setup.secret}</code></details></>}<label>Six-digit authenticator code<input name="code" required pattern="[0-9]{6}" inputMode="numeric" autoComplete="one-time-code" maxLength={6}/></label><button className="black" disabled={busy}>Verify and sign in</button></form>}{err&&<p className="error" role="alert">{err}</p>}<button className="link" disabled={busy} onClick={()=>{setMfa(null);fail('')}}>Back to sign in</button></div>
  if(me)return <div className="pad stack"><p>You’re signed in as {me.name} ({roles[me.role]}). Sign out to switch accounts.</p><button onClick={signout} className="black">Sign out</button></div>
  return <form className="pad stack" onSubmit={submit}>
  {!owner&&<div className="chips tabs">{[false,true].map(v=><button type="button" key={String(v)} className={join===v?'active':''} onClick={()=>{joining(v);fail('')}}>{v?'Create account':'Sign in'}</button>)}</div>}

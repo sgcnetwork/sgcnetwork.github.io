@@ -25,7 +25,7 @@ export function session(token,guest=false){
 }
 export async function api(op,payload={}){
  const headers={'Content-Type':'application/json',apikey:publishable},current=session()
- if(['login','register'].includes(op)&&payload.role==='owner'){
+ if(['login','register'].includes(op)&&payload.role==='owner'&&!payload.ownerToken){
   const x=await fetch(base+'/auth/v1/token?grant_type=password',{method:'POST',headers,body:JSON.stringify({email:payload.email,password:payload.password})})
   const who=await x.json()
   if(!x.ok||!who.access_token)throw Error('Use the verified SGC owner email and password.')
@@ -51,4 +51,29 @@ export function withCover(store){
 export async function recoveryApi(op,payload){
  const r=await fetch(base+'/functions/v1/elokishini-recovery',{method:'POST',headers:{'Content-Type':'application/json',apikey:publishable},body:JSON.stringify({op,payload}),cache:'no-store',signal:AbortSignal.timeout(25000)})
  const j=await r.json();if(!r.ok||j.error)throw Error(j.error||'Recovery is temporarily unavailable.');return j
+}
+
+async function authRequest(path,token,body,method='POST'){
+ const res=await fetch(base+'/auth/v1/'+path,{method,headers:{apikey:publishable,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',signal:AbortSignal.timeout(20000)})
+ const result=await res.json();if(!res.ok)throw Error(result.msg||result.message||'Owner authentication unavailable.');return result
+}
+export async function ownerAuthBegin(email,password){
+ const auth=await authRequest('token?grant_type=password',null,{email,password})
+ const status=await api('ownerMfaPreflight',{role:'owner',ownerToken:auth.access_token})
+ const person=await authRequest('user',auth.access_token,null,'GET')
+ const factors=person.factors||[]
+ const factor=factors.find(f=>f.status==='verified'&&f.factor_type==='totp')
+ if(status.enrolled&&!factor)throw Error('An existing second factor is enrolled. Contact the SGC account administrator to recover access.')
+ return {token:auth.access_token,email, factor, enrolled:status.enrolled}
+}
+export async function ownerAuthEnroll(ctx){
+ const result=await authRequest('factors',ctx.token,{factor_type:'totp',friendly_name:'E-Lokishini Mall'})
+ if(!result.id||!result.totp?.secret)throw Error('Authenticator enrollment unavailable.')
+ return {...ctx,factor:{id:result.id},setup:result.totp}
+}
+export async function ownerAuthFinish(ctx,code){
+ const challenge=await authRequest('factors/'+encodeURIComponent(ctx.factor.id)+'/challenge',ctx.token,{})
+ const result=await authRequest('factors/'+encodeURIComponent(ctx.factor.id)+'/verify',ctx.token,{challenge_id:challenge.id,code})
+ if(!result.access_token)throw Error('Authenticator verification failed.')
+ return api('login',{role:'owner',email:ctx.email,ownerToken:result.access_token})
 }
