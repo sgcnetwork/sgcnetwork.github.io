@@ -1,3 +1,4 @@
+import {categoryIcons} from './category-icons.js'
 import {goPayfast} from './payments.jsx'
 import {useOrderUpdates} from './alerts.jsx'
 import React,{useState as state,useEffect as effect,useRef as ref} from 'react'
@@ -281,7 +282,7 @@ function Mall(){
  {switcher(true)}
  {!visibleBranch&&<Hero browse={scrollToStores} account={account}/>}
  <div className="cats" role="group" aria-label="Shop by category">
- {['All',...cats.slice(0,7),'More'].map((c,i)=><button key={c} aria-pressed={c===category||(i===8&&['Pizza','Other'].includes(category))} onClick={()=>i===8?modal('categories'):storeQ(c)}><div className={'catIcon '+(i===0||i===8?'plain':'')}>{i===0?<LayoutGrid/>:i===8?<Ellipsis/>:<img src={'./img/cat'+(i-1)+'.webp'} alt=""/>}</div><span>{i===8&&['Pizza','Other'].includes(category)?category:c}</span></button>)}
+ {['All',...cats.slice(0,7),'More'].map((c,i)=><button key={c} aria-pressed={c===category||(i===8&&['Pizza','Other'].includes(category))} onClick={()=>i===8?modal('categories'):storeQ(c)}><div className={'catIcon '+(i===0||i===8?'plain':'')}>{i===0?<LayoutGrid/>:i===8?<Ellipsis/>:<img src={categoryIcons[i-1]} alt=""/>}</div><span>{i===8&&['Pizza','Other'].includes(category)?category:c}</span></button>)}
  </div>
  <section ref={list} id="stores"><div className="listing">
  <h2>{onlySaved?'Saved stores':term?'Search results':category==='All'?anywhere?'Explore stores':'Stores near you':category+(anywhere?'':' near you')}</h2>
@@ -300,7 +301,7 @@ function Mall(){
  <footer><div className="wrap"><Logo go={home}/><div><button onClick={orders}>Orders</button><button onClick={()=>modal('install')}>Install app</button><button onClick={()=>account('owner')}>Owner access</button></div><p>{live?'Secure payments through PayFast.':'Store registrations open · Customer payments paused.'}</p></div></footer>
  <nav className="bottom"><button onClick={home} aria-pressed={!onlySaved&&!mod}><Home/>Home</button><button onClick={showSaved} aria-pressed={onlySaved}><Heart/>Saved</button><button onClick={orders}><ReceiptText/>Orders</button><button onClick={accountMenu}><UserRound/>Account</button></nav>
  {!mod&&msg&&<div className="toast" role="status">{msg}</div>}
- {mod==='categories'&&drawer('All categories',<div className="more">{cats.map((c,i)=><button key={c} onClick={()=>storeQ(c)}><img alt="" src={'./img/cat'+i+'.webp'}/>{c}</button>)}</div>)}
+ {mod==='categories'&&drawer('All categories',<div className="more">{cats.map((c,i)=><button key={c} onClick={()=>storeQ(c)}><img alt="" src={categoryIcons[i]}/>{c}</button>)}</div>)}
  {mod==='area'&&drawer('Deliver to',<DeliveryForm {...{area,dest,localities}} apply={switchArea}/>)}
  {mod==='sort'&&drawer('Sort stores',<div className="pad">{sortOpts.map((s,i)=><button className="option" key={s} onClick={()=>{sortBy(i);close()}}><span className="fill">{s}</span>{i===sort&&<Check/>}</button>)}</div>)}
  {mod==='filter'&&drawer('Filters',<Filters filter={filter} apply={x=>{setFilter(x);close()}}/>)}
