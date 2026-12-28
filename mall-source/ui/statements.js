@@ -38,9 +38,9 @@ export function downloadStatement(orders,role,settlements){
 }
 export function financeCSV(rows,transfers){
  const head=transfers?['Settlement ID','Order ID','Store','Partner','Recipient','Amount (ZAR)','Payment status','Settlement status','Released (SAST)','Settled (SAST)','Reference','Recovery reference']:
-  ['PayFast ID','Checkout ID','Order ID','Store','Received (SAST)','Gross (ZAR)','Processing fee (ZAR)','Payment status','Order status']
+  ['PayFast ID','Checkout ID','Order ID','Store','Received (SAST)','Gross (ZAR)','Processing fee (ZAR)','Payment status','Order status','Refund source','Refund reference']
  const body=rows.map(r=>transfers?[r.id,r.order,r.shop,r.kind,r.name,rand(r.amount),r.paymentState,r.state,localTimestamp(r.created),r.settled?localTimestamp(r.settled):'',r.reference,r.recovery]:
-  [r.pf,r.ref,r.order,r.shop,localTimestamp(r.created),rand(r.gross),rand(r.fee),r.state,r.status])
+  [r.pf,r.ref,r.order,r.shop,localTimestamp(r.created),rand(r.gross),rand(r.fee),r.state,r.status,r.state==='refunded'?(r.ownerRecorded?'Owner record':'PayFast API'):'',r.refundReference])
  return sheet([head,...body])
 }
 export function exportFinance(rows,filter,transfers){

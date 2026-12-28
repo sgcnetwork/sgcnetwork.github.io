@@ -53,7 +53,7 @@ export function Checkout({live,cart,total,myOrder,ownStore,area,actionRole,dest,
   <h3>{store.name}</h3>{myOrder&&<PrivateBadge/>}
   {test?<div className="notice"><CreditCard/><div><b>In-app test payment</b><p>No money moves and no delivery will be sent. Use a fictional address and pin while testing.</p></div></div>:
     <div className="notice"><Lock/><div><b>{live?'Secure payment with PayFast':'Payments paused'}</b>
-    <p>{live?'PayFast will open for payment in rand. We send your order to the store and drivers once payment is confirmed.':'You can review prices now. This store cannot accept payment yet.'}</p></div></div>}
+    <p>{live?'Pay in rand on PayFast. You may see SGC Network as the merchant. We send the order to the store and drivers after payment is confirmed.':'You can review prices now. This store cannot accept payment yet.'}</p></div></div>}
   {!store.demo&&<div className="checkoutArea"><small>This store delivers to</small><b>{fullArea(store.area)}</b></div>}
   <CheckoutAddress sample={store.demo} {...{area,dest,myOrder,localities}}/>
   <PinPicker label="Delivery pin" value={pin} onChange={choose} onEditing={setEditing} disabled={busy}>

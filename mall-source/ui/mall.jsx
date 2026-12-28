@@ -172,7 +172,7 @@ function Mall(){
      })
      if(id===epoch.current){
        await refresh()
-       if(['review','saveProduct','stock','availability','ownerProfile','merchantConnect','paymentSwitch','storeImage','saveStore','removeProduct','removePartner','restorePartner'].includes(op))loadCatalog(area)
+       if(['review','saveProduct','stock','availability','ownerProfile','hostedCheck','paymentSwitch','storeImage','saveStore','removeProduct','removePartner','restorePartner'].includes(op))loadCatalog(area)
      }
      return r
    }finally{savingCount.current--}

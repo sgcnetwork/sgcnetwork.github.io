@@ -10,9 +10,11 @@ Use Node.js 22 or later. From this folder run `npm ci`, `npm test` and `npm run 
 
 Review the changes in this folder, mall-static and cloudflare/website-router.js together. Publish the new static files on SGC and deploy the matching router. Check the live SGC subdomain with a fresh load. Changes to the account service are deployed separately in the SGC Supabase project.
 
-## PayFast checkout
+## PayFast hosted checkout
 
-Open **Owner → Payments** and select **Check connection**. Use **Update merchant** to enter the approved live merchant ID, key and passphrase directly from PayFast Developer Settings. Confirm marketplace approval and select **Verify and enable PayFast**. The check authenticates the API with the merchant ID and passphrase. Ensure the checkout key matches the same live account. This setting is specific to the mall. Keep all credentials out of the repository, screenshots and messages.
+The mall uses SGC Network's shared live merchant details. Customers are sent to the PayFast payment page and may see SGC Network as the merchant. No separate login or payment credentials are needed in the mall dashboard.
+
+Under **Owner → Payments**, **Check setup** checks that the shared settings are present. **Enable checkout** and **Pause payments** control new checkouts. The dashboard separately shows whether a real mall payment has ever been confirmed. The API connection check used by the old setup is no longer required for hosted payments.
 
 Only verified, publicly listed stores can accept customer payments. Sample orders and the owner’s own test orders are free. **Pause payments** blocks new public checkouts. Previously issued PayFast forms may still complete. The server creates a delivery order only after PayFast confirms a valid, matching payment. A shopper returning from PayFast can check **My orders** for confirmation. Do not pay again while confirmation is pending. Checkouts expire after 30 minutes. Late, duplicate and unmatched amounts on known checkouts go to the refund queue.
 
@@ -25,7 +27,11 @@ Only verified, publicly listed stores can accept customer payments. Sample order
 
 ## Full refunds
 
-Paid cancellations open a refund request. A shopper can also request a refund of a delivered order in **My orders**. In **Owner → Payments → Refunds**, resolve any reserved EFT, check eligibility, confirm the amount and select the PayFast refund button once. **Check refund status** updates the order after PayFast confirms the full refund. If PayFast requires bank details, use the PayFast dashboard and recheck the status in the mall. If the outcome is uncertain, verify the transaction in PayFast before taking further action. A confirmed refund cancels amounts still due and flags settled amounts for recovery. Use **Record recovery** only when reconciled. Partial refunds are outside this workflow.
+Paid cancellations open a refund request. A shopper can also request a refund on a delivered order under **My orders**.
+
+In **Owner → Payments → Refunds**, resolve any reserved EFT, then find the payment in your PayFast dashboard using its transaction ID. Check whether a refund is pending or has already been issued before sending any money. For eligible transactions, issue the full refund once. After PayFast shows completion, choose **Record a completed refund**, enter the refund reference and confirm the full amount. Recording sends no money. The receipt identifies the owner as the source and the reference stays in the owner’s report.
+
+**Check refund status** can retrieve the result automatically if the separate PayFast refund API is available. **Refund through the PayFast API** is an optional alternative for eligible payments. Choose only one route and verify uncertain outcomes in PayFast. Full refunds cancel unsettled shares and flag paid amounts for recovery. Use **Record recovery** after reconciliation. The mall tracks full refunds only.
 
 ## Owner access
 

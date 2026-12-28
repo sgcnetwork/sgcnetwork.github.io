@@ -146,7 +146,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
     <button aria-pressed={!privateOnly} onClick={()=>setScope('mall')}>Mall orders ({mallCount})</button>
     <button aria-pressed={privateOnly} onClick={()=>setScope('private')}>My tests ({testCount})</button>
    </div>}
-   {overview&&owner&&!demo&&<section className="panel spread wrapRow"><div><b>{data.finance?.live?'PayFast checkout active':'Customer payments paused'}</b><small>Manage payment settings, refunds and settlements.</small></div><button className="outlineBtn" onClick={()=>jump('Payments')}>Manage payments</button></section>}
+   {overview&&owner&&!demo&&<section className="panel spread wrapRow"><div><b>{data.finance?.live?'PayFast hosted checkout enabled':'Customer payments paused'}</b><small>Manage payment settings, refunds and settlements.</small></div><button className="outlineBtn" onClick={()=>jump('Payments')}>Manage payments</button></section>}
    {!demo&&data.finance&&((page==='Payments'&&owner)||(page==='Earnings'&&!owner&&!privateOnly))&&<Finance finance={data.finance} {...{owner,act}}/>}
    {overview&&<WorkSummary {...{data,role,s,jump,switchTo,act,notify,privateOnly,demo}}/>}
    {managing&&!demo&&<Directory key={page+startAt} role={bookRole} initial={startAt} {...{data,act,notify,switchTo}}/>}

@@ -40,38 +40,37 @@ function ProviderLink(){
 }
 export function MerchantSettings({finance,act}){
  const {run,busy,feedback}=useAction()
- const [edit,setEdit]=useState(false),[checked,check]=useState(false),[connected,setConnected]=useState(false)
  const live=!!finance.live
- function save(e){
-  e.preventDefault()
-  const form=e.currentTarget
+ const ready=!!finance.hostedConfigured
+ function switchCheckout(){
+  const message=live?'Pause new payments? Already issued PayFast checkouts may still complete.':
+   'Enable real customer payments through SGC Network’s approved PayFast account?'
+  if(!confirm(message))return
   run(async()=>{
-    const payload=Object.fromEntries(new FormData(form))
-    await act('merchantConnect',{...payload,approved:true})
-    form.reset();setEdit(false);check(false);setConnected(true)
-    return 'PayFast verified. Public checkout is enabled.'
+   await act('paymentSwitch',{enabled:!live,approved:!live})
+   return live?'New payments paused.':'Hosted checkout enabled for approved public stores.'
   })
  }
  return <section className="panel stack finance">
-  <div className="spread wrapRow"><div><small>Customer payments</small><h3>PayFast · SGC Network</h3></div>
-   <span className={'payState '+(live?'ok':'')}>{live?'Live checkout':'Payments paused'}</span></div>
-  <small>PayFast confirms each payment before the store or drivers see the order. Private and sample orders always stay separate.</small>
-  <div className="row wrapRow">
-   <button className="outlineBtn" disabled={busy} onClick={()=>run(async()=>{setConnected(false);await api('merchantCheck');setConnected(true);return 'PayFast verified the live API connection.'})}><RefreshCw size={16}/>Check connection</button>
-   <button className="outlineBtn" disabled={busy} onClick={()=>setEdit(!edit)}>{edit?'Close settings':'Update merchant'}</button>
-   {live&&<button className="soft" disabled={busy} onClick={()=>{if(confirm('Pause new payments? Already issued PayFast checkouts may still complete.'))run(async()=>{await act('paymentSwitch',{enabled:false});check(false);return 'New payments paused.'})}}>Pause payments</button>}
+  <div className="spread wrapRow">
+   <div><small>Customer payments</small><h3>PayFast hosted checkout</h3></div>
+   <span className={'payState '+(live&&ready?'ok':'')}>{!ready?'Check settings':live?'Checkout enabled':'Payments paused'}</span>
   </div>
-  {edit&&<form className="stack" autoComplete="off" onSubmit={save}>
-   <small>Use the approved SGC Network live account. Changes apply only to this mall. Find the credentials in PayFast under Settings → Developer Settings.</small>
+  <div className="moneyBlock">
+   <b>SGC Network</b>
+   <small>Customers pay on PayFast using the mall’s shared SGC Network merchant account. The store and drivers see an order only after PayFast confirms payment.</small>
+   {!ready?<small role="alert">The shared PayFast settings are incomplete. Check SGC Network’s settings before accepting payments.</small>:
+    <small>{finance.paymentConfirmed?'PayFast has confirmed a mall order.':'No live mall payment confirmed yet. Sample stores and private tests are free.'}</small>}
+  </div>
+  <div className="row wrapRow">
+   <button className="outlineBtn" disabled={busy} onClick={()=>run(async()=>{
+    const result=await act('hostedCheck')
+    if(!result.configured)throw Error('Check SGC Network’s PayFast settings.')
+    return 'SGC Network’s checkout details are saved. PayFast checks the merchant when a customer opens its payment page.'
+   })}><RefreshCw size={16}/>Check setup</button>
+   <button className={live?'soft':'black'} disabled={busy||(!live&&!ready)} onClick={switchCheckout}>{live?'Pause payments':'Enable checkout'}</button>
    <ProviderLink/>
-   <label>Merchant ID<input required name="merchant_id" inputMode="numeric" pattern="[0-9]{8}" maxLength={8} autoComplete="off"/></label>
-   <label>Merchant key<input required name="merchant_key" type="password" maxLength={100} autoComplete="new-password"/></label>
-   <label>Passphrase<input required name="passphrase" type="password" maxLength={255} autoComplete="new-password"/></label>
-   <label className="check"><input type="checkbox" required/>PayFast has approved this SGC merchant for mall collections. Enable customer payments when verified.</label>
-   <button className="black" disabled={busy}><Lock/>{busy?'Checking…':'Verify and enable PayFast'}</button>
-  </form>}
-  {!live&&!edit&&connected&&<><label className="check"><input type="checkbox" checked={checked} onChange={e=>check(e.target.checked)}/>This SGC merchant is approved to receive mall payments.</label>
-   <button className="black" disabled={!checked||busy} onClick={()=>run(async()=>{await act('paymentSwitch',{enabled:true,approved:checked});check(false);return 'Live checkout enabled.'})}>Enable live checkout</button></>}
+  </div>
   {feedback}
  </section>
 }
@@ -139,7 +138,7 @@ export function BuyerPayments({finance,act,releaseCart}){
    <summary>{short(r.ref)} · {paymentLabel[r.state]} · {money(r.gross)}</summary>
    <div className="moneyBlock"><small>{r.shop} · {fullDate(r.created)}</small>
    {r.reason&&<small>{r.reason}</small>}
-   {r.decision&&<small>{r.state==='paid'?'Refund declined · '+r.decision:r.state==='refunded'?'Full refund confirmed by PayFast.':r.state==='processing'?'The refund has been submitted to PayFast.':'The owner is reviewing your refund.'}</small>}
+   {r.decision&&<small>{r.state==='paid'?'Refund declined · '+r.decision:r.state==='refunded'?(r.ownerRecorded?'The mall owner recorded a full refund through PayFast.':'Full refund confirmed by PayFast.'):r.state==='processing'?'The refund has been submitted to PayFast.':'The owner is reviewing your refund.'}</small>}
    {r.state==='paid'&&r.status==='Delivered'&&!r.decision&&<RefundRequest receipt={r} act={act}/>}
    </div>
   </details>)}
@@ -158,22 +157,47 @@ function Receipt({r,act,lines}){
   <small>{r.status||'No fulfilment'} · Processing fee {r.fee==null?'unreported':money(r.fee)}</small>
   {r.reason&&<p>{r.reason}</p>}
   {r.decision&&<small>{r.decision}</small>}
+  {r.refundReference&&<small>Refund reference · {r.refundReference}</small>}
   {r.state==='paid'&&r.status==='Delivered'&&<RefundRequest receipt={r} act={act}/>}
   {pending&&<>
    {paidOut&&<div className="error">Some shares were already paid. Recover them separately after the refund.</div>}
    {reserved&&<small>Finish or release the transfer in progress before refunding.</small>}
-   <div className="row wrapRow">
-   {r.state==='requested'&&!reserved&&<button className="outlineBtn" disabled={busy} onClick={()=>run(async()=>{
-     allow(false);const x=await api('refundReview',payload);allow(x.eligible);return x.detail
-    })}>Check eligibility</button>}
-   <button className="outlineBtn" disabled={busy} onClick={()=>run(async()=>{const x=await act('refundCheck',payload);return x.detail||'Refund status refreshed.'})}>Check refund status</button>
-   <ProviderLink/></div>
-   {r.state==='requested'&&eligible&&!reserved&&<button className="black" disabled={busy} onClick={()=>{
-    if(confirm('Refund '+money(r.gross)+' on PayFast transaction '+r.pf+' to the original payment method? This sends a real refund.'))run(async()=>{
-      allow(false);const x=await act('refundSubmit',payload)
-      return x.state==='processing'?'Refund submitted. Check its status before taking any other action.':'Verify this payment on PayFast before taking further action.'
-    })
-   }}>Refund {money(r.gross)} via PayFast</button>}
+   {!reserved&&<div className="moneyBlock">
+    <small>{r.state==='requested'?'Find this payment in PayFast. Check for previous refunds before returning the full amount.':'Check the original transaction in PayFast. Do not send a second refund.'}</small>
+    <div className="row wrapRow"><ProviderLink/>
+     <button className="outlineBtn" disabled={busy} onClick={()=>run(async()=>{const x=await act('refundCheck',payload);return x.detail||'Refund status refreshed.'})}>Check refund status</button>
+    </div>
+    <details onToggle={e=>{if(e.currentTarget.open)allow(false)}}>
+     <summary>Record a completed refund</summary>
+     <form className="moneyBlock" onSubmit={e=>{
+       e.preventDefault()
+       const reference=new FormData(e.currentTarget).get('reference').trim()
+       if(reference===r.pf) return run(()=>{throw Error('Use the refund reference from PayFast.')})
+       if(confirm('Record this completed refund of '+money(r.gross)+' for PayFast payment '+r.pf+'? This will reverse the shares. No money will be sent.')){
+        run(()=>act('refundRecord',{...payload,reference,pf:r.pf,state:r.state,confirmed:true}))
+       }
+      }}>
+      <small>Use this after PayFast shows the full refund as complete. This records the refund in the mall and sends no money.</small>
+      <label>PayFast refund reference<input name="reference" minLength={4} maxLength={90} autoComplete="off" required/></label>
+      <label className="check"><input required type="checkbox"/>I confirmed the full {money(r.gross)} refund against payment {r.pf} in PayFast.</label>
+      <button type="submit" className="black" disabled={busy}>Record refund · {money(r.gross)}</button>
+     </form>
+    </details>
+   </div>}
+   {r.state==='requested'&&!reserved&&<details><summary>Refund through the PayFast API</summary>
+    <div className="moneyBlock">
+     <small>Use this option only if you have not already issued a refund in PayFast.</small>
+     <button className="outlineBtn" disabled={busy} onClick={()=>run(async()=>{
+      allow(false);const x=await api('refundReview',payload);allow(x.eligible);return x.detail
+     })}>Check eligibility</button>
+     {eligible&&<button className="black" disabled={busy} onClick={()=>{
+      if(confirm('Refund '+money(r.gross)+' on PayFast transaction '+r.pf+' to the original payment method? This sends a real refund.'))run(async()=>{
+       allow(false);const x=await act('refundSubmit',payload)
+       return x.state==='processing'?'Refund submitted. Check its status before taking any other action.':'Verify this payment on PayFast before taking further action.'
+      })
+     }}>Refund {money(r.gross)} via PayFast</button>}
+    </div>
+   </details>}
    {r.state==='requested'&&r.status==='Delivered'&&<details><summary>Decline request</summary>
     <form className="moneyBlock" onSubmit={e=>{
       e.preventDefault();const reason=new FormData(e.currentTarget).get('reason')
@@ -232,7 +256,7 @@ export function Finance({finance,owner,act}){
  const options=owner?['Outstanding','Settled','Refunds','Receipts']:['Outstanding','Settled']
  const transfers=filter==='Settled'||filter==='Outstanding'
  const rows=(transfers?settlements.filter(l=>done(l.state)===(filter==='Settled')):filter==='Refunds'?refunds:receipts)
-  .filter(x=>[x.shop,x.name,x.order,x.ref,x.pf,names[x.kind],x.reference].join(' ').toLowerCase().includes(term.trim().replace('#','').toLowerCase()))
+  .filter(x=>[x.shop,x.name,x.order,x.ref,x.pf,x.refundReference,names[x.kind],x.reference].join(' ').toLowerCase().includes(term.trim().replace('#','').toLowerCase()))
  return <>
   {owner?<MerchantSettings {...{finance,act}}/>:<BankDetails {...{finance,act}}/>}
   <section className="panel stack finance">

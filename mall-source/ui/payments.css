@@ -15,3 +15,9 @@ details>.moneyBlock{padding-top:12px}
 .finance input[type=checkbox]{flex-shrink:0}
 .finance .chips{flex-wrap:wrap}
 @media(max-width:600px){.finance .pair{grid-template-columns:1fr}.finance .chips button{font-size:.79rem;padding:9px 12px}.payCard{padding:13px}}
+
+.finance details>summary{line-height:1.45}
+.finance details[open]>summary{margin-bottom:4px}
+.finance details .check{line-height:1.5;gap:10px}
+.finance .moneyBlock>small{line-height:1.55}
+.finance .moneyBlock .outlineBtn{white-space:normal}
