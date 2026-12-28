@@ -13,7 +13,16 @@ export const active=o=>!['Cancelled','Delivered'].includes(o.status)
 export const tid=()=>crypto.randomUUID()
 export function get(key,fallback){try{const raw=localStorage.getItem('elm.v1.'+key);return raw?JSON.parse(raw):fallback}catch{return fallback}}
 export function save(key,val){try{localStorage.setItem('elm.v1.'+key,JSON.stringify(val))}catch{}}
-export function session(token){try{if(token===null)sessionStorage.removeItem('elm.ticket');else if(token)sessionStorage.setItem('elm.ticket',token);return sessionStorage.getItem('elm.ticket')}catch{return null}}
+export function session(token,guest=false){
+ try{
+  if(token===null){sessionStorage.removeItem('elm.ticket');localStorage.removeItem('elm.guestTicket');return null}
+  if(token){sessionStorage.setItem('elm.ticket',token);if(guest)localStorage.setItem('elm.guestTicket',JSON.stringify({token,expires:Date.now()+7*86400000}));else localStorage.removeItem('elm.guestTicket');return token}
+  const current=sessionStorage.getItem('elm.ticket');if(current)return current
+  const saved=JSON.parse(localStorage.getItem('elm.guestTicket')||'null')
+  if(saved?.expires>Date.now()&&/^[a-f0-9]{64}$/.test(saved.token))return saved.token
+  localStorage.removeItem('elm.guestTicket');return null
+ }catch{return null}
+}
 export async function api(op,payload={}){
  const headers={'Content-Type':'application/json',apikey:publishable},current=session()
  if(['login','register'].includes(op)&&payload.role==='owner'){

@@ -51,6 +51,27 @@ function Filters({filter,apply}){
 }
 const clearFilter={time:0,rating:0,open:false},sortOpts=['Recommended','Fastest delivery','Highest rated','Nearest','Name A–Z']
 function validCart(cart){return cart?.store&&!cart.store.demo&&!cart.store.own&&!String(cart.store.id).startsWith('sample-')?cart:null}
+function GuestDetails({area,enter,signIn}){
+ const [busy,saving]=state(false),[error,fail]=state('')
+ async function submit(e){
+  e.preventDefault();if(busy)return
+  const details=Object.fromEntries(new FormData(e.currentTarget))
+  saving(true);fail('')
+  try{await enter(await api('guestStart',{...details,area}))}
+  catch(err){fail(friendly(err))}finally{saving(false)}
+ }
+ return <form className="pad stack" onSubmit={submit}>
+  <h3>Checkout as a guest</h3>
+  <p>No account or password required. Enter your contact details for this order.</p>
+  <label>Full name<input name="name" autoComplete="name" minLength={2} maxLength={70} required/></label>
+  <label>Email address<input name="email" type="email" autoComplete="email" maxLength={160} required/></label>
+  <label>South African mobile number<input name="phone" type="tel" autoComplete="tel" maxLength={16} placeholder="082 123 4567" required/></label>
+  <small>Delivery updates and payment details are linked to this private guest session. Track your orders on this browser for up to 7 days; don't clear browser data or end the guest session until delivery is complete.</small>
+  {error&&<div className="error" role="alert">{error}</div>}
+  <button className="black" disabled={busy}>{busy?'Please wait…':'Continue to delivery and payment'}</button>
+  <button type="button" className="soft" disabled={busy} onClick={signIn}>Already have an account? Sign in</button>
+ </form>
+}
 function Mall(){
  const [area,setArea]=state(()=>get('area',national)),[term,query]=state(''),[category,select]=state('All'),[saved,favourite]=state(()=>get('saved',[])),[onlySaved,viewSaved]=state(false)
  const [sort,sortBy]=state(0),[filter,setFilter]=state(clearFilter),[localities,setLocalities]=state([]),[mod,modal]=state(''),[role,setRole]=state('shopper'),[join,joining]=state(false)
@@ -186,7 +207,7 @@ function Mall(){
      return r
    }finally{savingCount.current--}
  }
- const signout=async()=>{const out=api('logout').catch(()=>{});forget();close();notify('Signed out');await out}
+ const signout=async()=>{if(me?.guest_email&&!confirm('Ending this guest session removes access to its order tracking on this browser. Continue?'))return;const out=api('logout').catch(()=>{});forget();close();notify('Signed out');await out}
  const enter=async x=>{
    session(x.token);++epoch.current;view.current='';setFocus('')
    setData({member:x.member,people:[],orders:[],products:[]});refresh().catch(e=>notify(friendly(e)))
@@ -195,6 +216,12 @@ function Mall(){
      if(paymentReturn)modal('orders');else if(resume&&cart){modal('checkout');pending(false)}
      else{close();notify('Welcome, '+x.member.name.split(' ')[0])}
    }else modal('dashboard')
+ }
+ const enterGuest=async x=>{
+   if(!x.token||!x.member?.guest_email)throw Error('Guest checkout unavailable. Try again.')
+   session(x.token,true);++epoch.current;view.current='';setFocus('')
+   setData({member:x.member,people:[],orders:[],products:[]})
+   pending(false);modal('checkout');refresh().catch(e=>notify(friendly(e)))
  }
  const switchTo=async(next,target='')=>{
    if(!isOwner||moving.current||lock.current)return
@@ -243,7 +270,7 @@ function Mall(){
   const next=items.some(x=>x.id===p.id)?items.map(x=>x.id===p.id?{...x,qty}:x).filter(x=>x.qty>0):[...items,{id:p.id,title:p.title,price:p.price,qty:1}]
   cartTo(next.length?{id:tid(),store:{id:s.id,name:s.name,area:s.area,demo:s.demo,own:s.own,km:s.km},items:next}:null)
  }
- const checkout=()=>{if(!validCart(cart)||offline||!canOrder(currentStore(cart.store.id))){notify('This store is not available for checkout.');return}if(isOwner&&me.role!=='shopper')return switchTo('shopper','checkout');if(me?.role!=='shopper')return account('shopper',false,true);modal('checkout')}
+ const checkout=()=>{if(!validCart(cart)||offline||!canOrder(currentStore(cart.store.id))){notify('This store is not available for checkout.');return}if(isOwner&&me.role!=='shopper')return switchTo('shopper','checkout');if(!me){if(session()){notify('Loading your session. Please try again in a moment.');refresh().catch(()=>{});return}modal('guest');return}if(me.role!=='shopper')return account('shopper',false,true);modal('checkout')}
  const order=async (e,dropoffPin,quote)=>{
    e.preventDefault();if(lock.current||!validCart(cart)||offline||!canOrder(currentStore(cart.store.id)))return
    const values=Object.fromEntries(new FormData(e.currentTarget))
@@ -330,13 +357,14 @@ function Mall(){
  <Fees total={total} cartOnly/>
  <button className="black" onClick={checkout}>Checkout</button>
  <button className="link" onClick={()=>cartTo(null)}>Clear cart</button></div>)}
+ {mod==='guest'&&cart&&drawer('Checkout',<GuestDetails area={cart.store.area} enter={enterGuest} signIn={()=>account('shopper',false,true)}/>,cartAction)}
  {mod==='checkout'&&cart&&drawer('Checkout',<Checkout live={data?.finance?.live??live} key={cart.id} area={anywhere?cart.store.area:area} {...{cart,total,actionRole,dest,localities,busy,order}}/>,cartAction)}
- {mod==='account'&&drawer(me?'My account':'Sign in or join',<div className="pad">
- {me?<><div className="notice"><UserRound/><div><strong>{data.owner?.name||me.name}</strong><p>{roles[me.role]} · {me.area}</p></div></div>{switcher()}<button className="option" onClick={()=>me.role==='shopper'?orders():modal('dashboard')}><LayoutGrid/><b className="fill">{me.role==='shopper'?'My orders':roles[me.role]+' dashboard'}</b><ChevronRight/></button><button className="option" onClick={signout}><LogOut/>Sign out</button></>:Object.entries(roles).map(([r,label])=>{const Icon=icons[r];return <button className="option" key={r} onClick={()=>account(r)}><span className="circle"><Icon/></span><span className="fill"><b>{label}</b><small>{explain[r]}</small></span><ChevronRight size={19}/></button>})}
+ {mod==='account'&&drawer(me?.guest_email?'Guest session':me?'My account':'Sign in or join',<div className="pad">
+ {me?<><div className="notice"><UserRound/><div><strong>{data.owner?.name||me.name}</strong><p>{me.guest_email?'Guest shopper':roles[me.role]} · {me.area}</p></div></div>{switcher()}<button className="option" onClick={()=>me.role==='shopper'?orders():modal('dashboard')}><LayoutGrid/><b className="fill">{me.role==='shopper'?'My orders':roles[me.role]+' dashboard'}</b><ChevronRight/></button><button className="option" onClick={signout}><LogOut/>{me.guest_email?'End guest session':'Sign out'}</button></>:Object.entries(roles).map(([r,label])=>{const Icon=icons[r];return <button className="option" key={r} onClick={()=>account(r)}><span className="circle"><Icon/></span><span className="fill"><b>{label}</b><small>{explain[r]}</small></span><ChevronRight size={19}/></button>})}
  <div className="extra"><button onClick={orders}><ReceiptText/>Orders</button>{isOwner&&<button onClick={()=>switchTo('vendor')}><Store/>My store</button>}<button onClick={()=>modal('install')}><Smartphone/>Install</button></div></div>)}
  {mod==='access'&&drawer(roles[role]+' '+(join&&role!=='owner'?'sign up':'sign in'),<Access {...{role,join,joining,area,enter,me,signout}}/>,resume?cartAction:accountMenu)}
  {mod==='orders'&&drawer('Your orders',<>{switcher()}<Orders finance={me?.role==='shopper'?data.finance:null} paymentReturn={paymentReturn} releaseCart={releaseCart} switchTo={ownerSwitch} {...{me,act,refresh,account,notify,scrollToStores}} stale={stale} orders={me?.role==='shopper'?data.orders:[]}/></>,null,true)}
- {mod==='install'&&drawer('Install E-LOKISHINI',<div className="pad stack"><div className="notice"><Smartphone/><p>Add the mall to your home screen for quick access. Sign-in and checkout require a connection.</p></div>{promptInstall&&!install?<button className="black" onClick={async()=>{await promptInstall.prompt();promptInstall=null;installTip(true)}}>Install app</button>:<><b>Android and desktop</b><p>Open your browser menu and choose Install app or Add to Home screen.</p><b>iPhone</b><p>Open the mall in Safari, tap Share and choose Add to Home Screen.</p></>}</div>)}
+ {mod==='install'&&drawer('Install E-LOKISHINI',<div className="pad stack"><div className="notice"><Smartphone/><p>Add the mall to your home screen for quick access. Guest checkout and sign-in require a connection.</p></div>{promptInstall&&!install?<button className="black" onClick={async()=>{await promptInstall.prompt();promptInstall=null;installTip(true)}}>Install app</button>:<><b>Android and desktop</b><p>Open your browser menu and choose Install app or Add to Home screen.</p><b>iPhone</b><p>Open the mall in Safari, tap Share and choose Add to Home Screen.</p></>}</div>)}
  </>
 }
 createRoot(document.getElementById('root')).render(<Mall/>)
