@@ -61,7 +61,7 @@ New and invited vendors submit an ID or passport, proof of address and a bank co
 
 Use a clear JPG, PNG or WebP photo or screenshot of each document, up to 10 MB each. For PDFs, capture the relevant page. Use sample documents during tests. The preview stays on the device until the vendor selects **Submit documents**. Vendors can replace the full set while it awaits review.
 
-In **Owner → Vendors**, choose a vendor and select **Review documents**. Check the declarations and photos before approving. Choose **Request new photos** to ask for corrections through the dashboard. The app clears the submitted photos after approval, decline or a request for replacements. Approved profiles keep the review date and document types. Documents are excluded from the public catalogue, orders and CSV reports.
+In **Owner → Vendors**, choose a vendor and select **Review documents**. Check the declarations and photos before approving. Choose **Request new photos** to ask for corrections through the dashboard. Approved document photos are encrypted and retained for viewing by the vendor and the mall owner. Vendors can open Documents and update the entire set; owners can view it later and request updated documents. Replacement requires fresh approval. Declined or deleted profiles lose their document photos. Older approvals without photos require resubmission. Documents are excluded from the public catalogue, orders and CSV reports.
 
 Public listings require approval, a saved pickup pin and at least one available product. Switching into a food category without an approved food certificate pauses the public listing until the owner reviews an updated submission. Private owner test orders require no documents.
 
@@ -102,9 +102,9 @@ The street, stand or landmark is optional while browsing. You can add a unit and
 
 ## Driver documents
 
-Go to [Driver](https://e-lokishini.sgcnetwork.co.za/#driver) and create an account or sign in. Under **Deliveries**, select **ID** or **Passport** and add a separate photo of the driver’s licence. Each photo can be a JPG, PNG or WebP up to 10 MB. Use sample documents when testing. Select **Submit documents**. Drivers can replace both photos while awaiting review.
+Go to [Driver](https://e-lokishini.sgcnetwork.co.za/#driver) and create an account or sign in. Under **Deliveries**, select **ID** or **Passport** and add a separate photo of the driver’s licence. Each photo can be a JPG, PNG or WebP up to 10 MB. Use sample documents when testing. Select **Submit documents**. Drivers can view and replace both photos at any time from Documents; replacements require fresh approval.
 
-In **Owner → Drivers**, select the driver and open **Review documents**. Check both images before approving. **Request new photos** puts a message on the driver dashboard. A decision clears the photos from the application. Approved profiles keep a record of the document type and review date. Only the owner can open submitted images in the mall. They are excluded from order data and CSV reports.
+In **Owner → Drivers**, select the driver and open **Review documents**. Check both images before approving. **Request new photos** puts a message on the driver dashboard. Approved photos and the review date are retained securely. Only the driver and the mall owner can open them. The owner can request updated documents; after a replacement, the driver needs approval again. They are excluded from order data and CSV reports.
 
 New mall jobs require approved documents for existing drivers, new drivers and the owner's driver profile when listed. Previously accepted orders can still be completed. Private test orders need no documents.
 

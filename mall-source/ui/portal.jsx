@@ -16,8 +16,8 @@ import './portal.css'
 
 const nav={
  owner:[['Overview',LayoutDashboard],['Vendors',Store],['Drivers',Bike],['Orders',ClipboardList],['Commissions',Wallet],['Payments',ReceiptIcon]],
- vendor:[['Overview',LayoutDashboard],['Orders',ClipboardList],['Products',Package],['My store',Settings2],['Store preview',Eye],['Earnings',Wallet]],
- driver:[['Deliveries',Truck],['History',ClipboardList],['Earnings',Wallet]]
+ vendor:[['Overview',LayoutDashboard],['Orders',ClipboardList],['Products',Package],['My store',Settings2],['Store preview',Eye],['Documents',ClipboardList],['Earnings',Wallet]],
+ driver:[['Deliveries',Truck],['History',ClipboardList],['Documents',ReceiptIcon],['Earnings',Wallet]]
 }
 function Book({data,role,jump}){
  const rows=partnerRows(data.people,data.orders,role).filter(p=>!p.removed_at).sort((a,b)=>Number(awaitingReview(b))-Number(awaitingReview(a))||b.summary.company-a.summary.company)
@@ -80,7 +80,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
  const plain=every.filter(o=>!!o.practice===privateOnly),s=totals(plain)
  const managing=['Vendors','Drivers'].includes(page),bookRole=page==='Vendors'?'vendor':'driver'
  const paused=m.state==='suspended',limited=!['approved','suspended'].includes(m.state)
- const needsDocs=(vendor||driver)&&!demo&&(!switchTo||m.listed)&&m.state!=='declined'
+ const needsDocs=(vendor||driver)&&!demo&&(!switchTo||m.listed||data.vendorDocs||data.driverDocs)&&m.state!=='declined'
  const documentsDue=driver&&needsDocs&&!data.driverDocs?.approved
  const storePending=vendor&&needsDocs&&!data.vendorDocs?.approved
  const canRun=m.state==='approved'&&(!documentsDue||!!switchTo)
@@ -121,7 +121,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
  <aside>
   <div className="personName">{owner?<span className="partnerPic"><LayoutDashboard size={19}/></span>:<Avatar person={{role,logo:m.store_images?.logo}}/>}<div className="fill"><b>{m.shop||m.name}</b><small>{roles[role]} dashboard</small></div></div>
   <nav aria-label="Dashboard sections">
-   {nav[role].filter(([p])=>!vendor||!limited||p==='Overview').filter(([p])=>!demo||!['Vendors','Drivers','My store','Payments'].includes(p)).filter(([p])=>!paused||p==='Deliveries'||p==='Orders').map(([p,Icon])=>{
+   {nav[role].filter(([p])=>p!=='Documents'||needsDocs).filter(([p])=>!vendor||!limited||p==='Overview'||p==='Documents').filter(([p])=>!demo||!['Vendors','Drivers','My store','Payments'].includes(p)).filter(([p])=>!paused||p==='Deliveries'||p==='Orders'||p==='Documents').map(([p,Icon])=>{
     const num=['Vendors','Drivers'].includes(p)?data.people.filter(row=>row.role===p.toLowerCase().slice(0,-1)&&awaitingReview(row)).length:p==='Orders'||p==='Deliveries'?s.open.length:0
     return <button key={p} aria-label={p} aria-current={p===page?'page':undefined} onClick={()=>jump(p)}><Icon size={19}/>{p}{num>0&&<span>{num}</span>}</button>})}
   </nav>
@@ -138,8 +138,8 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
   </div>
   {stale&&<div className="notice" role="alert">Reconnecting. Order updates may be delayed.</div>}
   {driver&&canRun&&m.active&&<Offers orders={every} show={showOffer}/>}
-  {vendor&&needsDocs&&(limited||overview||(storePending&&(page==='My store'||paused)))&&<VendorDocuments key={m.id+JSON.stringify(data.vendorDocs||{})+m.category} docs={data.vendorDocs} member={m} managed={!!switchTo} act={act} check={()=>run('refresh')}/>}
-  {driver&&needsDocs&&(limited||page==='Deliveries')&&<DriverDocuments key={m.id+(data.driverDocs?.submitted||'')+(data.driverDocs?.returned||'')} docs={data.driverDocs} member={m} managed={!!switchTo} act={act} check={()=>run('refresh')}/>}
+  {vendor&&needsDocs&&(page==='Documents'||overview||(storePending&&(limited||page==='My store'||paused)))&&<VendorDocuments key={m.id+JSON.stringify(data.vendorDocs||{})+m.category} docs={data.vendorDocs} member={m} managed={!!switchTo} act={act} check={()=>run('refresh')}/>}
+  {driver&&needsDocs&&(page==='Documents'||page==='Deliveries'||limited)&&<DriverDocuments key={m.id+JSON.stringify(data.driverDocs||{})} docs={data.driverDocs} member={m} managed={!!switchTo} act={act} check={()=>run('refresh')}/>}
   {limited?(!needsDocs&&<section className="panel stack"><div className="row"><Clock/><h3>Application {m.state}</h3></div><p>{m.state==='pending'?'Your application is with the mall owner for review.':'Contact the mall owner for help with your application.'}</p><button className="soft" onClick={()=>run('refresh')}>Check status</button></section>):<>
    {paused&&<div className="notice"><p>Paused by the mall owner. You can finish existing orders. New work is on hold.</p></div>}
    {switchTo&&testCount>0&&!managing&&!['Products','Store preview','My store','Payments'].includes(page)&&<div className="scopeChoice" role="group" aria-label="Order totals">

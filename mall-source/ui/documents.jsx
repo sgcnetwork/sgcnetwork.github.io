@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {Camera,Check,CheckCircle2,Clock,Eye,EyeOff,LockKeyhole,RefreshCw,Upload,X,ZoomIn,ZoomOut} from 'lucide-react'
-import {api,friendly} from './data.js'
+import {api,friendly,rolePayload} from './data.js'
 import {foodCategory,vendorFields,vendorSubmission} from './vendor.js'
 import {saDate} from './ledger.js'
 
@@ -57,22 +57,49 @@ function DocumentField({title,photo,select,disabled}){
  </div>
 }
 
+function StoredPhotos({docs,member,managed}){
+ const [photos,show]=useState(null),[busy,set]=useState(false),[err,fail]=useState('')
+ const seq=useRef(0)
+ const vendor=member.role==='vendor'
+ function clear(){seq.current++;show(null);set(false);fail('')}
+ useEffect(()=>{const hide=()=>{if(document.hidden)clear()};document.addEventListener('visibilitychange',hide);return()=>{seq.current++;document.removeEventListener('visibilitychange',hide)}},[])
+ async function open(){
+  if(photos){clear();return}
+  const n=++seq.current;set(true);fail('')
+  try{const r=await api(vendor?'viewVendorDocuments':'viewDriverDocuments',rolePayload(managed?member.role:'',{id:member.id}));if(n===seq.current)show(r)}
+  catch(e){if(n===seq.current)fail(friendly(e))}
+  finally{if(n===seq.current)set(false)}
+ }
+ if(!docs?.hasPhotos)return docs?.approved?<small>Photos from the previous approval process are no longer available. Upload a new set to restore viewing.</small>:null
+ const fields=photos?(vendor?vendorFields(photos):[['identity',identityName(photos.kind)],['licence',licenceName]]):[]
+ return <div className="stack">
+  <button type="button" className="outlineBtn" disabled={busy} onClick={open}>{photos?<EyeOff/>:<Eye/>}{photos?'Hide documents':busy?'Opening…':'View my documents'}</button>
+  {photos&&<div className="docPair">{fields.map(([key,title])=><ReviewImage key={key} title={title} photo={vendor?photos.photos[key]:photos[key]} failed={()=>fail('A document could not be displayed.')}/>)}</div>}
+  {err&&<div className="error" role="alert">{err}</div>}
+ </div>
+}
+
+function CurrentDocuments({docs,member,managed,edit,check}){
+ const vendor=member.role==='vendor',approved=!!docs.approved
+ return <section className="panel stack formMax">
+  <div className="row">{approved?<CheckCircle2/>:<Clock/>}<h3>{vendor?'Vendor':'Driver'} documents {approved?'approved':'awaiting review'}</h3></div>
+  <p>{approved?'Approved on '+saDate(docs.approved)+'. Your latest documents are securely retained.':'Submitted on '+saDate(docs.submitted)+'. The owner must approve them before new mall work can begin.'}</p>
+  {managed&&!approved&&<small>Switch to Owner to review the application.</small>}
+  <StoredPhotos {...{docs,member,managed}}/>
+  <div className="row wrapRow"><button className="black" onClick={()=>edit(true)}><Upload/>Update documents</button><button className="soft" onClick={check}>Check status</button></div>
+  <small>Submitting an updated set replaces the previous set and requires fresh owner approval. Existing orders may still be completed.</small>
+ </section>
+}
+
 export function DriverDocuments({docs,member,act,check,managed}){
  const [replace,edit]=useState(false),[kind,choose]=useState(docs?.kind||'id')
  const [identity,setId]=useState(''),[licence,setLicence]=useState('')
  const [busy,set]=useState(false),[err,fail]=useState('')
- const submitted=docs&&!docs.returned
- if(docs?.approved)return <div className="notice"><CheckCircle2 size={19}/><div><b>Driver documents approved</b><small>{identityName(docs.kind)} and driver’s licence reviewed on {saDate(docs.approved)}. Photos removed.</small></div></div>
- if(submitted&&!replace)return <section className="panel stack formMax" role="status">
-   <div className="row"><Clock/><h3>Documents awaiting review</h3></div>
-   <p>{identityName(docs.kind)} and driver’s licence received on {saDate(docs.submitted)}. The mall owner must approve them before you can take new mall deliveries.</p>
-   {managed&&<small>Switch to Owner and open Drivers to review the photos.</small>}
-   <div className="row wrapRow"><button className="black" onClick={check}>Check status</button>
-    <button className="soft" onClick={()=>edit(true)}>Replace documents</button></div>
- </section>
+ if(docs&&!docs.returned&&!replace)return <CurrentDocuments {...{docs,member,managed,edit,check}}/>
  async function submit(e){
    e.preventDefault()
    if(busy||!identity||!licence||identity===licence)return
+   if(docs?.approved&&!confirm('Submit replacements for owner review? New deliveries will be unavailable until approval.'))return
    set(true);fail('')
    try{
      await act('uploadDriverDocuments',{kind,identity,licence})
@@ -83,6 +110,7 @@ export function DriverDocuments({docs,member,act,check,managed}){
    <div className="spread wrapRow"><h3>{replace?'Replace documents':'Upload driver documents'}</h3>
      <span className="pill"><LockKeyhole size={14}/>Private review</span></div>
    {docs?.returned&&<div role="alert" className="notice">The owner requested new photos. Make sure all four corners and the text are visible.</div>}
+   {docs?.returned&&docs.hasPhotos&&<StoredPhotos {...{docs,member,managed}}/>}
    <p>{member.state==='pending'?'Step 2 of 2. ':''}Send one clear photo of your ID or passport and one of your driver’s licence. Show the side with your photo and details.</p>
    <div role="group" aria-label="Identity document" className="docChoice">
      {['id','passport'].map(k=><button key={k} type="button" disabled={busy} aria-pressed={kind===k} onClick={()=>{if(k!==kind){choose(k);setId('');fail('')}}}>
@@ -92,7 +120,7 @@ export function DriverDocuments({docs,member,act,check,managed}){
     <DocumentField key={kind} title={identityName(kind)} photo={identity} select={v=>{setId(v);fail('')}} disabled={busy}/>
     <DocumentField title={licenceName} photo={licence} select={v=>{setLicence(v);fail('')}} disabled={busy}/>
    </div>
-   <small>JPG, PNG or WebP up to 10 MB each. Only the mall owner can open submitted photos to review your application. The app removes the photos after a decision.</small>
+   <small>JPG, PNG or WebP up to 10 MB each. Your document photos are securely retained, visible only to you and the mall owner. Updating the set requires re-approval.</small>
    <small>Submit only your own documents. The owner checks them before approval.</small>
    {identity&&identity===licence&&<div className="error" role="alert">Choose a different photo for each document.</div>}
    {err&&<div role="alert" className="error">{err}</div>}
@@ -123,20 +151,14 @@ export function VendorDocuments({docs,member,act,check,managed}){
  const duplicate=new Set(picked).size!==picked.length
  const ready=vendorSubmission({kind,registered,food},photos)
  const unanswered=registered===null||food===null
- if(docs?.approved)return <div className="notice"><CheckCircle2 size={19}/><div><b>Vendor documents approved</b><small>Reviewed on {saDate(docs.approved)}. Photos removed.</small></div></div>
- if(docs&&!docs.returned&&!replace)return <section className="panel stack formMax" role="status">
-   <div className="row"><Clock/><h3>Vendor documents awaiting review</h3></div>
-   <p>{vendorFields(docs).length} documents received on {saDate(docs.submitted)}. The mall owner will review them before your store can sell to shoppers.</p>
-   {managed&&<small>Switch to Owner and open Vendors to review the documents.</small>}
-   <div className="row wrapRow"><button className="black" onClick={check}>Check status</button>
-    <button className="soft" onClick={()=>edit(true)}>Replace documents</button></div>
- </section>
+ if(docs&&!docs.returned&&!replace)return <CurrentDocuments {...{docs,member,managed,edit,check}}/>
  function select(key,value){
    save(old=>({...old,[key]:value}));fail('')
  }
  async function submit(e){
    e.preventDefault()
    if(!ready||busy)return
+   if(docs?.approved&&!confirm('Submit replacements for owner review? New sales will be unavailable until approval.'))return
    set(true);fail('')
    try{
      await act('uploadVendorDocuments',ready)
@@ -147,6 +169,7 @@ export function VendorDocuments({docs,member,act,check,managed}){
    <div className="spread wrapRow"><h3>{replace?'Replace vendor documents':'Upload vendor documents'}</h3>
     <span className="pill"><LockKeyhole size={14}/>Private review</span></div>
    {docs?.returned&&<div role="alert" className="notice">{automatic&&!docs.food?'Your store category now needs a food safety certificate. Submit the updated set of documents.':'The owner requested new documents. Check that all details are clear and submit the full set again.'}</div>}
+   {docs?.returned&&docs.hasPhotos&&<StoredPhotos {...{docs,member,managed}}/>}
    <p>{member.state==='pending'?'Step 2 of 2. ':''}Add your ID or passport, proof of address and bank confirmation letter. Include the certificates that apply to {member.shop}.</p>
    <div className="docQuestions">
     <YesNo title="Is your business registered?" value={registered} disabled={busy} onChange={v=>{business(v);if(!v)select('registration','')}}/>
@@ -164,7 +187,7 @@ export function VendorDocuments({docs,member,act,check,managed}){
    <div className="docPair">
     {required.map(([key,title])=><DocumentField key={key==='identity'?kind:key} title={title} photo={photos[key]} select={v=>select(key,v)} disabled={busy}/>)}
    </div>
-   <small>Only the mall owner can open submitted photos to review your application. The app removes them after a decision.</small>
+   <small>Your document photos are securely retained, visible only to you and the mall owner. Updating the set requires re-approval.</small>
    {unanswered&&<small>Answer the certificate questions above to finish.</small>}
    {duplicate&&<div className="error" role="alert">Choose a different photo for each document.</div>}
    {err&&<div role="alert" className="error">{err}</div>}
@@ -208,22 +231,26 @@ export function DocumentReview({m,act,notify}){
    }catch(e){if(n===request.current)fail(friendly(e))}finally{if(n===request.current)set(false)}
  }
  async function decide(approve){
-   if(busy||!photos)return
-   const message=approve?(m.state==='suspended'?'Approve these documents and resume ':'Approve these documents for ')+m.label+'? The photos will be removed.':'Remove these photos and ask '+m.label+' to upload new ones in the '+m.role+' dashboard?'
+   if(busy||(approve&&!photos))return
+   const message=approve?(m.state==='suspended'?'Approve these documents and resume ':'Approve these documents for ')+m.label+'? The photos will remain securely viewable.':'Request updated documents from '+m.label+'? New orders or delivery jobs will be on hold until approval.'
    if(!confirm(message))return
    set(true);fail('')
    try{
-     await act(approve?'review':vendor?'returnVendorDocuments':'returnDriverDocuments',{id:m.id,revision:photos.revision,...(approve?{state:'approved'}:{})})
+     await act(approve?'review':vendor?'returnVendorDocuments':'returnDriverDocuments',{id:m.id,revision:photos?.revision||docs.revision,...(approve?{state:'approved'}:{})})
      notify(approve?subject+' documents approved':'New photos requested')
    }catch(e){fail(friendly(e))}finally{clear()}
  }
- if(docs?.approved)return <div className="row"><CheckCircle2 size={19}/><small>{vendor?'Vendor documents':identityName(docs.kind)+' and driver’s licence'} approved on {saDate(docs.approved)}. Photos removed.</small></div>
- if(!docs||docs.returned)return <div className="notice"><Clock size={18}/><div><b>{docs?.returned?'New photos requested':'Waiting for documents'}</b>
-   <small>{vendor?'The vendor must submit an ID or passport, proof of address, a bank confirmation letter and any applicable certificates.':'Approval requires an ID or passport and a driver’s licence.'}</small></div></div>
+ if(!docs)return <div className="notice"><Clock size={18}/><div><b>Waiting for documents</b><small>{vendor?'The vendor must submit an ID or passport, proof of address, a bank confirmation letter and any applicable certificates.':'Approval requires an ID or passport and a driver’s licence.'}</small></div></div>
+ const approved=!!docs.approved,returned=!!docs.returned
+ if(!docs.hasPhotos)return <section className="stack docReview">
+  <div className="notice"><div><b>{approved?'Documents approved':returned?'New documents requested':'Waiting for documents'}</b><small>{approved?'Approved on '+saDate(docs.approved)+'. Photos were removed by the previous system.':'The partner can submit a new set through their dashboard.'}</small></div></div>
+  {approved&&<button className="outlineBtn" disabled={busy} onClick={()=>decide(false)}><RefreshCw/>Request updated documents</button>}
+  {err&&<div className="error" role="alert">{err}</div>}
+ </section>
  return <section className="stack docReview">
    <div className="spread wrapRow">
-    <div><b>{vendor?vendorFields(docs).length+' vendor documents':identityName(docs.kind)+' and driver’s licence'}</b><small>Submitted on {saDate(docs.submitted)} · Private review</small></div>
-    <button className="outlineBtn" onClick={open} disabled={busy}>{photos?<EyeOff/>:<Eye/>}{photos?'Hide documents':busy?'Opening…':'Review documents'}</button>
+    <div><b>{vendor?vendorFields(docs).length+' vendor documents':identityName(docs.kind)+' and driver’s licence'}</b><small>{approved?'Approved on '+saDate(docs.approved):returned?'Update requested on '+saDate(docs.returned):'Submitted on '+saDate(docs.submitted)} · Private documents</small></div>
+    <button className="outlineBtn" onClick={open} disabled={busy}>{photos?<EyeOff/>:<Eye/>}{photos?'Hide documents':busy?'Opening…':approved||returned?'View documents':'Review documents'}</button>
    </div>
    {photos&&<>
     {vendor&&<div className="notice"><div><b>Vendor declarations</b>
@@ -234,12 +261,13 @@ export function DocumentReview({m,act,notify}){
      {fields.map(([field,title])=><ReviewImage key={field} title={title} photo={vendor?photos.photos[field]:photos[field]}
        loaded={()=>loaded(s=>({...s,[field]:true}))} failed={()=>fail('A photo cannot be displayed. Request new photos.')}/>)}
     </div>
-    <small>{vendor?'Check the vendor’s declarations and all documents.':'Check the driver’s details and licence validity.'} The photos will be removed when you make a decision.</small>
-    <div className="row wrapRow">
+    <small>{vendor?'Check the vendor’s declarations and all documents.':'Check the driver’s details and licence validity.'} The latest set is retained privately after approval.</small>
+    {!approved&&!returned&&<div className="row wrapRow">
       <button className="black" disabled={busy||!complete} onClick={()=>decide(true)}><Check/>{m.state==='suspended'?'Approve and resume':m.state==='pending'?'Approve '+m.role:'Approve documents'}</button>
-      <button className="soft" disabled={busy} onClick={()=>decide(false)}><RefreshCw/>Request new photos</button>
-    </div>
+      <button className="soft" disabled={busy} onClick={()=>decide(false)}><RefreshCw/>Request updated documents</button>
+    </div>}
    </>}
+   {approved&&<button className="soft" disabled={busy} onClick={()=>decide(false)}><RefreshCw/>Request updated documents</button>}
    {err&&<div role="alert" className="error">{err}</div>}
  </section>
 }
