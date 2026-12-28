@@ -67,7 +67,12 @@ function Mall(){
  const ownStore=actionRole==='shopper'&&data?.ownStore&&withCover(data.ownStore)
  const anywhere=area===national
  const belongs=s=>anywhere||covers(s.area,area)
- const all=stores.filter(s=>belongs(s)&&s.id!==ownStore?.id&&!s.demo&&!s.own)
+ const publicStores=stores.filter(s=>s.id!==ownStore?.id&&!s.demo&&!s.own)
+ const localStores=publicStores.filter(belongs)
+ const otherAreas=!anywhere&&!localStores.length&&publicStores.length>0
+ const all=otherAreas?publicStores:localStores
+ const canOrder=s=>!!s&&s.active&&s.ready!==false&&s.products.length>0&&belongs(s)
+ const currentStore=id=>all.find(s=>s.id===id)
  const found=all.filter(s=>(!onlySaved||saved.includes(s.id))&&(category==='All'||s.cat===category)&&(s.name+' '+s.cat+' '+s.products.map(x=>x.title+' '+x.description).join(' ')).toLowerCase().includes(term.toLowerCase().trim())&&(!filter.rating||s.rating>=filter.rating)&&(!filter.time||s.mins+10<=filter.time)&&(!filter.open||s.active))
  if(sort)found.sort((a,b)=>[0,(a.mins??500)-(b.mins??500),(b.rating??0)-(a.rating??0),(a.km??500)-(b.km??500),a.name.localeCompare(b.name)][sort])
  const nfilters=Object.values(filter).filter(Boolean).length
@@ -86,7 +91,11 @@ function Mall(){
  const accountMenu=()=>modal('account')
  const loadCatalog=async a=>{
    const seq=++catalogId.current
-   try{const res=await api('catalog',{area:a});if(seq===catalogId.current){setLive(!!res.live);real(res.stores.map(withCover));setLocalities(res.areas||[]);connection(false)}}
+   try{
+     let res=await api('catalog',{area:a})
+     if(a!==national&&!res.stores.some(s=>covers(s.area,a)&&!s.demo&&!s.own))res=await api('catalog',{area:national})
+     if(seq===catalogId.current){setLive(!!res.live);real(res.stores.map(withCover));setLocalities(res.areas||[]);connection(false)}
+   }
    catch{if(seq===catalogId.current)connection(true)}
  }
  const refresh=async()=>{
@@ -227,15 +236,16 @@ function Mall(){
  const openStore=s=>{if(s.demo||s.own)return;pick(s);modal('store')}
  const adjust=(s,p,dx)=>{
   if(s.demo||s.own)return
+  if(dx>0&&(!canOrder(currentStore(s.id))||offline)){notify('This store is not available for ordering in your delivery area yet.');return}
   if(cart&&cart.store.id!==s.id){replace({s,p});modal('replace');return}
   const items=cart?.items||[],qty=(items.find(x=>x.id===p.id)?.qty||0)+dx
   if(qty>30)return
   const next=items.some(x=>x.id===p.id)?items.map(x=>x.id===p.id?{...x,qty}:x).filter(x=>x.qty>0):[...items,{id:p.id,title:p.title,price:p.price,qty:1}]
   cartTo(next.length?{id:tid(),store:{id:s.id,name:s.name,area:s.area,demo:s.demo,own:s.own,km:s.km},items:next}:null)
  }
- const checkout=()=>{if(!validCart(cart)||offline||!all.some(s=>s.id===cart.store.id)){cartTo(null);notify('This store is not available.');return}if(isOwner&&me.role!=='shopper')return switchTo('shopper','checkout');if(me?.role!=='shopper')return account('shopper',false,true);modal('checkout')}
+ const checkout=()=>{if(!validCart(cart)||offline||!canOrder(currentStore(cart.store.id))){notify('This store is not available for checkout.');return}if(isOwner&&me.role!=='shopper')return switchTo('shopper','checkout');if(me?.role!=='shopper')return account('shopper',false,true);modal('checkout')}
  const order=async (e,dropoffPin,quote)=>{
-   e.preventDefault();if(lock.current||!validCart(cart)||offline||!all.some(s=>s.id===cart.store.id))return
+   e.preventDefault();if(lock.current||!validCart(cart)||offline||!canOrder(currentStore(cart.store.id)))return
    const values=Object.fromEntries(new FormData(e.currentTarget))
    const address={street:values.street,unit:values.unit,postal:values.postal}
    const specified=values.province||values.town||values.suburb||addressText(address)
@@ -285,11 +295,12 @@ function Mall(){
  {['All',...cats.slice(0,7),'More'].map((c,i)=><button key={c} aria-pressed={c===category||(i===8&&['Pizza','Other'].includes(category))} onClick={()=>i===8?modal('categories'):storeQ(c)}><div className={'catIcon '+(i===0||i===8?'plain':'')}>{i===0?<LayoutGrid/>:i===8?<Ellipsis/>:<img src={categoryIcons[i-1]} alt=""/>}</div><span>{i===8&&['Pizza','Other'].includes(category)?category:c}</span></button>)}
  </div>
  <section ref={list} id="stores"><div className="listing">
- <h2>{onlySaved?'Saved stores':term?'Search results':category==='All'?anywhere?'Explore stores':'Stores near you':category+(anywhere?'':' near you')}</h2>
+ <h2>{onlySaved?'Saved stores':term?'Search results':category==='All'?anywhere?'Explore stores':otherAreas?'Stores in other areas':'Stores near you':category+(anywhere||otherAreas?'':' near you')}</h2>
  <div className="actions"><button onClick={()=>modal('sort')} className={sort?'selected':''}><span className="sortName">{sort?sortOpts[sort]:'Sort by'}</span><ChevronDown size={17}/></button><button aria-label="Filters" onClick={()=>modal('filter')} className={nfilters?'selected':''}><SlidersHorizontal size={17}/><span>Filters</span>{nfilters?' ('+nfilters+')':''}</button></div></div>
  {anywhere&&!visibleBranch&&<div className="row countryChoice"><MapPin size={16}/><span><button onClick={()=>modal('area')}>Enter your address</button> to find stores that deliver to you.</span></div>}
+ {!anywhere&&<div className="row countryChoice"><MapPin size={16}/><span>{otherAreas?'No verified stores in your selected delivery area. Showing stores in other areas. ':'Looking beyond your delivery area? '}<button onClick={()=>switchArea(national,emptyAddress)}>Browse all South Africa</button></span></div>}
  {found.length?<div className="stores">{found.map(s=><article key={s.id}>
- <button className="card" onClick={()=>openStore(s)}><div className="cover"><img src={s.cover} alt={s.name} loading="lazy"/><span className="time"><Clock3 size={15} strokeWidth={2.3}/>{!s.active?'Closed':s.mins?s.mins+'–'+(s.mins+10)+' min':'Local delivery'}</span></div>
+ <button className="card" onClick={()=>openStore(s)}><div className="cover"><img src={s.cover} alt={s.name} loading="lazy"/><span className="time"><Clock3 size={15} strokeWidth={2.3}/>{!s.products.length?'Products coming soon':s.ready===false?'Setup in progress':!s.active?'Closed':!belongs(s)?'Outside delivery area':s.mins?s.mins+'–'+(s.mins+10)+' min':'Local delivery'}</span></div>
  <div className="cardtitle"><h3>{s.name}</h3><b>{s.rating&&<Star size={15} fill="currentColor"/>}{s.rating||'New'}</b></div>
  <div className="sub">{s.cat}<i/>{s.km?s.km+' km':s.area}{s.demo&&<><i/>Sample</>}{s.own&&<><i/>My store</>}</div></button>
  <button className="save" onClick={()=>toggle(s.id)} aria-pressed={saved.includes(s.id)} aria-label={(saved.includes(s.id)?'Unsave ':'Save ')+s.name}><Heart size={19} fill={saved.includes(s.id)?'black':'white'}/></button>
@@ -309,7 +320,9 @@ function Mall(){
  <div className="pad"><div className="row wrapRow"><b>{picked.cat}</b>· {picked.area} {picked.rating&&<><Star size={15} fill="black"/>{picked.rating}</>}</div>
  <PublicDetails s={picked}/>
  {!picked.active&&<p className="note">This store is currently closed.</p>}
- {picked.products.map(p=><ProductRow key={p.id} product={p} qty={cart?.store.id===picked.id&&cart.items.find(x=>x.id===p.id)?.qty} adjust={dx=>adjust(picked,p,dx)} disabled={!picked.active}/>)}</div>
+ {!belongs(picked)&&<p className="note">This store is outside your selected delivery area. <button className="link" onClick={()=>modal('area')}>Change delivery area</button></p>}
+ {!picked.products.length?<Empty icon={Package} title="Products coming soon" detail="This verified store is preparing its catalogue. Check back soon."/>:picked.ready===false&&<p className="note">This store is still setting up delivery. Ordering is not available yet.</p>}
+ {picked.products.map(p=><ProductRow key={p.id} product={p} qty={cart?.store.id===picked.id&&cart.items.find(x=>x.id===p.id)?.qty} adjust={dx=>adjust(picked,p,dx)} disabled={!canOrder(currentStore(picked.id))||offline}/>)}</div>
  {count>0&&<div className="dock"><button className="black full" onClick={cartAction}><ShoppingBag/>View cart ({count}) · {money(total)}</button></div>}</>,null,true)}
  {mod==='replace'&&drawer('Start a new cart?',<div className="pad stack"><p>Your cart contains items from {cart?.store.name}. Each order is delivered from one store. Switching will remove those items.</p><button className="black" onClick={()=>{cartTo({id:tid(),store:{id:change.s.id,name:change.s.name,area:change.s.area,demo:change.s.demo,own:change.s.own,km:change.s.km},items:[{id:change.p.id,title:change.p.title,price:change.p.price,qty:1}]});modal('store')}}>Start new cart</button><button className="soft" onClick={cartAction}>Keep current cart</button></div>)}
  {mod==='cart'&&drawer('Your cart',!cart?<Empty title="Your cart is empty" detail="Find something you love at a nearby store." action="Explore stores" onClick={scrollToStores}/>:<div className="pad stack"><h3>{cart.store.name}</h3><div>{cart.items.map(p=><div key={p.id} className="line"><div className="fill"><b>{p.title}</b><p>{money(p.price*p.qty)}</p></div><Counter qty={p.qty} adjust={dx=>adjust(cart.store,p,dx)}/></div>)}</div>
