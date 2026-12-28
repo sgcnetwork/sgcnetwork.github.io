@@ -90,8 +90,7 @@ export function CheckoutAddress({area,dest,localities,sample,myOrder}){
  const [draft,change]=state(dest)
  return <div className="stack">
   <div className="row"><MapPin size={18}/><b>Delivery address</b></div>
-  <AreaFields area={area} localities={localities} optional={sample&&!addressText(draft)}/>
-  <AddressFields value={draft} change={change} required={!sample&&!myOrder}/>
-  {(sample||myOrder)&&<small>Leave the address blank to use a sample delivery point.</small>}
+  <AreaFields area={area} localities={localities} optional={false}/>
+  <AddressFields value={draft} change={change} required={true}/>
  </div>
 }

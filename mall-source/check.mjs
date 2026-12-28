@@ -112,7 +112,6 @@ assert(!/passport|confirmed/.test(partnerCSV([vendorRow({...submitted,approved:'
 console.log('Vendor declarations, certificate requirements, complete submissions and privacy passed')
 
 import {provinces,original,areaKey,parts,fullArea,covers,sameArea,emptyAddress,addressText,addressError,towns,national} from './ui/delivery.js'
-import {samples} from './ui/data.js'
 assert.equal(provinces.length,9)
 const regions=provinces.map(province=>areaKey({province,town:'My Village',suburb:'Zone 7'}))
 assert.equal(new Set(regions).size,9)
@@ -131,12 +130,10 @@ assert.equal(areaKey({province:'Limpopo',town:'   '}),'')
 assert.equal(areaKey({province:'Gauteng',town:'Pretoria, xyz'}),'')
 assert(!covers('Pretoria, Gauteng','West Pretoria, Gauteng'))
 assert(!covers('Pretoria, Gauteng',national))
-assert.equal(new Set(regions.map(a=>samples(a)[0].id)).size,9)
 original.forEach((name,i)=>{
  const full=fullArea(name)
  assert(sameArea(name,full))
  assert(full.endsWith(', Johannesburg, Gauteng'))
- assert(samples(full).every(s=>s.id.startsWith('sample-'+i+'-')))
 })
 assert(addressError(emptyAddress,true))
 assert(!addressError(emptyAddress,false))
@@ -145,7 +142,7 @@ const address={street:'Test road',unit:'Flat 2',postal:'0001'}
 assert(!addressError(address,true))
 assert.equal(addressText(address),'Test road, Flat 2, 0001')
 assert(addressError({...address,postal:'12345'},true))
-console.log('Nationwide areas, matching, address validation, postcodes and saved samples passed')
+console.log('Nationwide areas, matching, address validation, postcodes  passed')
 
 import {offered,deliveryLabel,driverAction,previewUpdate,ordersChanged} from './ui/dispatch.js'
 const waiting={id:'job',status:'Placed',driver:null}

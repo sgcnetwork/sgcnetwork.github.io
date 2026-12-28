@@ -60,7 +60,7 @@ export function MerchantSettings({finance,act}){
    <b>SGC Network</b>
    <small>Customers pay on PayFast using the mall’s shared SGC Network merchant account. The store and drivers see an order only after PayFast confirms payment.</small>
    {!ready?<small role="alert">The shared PayFast settings are incomplete. Check SGC Network’s settings before accepting payments.</small>:
-    <small>{finance.paymentConfirmed?'PayFast has confirmed a mall order.':'No live mall payment confirmed yet. Sample stores and private tests are free.'}</small>}
+    <small>{finance.paymentConfirmed?'PayFast has confirmed a mall order.':'No live mall payment confirmed yet.'}</small>}
   </div>
   <div className="row wrapRow">
    <button className="outlineBtn" disabled={busy} onClick={()=>run(async()=>{

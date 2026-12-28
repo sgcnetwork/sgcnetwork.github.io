@@ -105,14 +105,14 @@ export function Order({o,role,act,demo=false,notify,openPreview,switchTo}){
 export function Orders({finance,paymentReturn,releaseCart,mock,orders,me,stale,act,demoAdvance,refresh,notify,account,openPreview,scrollToStores,switchTo}){
  const returned=finance?.receipts?.find(p=>p.ref===paymentReturn?.ref)
  const waiting=finance?.pending?.find(p=>p.ref===paymentReturn?.ref)
- const arr=[...orders,...mock].sort((a,b)=>new Date(b.created)-new Date(a.created))
- return <div className="pad stack"><div className="spread"><b>{me?'Orders and payments':'Sample orders · No charge'}</b>{me&&<button onClick={()=>refresh().then(()=>notify('Orders refreshed')).catch(e=>notify(friendly(e)))} className="circle" aria-label="Refresh orders"><RefreshCw/></button>}</div>
+ const arr=[...orders].sort((a,b)=>new Date(b.created)-new Date(a.created))
+ return <div className="pad stack"><div className="spread"><b>{me?'Orders and payments':'Your orders'}</b>{me&&<button onClick={()=>refresh().then(()=>notify('Orders refreshed')).catch(e=>notify(friendly(e)))} className="circle" aria-label="Refresh orders"><RefreshCw/></button>}</div>
  {paymentReturn&&<div className="notice" role="status">{returned?(returned.order?'PayFast · '+paymentLabel[returned.state]+' · '+short(returned.order):'Your payment needs a refund. See the details below.'):waiting?(paymentReturn.cancel?'You returned from PayFast without confirmation. Check the payment before trying again.':'Waiting for payment confirmation. This page updates automatically.'):'Check the latest payment status below. Contact the mall if you were charged and no order appears.'}</div>}
  <BuyerPayments {...{finance,act,releaseCart}}/>
  {stale&&<p role="alert">Reconnecting. Order updates may be delayed.</p>}
- {switchTo&&<button className="soft" onClick={()=>switchTo('shopper','store')}><Store/>Shop my store</button>}
+ 
  {!arr.length&&!finance?.pending?.length&&<div className="empty"><ShoppingBag/><h3>No orders yet</h3><p>Once you check out, delivery updates appear here.</p><button className="black" onClick={scrollToStores}>Explore stores</button></div>}
- {arr.map(o=><Order key={o.id} role="shopper" o={o} act={o.demo?demoAdvance:act} demo={o.demo} {...{openPreview,notify,switchTo}}/>)}
+ {arr.map(o=><Order key={o.id} role="shopper" o={o} act={act} {...{notify,switchTo}}/>)}
  {!me&&<button className="soft" onClick={()=>account('shopper')}>Sign in to view account orders</button>}</div>
 }
 

@@ -11,7 +11,7 @@ export function RoleBar({role,switchTo,disabled,home=false}){
    {Object.entries(views).map(([value,Icon])=><button key={value} type="button" aria-pressed={role===value}
     disabled={disabled} onClick={()=>switchTo(value)}><Icon size={18}/>{roles[value]}</button>)}
   </div>
-  {home&&<div className="shopLinks"><button onClick={()=>switchTo('shopper','store')} disabled={disabled}><Store/>My store</button><button onClick={()=>switchTo('shopper','orders')} disabled={disabled}><ReceiptText/>My orders</button></div>}
+  {home&&<div className="shopLinks"><button onClick={()=>switchTo('vendor')} disabled={disabled}><Store/>My store</button><button onClick={()=>switchTo('shopper','orders')} disabled={disabled}><ReceiptText/>My orders</button></div>}
  </div>
 }
 
@@ -30,16 +30,16 @@ export function OwnerTools({member:m,store,act,switchTo,notify}){
     open(false);notify(vendor?'Store settings saved':'Driver settings saved')
    }catch(e){fail(friendly(e))}finally{saving(false)}
  }
- if(owner)return <button className="ownerTrial" onClick={()=>switchTo('shopper','store')}>
+ if(owner)return <button className="ownerTrial" onClick={()=>switchTo('vendor')}>
   <span className="circle"><ShoppingBag/></span>
-  <span className="fill"><b>{store?'Shop my store':'Try a full order'}</b>
-   <small>{store?'Orders you place at your store stay private.':'Start with a R100 meal. Switch to Vendor to prepare it, then Driver to deliver it.'}</small></span>
+  <span className="fill"><b>Manage my store</b>
+   <small>Add genuine products and complete vendor verification before listing.</small></span>
   <ChevronRight size={20}/>
  </button>
  return <div className="ownerTools">
   <div className="spread">
    <div className="fill"><b>{vendor?m.listed?'Listed in the mall':'Private store':m.listed?'Mall deliveries enabled':'Private deliveries'}</b>
-    <small>{vendor?m.listed?'Available products are visible in '+m.area+'.':'Only you can see your store and products.':m.listed?'Go online to see jobs in '+m.area+'.':'Only your own test orders appear here.'}</small>
+    <small>{vendor?m.listed?'Available products are visible in '+m.area+'.':'Only you can see your store and products.':m.listed?'Go online to see jobs in '+m.area+'.':'Enable mall deliveries after verification.'}</small>
    </div>
    <button type="button" className="circle" aria-label={vendor?'Store settings':'Driver settings'} aria-expanded={settings} onClick={()=>{open(!settings);fail('')}}><Settings2/></button>
   </div>
@@ -50,10 +50,10 @@ export function OwnerTools({member:m,store,act,switchTo,notify}){
      <><label>Driver name<input name="name" required minLength={2} maxLength={70} defaultValue={m.name}/></label>
      <label>Vehicle<select name="vehicle" defaultValue={m.vehicle}>{['Bicycle','Motorbike','Scooter','Car','Van'].map(v=><option key={v}>{v}</option>)}</select></label></>}
     <label className="check"><input type="checkbox" name="listed" defaultChecked={m.listed}/>{vendor?'List this store in the mall':'Include other mall deliveries'}</label>
-    <small>{vendor?'Before listing, replace the sample name and address. Edit or hide the starter item under Products.':'Mall deliveries require an ID or passport and a driver’s licence. Save to open the upload form. Private test orders do not require documents.'}</small>
+    <small>{vendor?'Before listing, enter your real store name and pickup address, upload documents, and add products.':'Mall deliveries require an ID or passport and a driver’s licence. Save to open the upload form. '}</small>
     {err&&<div className="error" role="alert">{err}</div>}
     <div className="row"><button type="button" disabled={busy} className="soft" onClick={()=>open(false)}>Cancel</button><button disabled={busy} className="black fill">{busy?'Saving…':'Save settings'}</button></div>
-  </form>:vendor?<button className="roleLink" onClick={()=>switchTo('shopper','store')}>Shop my store <ArrowRight/></button>:null}
+  </form>:null}
  </div>
 }
 
