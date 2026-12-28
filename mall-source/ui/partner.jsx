@@ -1,3 +1,4 @@
+import {ReviewOrder,DriverTracking,ReleaseDriver} from './operations.jsx'
 import {BuyerPayments,paymentLabel} from './payments.jsx'
 import {prettyDistance} from './pricing.js'
 import {PinLink} from './pins.jsx'
@@ -92,6 +93,9 @@ export function Order({o,role,act,demo=false,notify,openPreview,switchTo}){
  {owner&&s!=='Cancelled'&&<Split o={o}/>}
  {shopper&&active(o)&&o.code&&<div className="note">Delivery code <b className="code">{o.code}</b><br/>Share it with the driver only when you receive your order.</div>}
  {driver&&s==='On the way'&&<label>Delivery code<input inputMode="numeric" placeholder={demo?'Sample code '+o.code:'Ask the shopper for their code'} maxLength="5" value={code} onChange={e=>otp(e.target.value)}/></label>}
+ {!demo&&!o.practice&&s==='On the way'&&(driver||shopper||owner)&&<DriverTracking {...{o,role,switchTo}}/>}
+ {!demo&&!o.practice&&o.driver&&(driver||owner)&&['Placed','Preparing','Assigned'].includes(s)&&<ReleaseDriver {...{o,act,notify}}/>}
+ {!demo&&!o.practice&&shopper&&s==='Delivered'&&o.paymode==='payfast'&&<ReviewOrder {...{o,act,notify}}/>}
  <Failure msg={err}/>
  {(next||canCancel)&&<div className="row wrapRow">{next&&<button disabled={busy} className="black fill" onClick={()=>advance(next[1])}>{next[0]}</button>}{canCancel&&<button className="soft" disabled={busy} onClick={()=>advance('Cancelled')}>Cancel order</button>}</div>}
  {switchTo&&<NextRole role={role} order={o} switchTo={switchTo}/>}

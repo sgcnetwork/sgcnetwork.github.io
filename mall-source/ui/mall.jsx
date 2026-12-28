@@ -1,3 +1,4 @@
+import {SupportCentre} from './operations.jsx'
 import {categoryIcons} from './category-icons.js'
 import {goPayfast} from './payments.jsx'
 import {useOrderUpdates} from './alerts.jsx'
@@ -42,7 +43,7 @@ function Empty({icon:Icon=ShoppingBag,title,detail,action,onClick}){
  return <div className="empty"><Icon size={40}/><h3>{title}</h3><p>{detail}</p>{action&&<button className="black" onClick={onClick}>{action}</button>}</div>
 }
 function ProductRow({product,qty,adjust,disabled}){
- return <div className="line"><ProductPictures p={product}/><div className="fill"><b>{product.title}</b>{product.unit&&<small>{product.unit}</small>}<p>{product.description}</p><strong>{money(product.price)}</strong></div>{qty?<Counter qty={qty} adjust={adjust}/>:<button disabled={disabled} className="circle add" aria-label={'Add '+product.title} onClick={()=>adjust(1)}><Plus/></button>}</div>
+ return <div className="line"><ProductPictures p={product}/><div className="fill"><b>{product.title}</b>{product.unit&&<small>{product.unit}</small>}<p>{product.description}</p>{product.stock!=null&&product.stock<=5&&<small>Only {product.stock} left</small>}<strong>{money(product.price)}</strong></div>{qty?<Counter qty={qty} adjust={adjust}/>:<button disabled={disabled} className="circle add" aria-label={'Add '+product.title} onClick={()=>adjust(1)}><Plus/></button>}</div>
 }
 function Filters({filter,apply}){
  const [draft,set]=state(filter)
@@ -202,7 +203,7 @@ function Mall(){
      })
      if(id===epoch.current){
        await refresh()
-       if(['uploadVendorDocuments','uploadDriverDocuments','returnVendorDocuments','returnDriverDocuments','review','saveProduct','stock','availability','ownerProfile','hostedCheck','paymentSwitch','storeImage','saveStore','removeProduct','removePartner','restorePartner'].includes(op))loadCatalog(area)
+       if(['uploadVendorDocuments','uploadDriverDocuments','returnVendorDocuments','returnDriverDocuments','review','saveProduct','stock','availability','ownerProfile','hostedCheck','paymentSwitch','storeImage','saveStore','removeProduct','removePartner','restorePartner','reviewOrder'].includes(op))loadCatalog(area)
      }
      return r
    }finally{savingCount.current--}
@@ -267,6 +268,7 @@ function Mall(){
   if(cart&&cart.store.id!==s.id){replace({s,p});modal('replace');return}
   const items=cart?.items||[],qty=(items.find(x=>x.id===p.id)?.qty||0)+dx
   if(qty>30)return
+  const current=currentStore(s.id)?.products.find(x=>x.id===p.id);if(dx>0&&(!current||(current.stock!=null&&qty>current.stock))){notify('Not enough stock available.');return}
   const next=items.some(x=>x.id===p.id)?items.map(x=>x.id===p.id?{...x,qty}:x).filter(x=>x.qty>0):[...items,{id:p.id,title:p.title,price:p.price,qty:1}]
   cartTo(next.length?{id:tid(),store:{id:s.id,name:s.name,area:s.area,demo:s.demo,own:s.own,km:s.km},items:next}:null)
  }
@@ -336,7 +338,7 @@ function Mall(){
  </section>
  <section className="partners"><button onClick={()=>account('vendor',true)}><Store/><span><strong>{isOwner?'Vendor dashboard':'Sell on E-LOKISHINI'}</strong><small>{isOwner?'Manage your store':'Register your store'}</small></span><ChevronRight/></button><button onClick={()=>account('driver',true)}><Bike/><span><strong>{isOwner?'Driver dashboard':'Deliver in your area'}</strong><small>{isOwner?'View your deliveries':'Apply as a driver'}</small></span><ChevronRight/></button></section>
  </main>
- <footer><div className="wrap"><Logo go={home}/><div><button onClick={orders}>Orders</button><button onClick={()=>modal('install')}>Install app</button><button onClick={()=>account('owner')}>Owner access</button></div><p>{live?'Secure payments through PayFast.':'Store registrations open · Customer payments paused.'}</p></div></footer>
+ <footer><div className="wrap"><Logo go={home}/><div><button onClick={orders}>Orders</button><button onClick={()=>modal('support')}>Support</button><button onClick={()=>modal('install')}>Install app</button><button onClick={()=>account('owner')}>Owner access</button></div><p>{live?'Secure payments through PayFast.':'Store registrations open · Customer payments paused.'}</p></div></footer>
  <nav className="bottom"><button onClick={home} aria-pressed={!onlySaved&&!mod}><Home/>Home</button><button onClick={showSaved} aria-pressed={onlySaved}><Heart/>Saved</button><button onClick={orders}><ReceiptText/>Orders</button><button onClick={accountMenu}><UserRound/>Account</button></nav>
  {!mod&&msg&&<div className="toast" role="status">{msg}</div>}
  {mod==='categories'&&drawer('All categories',<div className="more">{cats.map((c,i)=><button key={c} onClick={()=>storeQ(c)}><img alt="" src={categoryIcons[i]}/>{c}</button>)}</div>)}
@@ -361,9 +363,10 @@ function Mall(){
  {mod==='checkout'&&cart&&drawer('Checkout',<Checkout live={data?.finance?.live??live} key={cart.id} area={anywhere?cart.store.area:area} {...{cart,total,actionRole,dest,localities,busy,order}}/>,cartAction)}
  {mod==='account'&&drawer(me?.guest_email?'Guest session':me?'My account':'Sign in or join',<div className="pad">
  {me?<><div className="notice"><UserRound/><div><strong>{data.owner?.name||me.name}</strong><p>{me.guest_email?'Guest shopper':roles[me.role]} · {me.area}</p></div></div>{switcher()}<button className="option" onClick={()=>me.role==='shopper'?orders():modal('dashboard')}><LayoutGrid/><b className="fill">{me.role==='shopper'?'My orders':roles[me.role]+' dashboard'}</b><ChevronRight/></button><button className="option" onClick={signout}><LogOut/>{me.guest_email?'End guest session':'Sign out'}</button></>:Object.entries(roles).map(([r,label])=>{const Icon=icons[r];return <button className="option" key={r} onClick={()=>account(r)}><span className="circle"><Icon/></span><span className="fill"><b>{label}</b><small>{explain[r]}</small></span><ChevronRight size={19}/></button>})}
- <div className="extra"><button onClick={orders}><ReceiptText/>Orders</button>{isOwner&&<button onClick={()=>switchTo('vendor')}><Store/>My store</button>}<button onClick={()=>modal('install')}><Smartphone/>Install</button></div></div>)}
+ <div className="extra"><button onClick={()=>modal('support')}><CircleHelp/>Support</button><button onClick={orders}><ReceiptText/>Orders</button>{isOwner&&<button onClick={()=>switchTo('vendor')}><Store/>My store</button>}<button onClick={()=>modal('install')}><Smartphone/>Install</button></div></div>)}
  {mod==='access'&&drawer(roles[role]+' '+(join&&role!=='owner'?'sign up':'sign in'),<Access {...{role,join,joining,area,enter,me,signout}}/>,resume?cartAction:accountMenu)}
  {mod==='orders'&&drawer('Your orders',<>{switcher()}<Orders finance={me?.role==='shopper'?data.finance:null} paymentReturn={paymentReturn} releaseCart={releaseCart} switchTo={ownerSwitch} {...{me,act,refresh,account,notify,scrollToStores}} stale={stale} orders={me?.role==='shopper'?data.orders:[]}/></>,null,true)}
+ {mod==='support'&&drawer('Mall support',<div className="pad stack">{me?<SupportCentre me={me} orders={data?.orders||[]} {...{act,notify}}/>:<><p>Sign in or return to your guest session to securely access support and order-related cases.</p><button className="black" onClick={()=>account('shopper')}>Sign in</button></>}</div>)}
  {mod==='install'&&drawer('Install E-LOKISHINI',<div className="pad stack"><div className="notice"><Smartphone/><p>Add the mall to your home screen for quick access. Guest checkout and sign-in require a connection.</p></div>{promptInstall&&!install?<button className="black" onClick={async()=>{await promptInstall.prompt();promptInstall=null;installTip(true)}}>Install app</button>:<><b>Android and desktop</b><p>Open your browser menu and choose Install app or Add to Home screen.</p><b>iPhone</b><p>Open the mall in Safari, tap Share and choose Add to Home Screen.</p></>}</div>)}
  </>
 }

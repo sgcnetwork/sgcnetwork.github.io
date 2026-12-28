@@ -99,7 +99,7 @@ function ProductForm({p,act,close,notify}){
   try{
    let image=main||alt,otherPhoto=main?alt:null
    if(otherPhoto&&image.length>42500)image=await resize(new Blob([Uint8Array.from(atob(image.split(',')[1]),ch=>ch.charCodeAt(0))],{type:image.slice(5,image.indexOf(';'))}),42000,680)
-   await act('saveProduct',{...values,id:p.id,price:randToCents(price),available:values.available==='on',photo:image,otherPhoto})
+   await act('saveProduct',{...values,id:p.id,price:randToCents(price),stockQty:values.stockQty===""?null:Number(values.stockQty),available:values.available==='on',photo:image,otherPhoto})
    notify('Product saved');close()
   }catch(e){fail(friendly(e))}finally{set(false)}
  }
@@ -112,7 +112,7 @@ function ProductForm({p,act,close,notify}){
     <label>Product name<input name="title" required defaultValue={p.title} autoFocus minLength={2} maxLength={80}/></label>
     <div className="pair"><label>Price (R)<input name="price" type="number" required step=".01" min=".01" max="100000" value={price} onChange={e=>update(e.target.value)} placeholder="0.00"/></label>
      <label>Size or unit<input name="unit" defaultValue={p.unit_label} maxLength={45} placeholder="500 g, pair, 2 pack"/></label></div>
-    <label>SKU (optional)<input name="sku" defaultValue={p.sku} maxLength={45} placeholder="Your product code"/></label>
+    <label>Stock quantity (blank if untracked)<input name="stockQty" type="number" min="0" max="1000000" step="1" defaultValue={p.stock_qty??""}/></label><small>Set stock separately for each size or colour SKU.</small><label>SKU (optional)<input name="sku" defaultValue={p.sku} maxLength={45} placeholder="Your product code"/></label>
     <label>Description<textarea name="description" defaultValue={p.description} rows={5} maxLength={500} placeholder="Ingredients, colours, sizes or other details"/></label>
     <label className="check"><input type="checkbox" name="available" defaultChecked={p.available!==false}/>Available to order</label>
     {err&&<div role="alert" className="error">{err}</div>}
@@ -138,7 +138,7 @@ export function Catalogue({products,act,notify,demo=false,creating=false}){
     <div className="itemBody stack">
      <div className="spread"><b>{p.title}</b><strong>{money(p.price)}</strong></div>
      {(p.unit_label||p.sku)&&<small>{[p.unit_label,p.sku].filter(Boolean).join(' · ')}</small>}
-     <p>{p.description||'No description'}</p>
+     <p>{p.description||'No description'}</p>{p.stock_qty!=null&&<small className={p.stock_qty<=5?"note":""}>{p.stock_qty===0?"Out of stock":p.stock_qty<=5?"Low stock · "+p.stock_qty+" left":p.stock_qty+" in stock"}</small>}
      {!demo&&<div className="row"><button className="outlineBtn" onClick={()=>change(p)}><Pencil/>Edit</button><button className="outlineBtn" onClick={()=>action(p,'stock')}>{p.available?<EyeOff/>:<Eye/>}{p.available?'Hide':'List'}</button><button className="circle" aria-label={'Delete '+p.title} onClick={()=>action(p,'removeProduct')}><Trash2/></button></div>}
     </div>
    </article>)}</div>
