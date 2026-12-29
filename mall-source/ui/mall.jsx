@@ -1,5 +1,8 @@
+import {Business} from './business.jsx'
+import {productMatch,rebuildCart} from './store-tools.js'
+import {reportError} from './data.js'
 import {PolicyCentre} from './policies.jsx'
-import {SupportCentre,Recovery,EmailVerification,VerifyEmailLink} from './operations.jsx'
+import {HelpCentre,SupportCentre,Recovery,EmailVerification,VerifyEmailLink} from './operations.jsx'
 import {categoryIcons} from './category-icons.js'
 import {goPayfast} from './payments.jsx'
 import {useOrderUpdates} from './alerts.jsx'
@@ -58,11 +61,11 @@ function VariantRow({options,cart,store,adjust,disabled}){
 }
 function Filters({filter,apply}){
  const [draft,set]=state(filter)
- return <div className="pad stack"><b>Delivery time</b><div className="chips">{[0,25,35,45].map(n=><button key={n} className={draft.time===n?'active':''} onClick={()=>set({...draft,time:n})}>{n?'Up to '+n+' min':'Any time'}</button>)}</div><b>Minimum rating</b><div className="chips">{[0,4.5,4.8,4.9].map(n=><button key={n} className={draft.rating===n?'active':''} onClick={()=>set({...draft,rating:n})}>{n?n+' +':'Any'}</button>)}</div><label className="check"><input type="checkbox" checked={draft.open} onChange={e=>set({...draft,open:e.target.checked})}/>Open now</label>
- <div className="row"><button className="soft" onClick={()=>apply(clearFilter)}>Reset</button><button className="black fill" onClick={()=>apply(draft)}>Apply filters</button></div></div>
+ return <div className="pad stack"><b>Product price in rand</b><div className="pair"><label>Minimum price<input type="number" step="0.01" min="0" value={draft.min} placeholder="R0" onChange={e=>set({...draft,min:e.target.value})}/></label><label>Maximum price<input type="number" step="0.01" min="0" value={draft.max} placeholder="Any" onChange={e=>set({...draft,max:e.target.value})}/></label></div><b>Store preparation time</b><div className="chips">{[0,25,35,45].map(n=><button key={n} className={draft.time===n?'active':''} onClick={()=>set({...draft,time:n})}>{n?'Up to '+n+' min':'Any time'}</button>)}</div><b>Minimum rating</b><div className="chips">{[0,4.5,4.8,4.9].map(n=><button key={n} className={draft.rating===n?'active':''} onClick={()=>set({...draft,rating:n})}>{n?n+' +':'Any'}</button>)}</div><label className="check"><input type="checkbox" checked={draft.open} onChange={e=>set({...draft,open:e.target.checked})}/>Open now</label>
+ <div className="row"><button className="soft" onClick={()=>apply(clearFilter)}>Reset</button><button className="black fill" disabled={!!(draft.max&&Number(draft.min)>Number(draft.max))||Number(draft.min)<0||Number(draft.max)<0} onClick={()=>apply(draft)}>Apply filters</button></div></div>
 }
-const clearFilter={time:0,rating:0,open:false},sortOpts=['Recommended','Fastest delivery','Highest rated','Nearest','Name A–Z']
-function validCart(cart){return cart?.store&&!cart.store.demo&&!cart.store.own&&!String(cart.store.id).startsWith('sample-')?cart:null}
+const clearFilter={time:0,rating:0,open:false,min:'',max:''},sortOpts=['Recommended','Quickest preparation','Highest rated','Lowest product price','Name A–Z']
+function validCart(cart){return cart?.store&&Array.isArray(cart.items)&&cart.items.length&&(!cart.savedAt||cart.savedAt>Date.now()-7*86400000)&&!cart.store.demo&&!cart.store.own&&!String(cart.store.id).startsWith('sample-')?cart:null}
 function GuestDetails({area,enter,signIn}){
  const [busy,saving]=state(false),[error,fail]=state('')
  async function submit(e){
@@ -93,6 +96,7 @@ function Mall(){
  const [invite,setInvite]=state(''),[recovery,setRecovery]=state(null),[recoveryRole,setRecoveryRole]=state('shopper'),[verifyToken,setVerifyToken]=state('')
  const [switching,changing]=state(false),[focus,setFocus]=state('')
  const view=ref(''),moving=ref(false),epoch=ref(0),refreshId=ref(0),catalogId=ref(0),savingCount=ref(0)
+ const [returnCart,offerCart]=state(()=>!!validCart(get('cart',null)))
  const [live,setLive]=state(false),[paymentReturn,returning]=state(null)
  const me=data?.member, count=cart?.items.reduce((n,x)=>n+x.qty,0)||0,total=cart?.items.reduce((n,x)=>n+x.qty*x.price,0)||0
  const isOwner=me?.role==='owner'||data?.owner?.role==='owner'
@@ -106,11 +110,15 @@ function Mall(){
  const all=otherAreas?publicStores:localStores
  const canOrder=s=>!!s&&s.active&&s.ready!==false&&s.products.length>0&&belongs(s)
  const currentStore=id=>all.find(s=>s.id===id)
- const found=all.filter(s=>(!onlySaved||saved.includes(s.id))&&(category==='All'||s.cat===category)&&(s.name+' '+s.cat+' '+s.products.map(x=>x.title+' '+x.description).join(' ')).toLowerCase().includes(term.toLowerCase().trim())&&(!filter.rating||s.rating>=filter.rating)&&(!filter.time||s.mins+10<=filter.time)&&(!filter.open||s.active))
- if(sort)found.sort((a,b)=>[0,(a.mins??500)-(b.mins??500),(b.rating??0)-(a.rating??0),(a.km??500)-(b.km??500),a.name.localeCompare(b.name)][sort])
+ const filtering=!!(term.trim()||filter.min||filter.max)
+ const matches=new Map(all.map(s=>[s.id,productMatch(s,term,filter)]))
+ const cheap=s=>Math.min(...matches.get(s.id).products.map(p=>p.price),Infinity)
+ const found=all.filter(s=>(!onlySaved||saved.includes(s.id))&&(category==='All'||s.cat===category)&&matches.get(s.id).show&&(!filter.rating||s.rating>=filter.rating)&&(!filter.time||s.prep&&s.prep<=filter.time)&&(!filter.open||s.active&&s.ready!==false&&s.products.length>0))
+ if(sort)found.sort((a,b)=>[0,(a.prep??10000)-(b.prep??10000),(b.rating??0)-(a.rating??0),cheap(a)-cheap(b),a.name.localeCompare(b.name)][sort])
+ const addresses=me?.role==='shopper'?data.orders.filter(o=>!o.practice&&o.address).map(o=>o.address):[]
  const nfilters=Object.values(filter).filter(Boolean).length
  const notify=s=>{toast(s);clearTimeout(timer.current);timer.current=setTimeout(()=>toast(''),4300)}
- const cartTo=x=>{basket(x);save('cart',x?.store.own?null:x)}
+ const cartTo=x=>{offerCart(false);basket(x);save('cart',x&&!x.store.own?{...x,savedAt:Date.now()}:null)}
  const close=()=>{modal('');pending(false);installTip(false);if(/^#(owner|driver|vendor)$/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}
  const scrollToStores=()=>{close();setTimeout(()=>list.current?.scrollIntoView({behavior:'smooth',block:'start'}),50)}
  const reset=()=>{query('');select('All');setFilter(clearFilter);sortBy(0);viewSaved(false)}
@@ -126,8 +134,8 @@ function Mall(){
  const loadCatalog=async a=>{
    const seq=++catalogId.current
    try{
-     let res=await api('catalog',{area:a})
-     if(a!==national&&!res.stores.some(s=>covers(s.area,a)&&!s.demo&&!s.own))res=await api('catalog',{area:national})
+     let res=await api('catalog',{area:a,light:true})
+     if(a!==national&&!res.stores.some(s=>covers(s.area,a)&&!s.demo&&!s.own))res=await api('catalog',{area:national,light:true})
      if(seq===catalogId.current){setLive(!!res.live);real(res.stores.map(withCover));setLocalities(res.areas||[]);connection(false)}
    }
    catch{if(seq===catalogId.current)connection(true)}
@@ -144,8 +152,20 @@ function Mall(){
    try{sessionStorage.removeItem('elm.alerts')}catch{}
    returning(null);session(null);setData(null);setDest(emptyAddress);pick(null);replace(null);cartTo(null);setFocus('')
  }
- effect(()=>{save('demoOrders',[]);save('cart',validCart(get('cart',null)));save('saved',get('saved',[]).filter(id=>!String(id).startsWith('sample-')))},[])
- effect(()=>{loadCatalog(area)},[area])
+ effect(()=>{save('demoOrders',[]);const savedCart=validCart(get('cart',null));save('cart',savedCart?{...savedCart,savedAt:savedCart.savedAt||Date.now()}:null);save('saved',get('saved',[]).filter(id=>!String(id).startsWith('sample-')))},[])
+ effect(()=>{
+  const reload=()=>loadCatalog(area)
+  const reconnect=()=>{reload();if(session())refresh().catch(()=>{})}
+  const disconnected=()=>connection(true)
+  const visible=()=>{if(!document.hidden)reload()}
+  const schedule=setInterval(()=>{if(!document.hidden&&!moving.current&&!savingCount.current&&navigator.onLine&&!location.hash)reload()},180000)
+  reload()
+  window.addEventListener('online',reconnect)
+  window.addEventListener('offline',disconnected)
+  window.addEventListener('elm:catalog',reload)
+  document.addEventListener('visibilitychange',visible)
+  return()=>{clearInterval(schedule);window.removeEventListener('online',reconnect);window.removeEventListener('offline',disconnected);window.removeEventListener('elm:catalog',reload);document.removeEventListener('visibilitychange',visible)}
+ },[area])
  effect(()=>{
   if(!cart||!data?.finance?.receipts?.some(r=>r.cart===cart.id))return
   cartTo(null)
@@ -275,7 +295,44 @@ function Mall(){
    setAreaAndSave(a);setDest(info);reset();close();notify(a===national?'Browsing South Africa':'Shopping in '+a)
  }
  const toggle=id=>{const list=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];favourite(list);save('saved',list)}
- const openStore=s=>{if(s.demo||s.own)return;pick(s);modal('store')}
+ const detailStore=async id=>{
+  const r=await api('catalog',{area:national,store:id})
+  const s=r.stores?.find(s=>s.id===id)
+  if(!s)throw Error('This store is not available right now.')
+  return withCover(s)
+ }
+ const openStore=async(s,focusItem='')=>{
+  if(s.demo||s.own)return
+  const decorate=a=>({...a,focusItem,filtered:filtering})
+  pick(decorate(s));modal('store')
+  if(s.lite){
+   try{const full=await detailStore(s.id);real(old=>old.map(x=>x.id===s.id?full:x));pick(prev=>prev?.id===s.id?{...full,focusItem:prev.focusItem,filtered:prev.filtered}:prev)}
+   catch(e){notify(friendly(e))}
+  }
+ }
+ const restore=async order=>{
+  if(lock.current||!order)return
+  const fromCart=!!order.store,id=order.vendor||order.store?.id
+  if(fromCart&&data?.finance?.pending?.some(x=>x.cart===order.id)){notify('Review your pending order before continuing.');return orders()}
+  if(!fromCart&&cart&&!confirm('Replace the current cart with items from this order?'))return
+  lock.current=true
+  const before=epoch.current
+  try{
+   const store=await detailStore(id)
+   if(before!==epoch.current)return
+   if(!store.active||store.ready===false){if(fromCart)modal('cart');return notify('This store is currently unavailable.')}
+   const rebuilt=rebuildCart(store,order.items)
+   if(!rebuilt.items.length){if(fromCart)modal('cart');return notify('These products are currently unavailable.')}
+   if(rebuilt.issues.length&&!confirm(rebuilt.issues.join('\n')+'\nUpdate your cart and review it?'))return
+   if(!belongs(store)){
+    if(!confirm('Switch to '+store.area+' for this order?'))return
+    setAreaAndSave(store.area);setDest(emptyAddress)
+   }
+   real(old=>[store,...old.filter(s=>s.id!==store.id)])
+   cartTo({id:fromCart&&!rebuilt.issues.length?order.id:tid(),store:{id:store.id,name:store.name,area:store.area},items:rebuilt.items})
+   modal('cart');notify('Current prices and stock checked. Review your cart.')
+  }catch(e){notify(friendly(e))}finally{lock.current=false}
+ }
  const adjust=(s,p,dx)=>{
   if(s.demo||s.own)return
   if(dx>0&&(!canOrder(currentStore(s.id))||offline)){notify('This store is not available for ordering in your delivery area yet.');return}
@@ -310,7 +367,7 @@ function Mall(){
  const storeQ=(cat)=>{select(cat);query('');viewSaved(false);close()}
  const visibleBranch=!!term||onlySaved||category!=='All'
  const drawer=(title,content,back=null,wide=false)=><Modal key={mod+(isOwner?me.role:'')} title={title} back={back} close={close} wide={wide}>{content}{msg&&<div className="toast" role="status">{msg}</div>}</Modal>
- const cartAction=()=>modal('cart')
+ const cartAction=()=>{if(returnCart&&cart&&!offline)return restore(cart);modal('cart')}
  if(mod==='dashboard'&&me&&me.role!=='shopper')return <Workspace key={me.role+focus} switchTo={ownerSwitch} {...{data,act,refresh,notify,focus,switching,home,signout,Logo,msg,stale}}/>
  if(mod==='claim'||(mod==='access'&&role==='vendor'&&!me))return <div className="workspace entryPage">
   <div className="portalTop"><div className="portalWidth"><Logo go={home}/><button className="outlineBtn" onClick={home}><ShoppingBag size={17}/>Back to mall</button></div></div>
@@ -333,6 +390,7 @@ function Mall(){
  </nav></header>
  <main className="wrap">
  {switcher(true)}
+ {returnCart&&cart&&!paymentReturn&&<section className="recoverBag"><div className="fill"><b>Continue shopping at {cart.store.name}</b><small>{count} saved · check current availability and prices</small></div><button className="black" onClick={()=>restore(cart)}>Resume cart</button><button className="link" onClick={()=>cartTo(null)}>Clear</button></section>}
  {!visibleBranch&&<Hero browse={scrollToStores} account={account}/>}
  <div className="cats" role="group" aria-label="Shop by category">
  {['All',...cats.slice(0,7),'More'].map((c,i)=><button key={c} aria-pressed={c===category||(i===8&&['Pizza','Other'].includes(category))} onClick={()=>i===8?modal('categories'):storeQ(c)}><div className={'catIcon '+(i===0||i===8?'plain':'')}>{i===0?<LayoutGrid/>:i===8?<Ellipsis/>:<img src={categoryIcons[i-1]} alt=""/>}</div><span>{i===8&&['Pizza','Other'].includes(category)?category:c}</span></button>)}
@@ -343,10 +401,11 @@ function Mall(){
  {anywhere&&!visibleBranch&&<div className="row countryChoice"><MapPin size={16}/><span><button onClick={()=>modal('area')}>Enter your address</button> to find stores that deliver to you.</span></div>}
  {!anywhere&&<div className="row countryChoice"><MapPin size={16}/><span>{otherAreas?'No verified stores in your selected delivery area. Showing stores in other areas. ':'Looking beyond your delivery area? '}<button onClick={()=>switchArea(national,emptyAddress)}>Browse all South Africa</button></span></div>}
  {found.length?<div className="stores">{found.map(s=><article key={s.id}>
- <button className="card" onClick={()=>openStore(s)}><div className="cover"><img src={s.cover} alt={s.name} loading="lazy"/><span className="time"><Clock3 size={15} strokeWidth={2.3}/>{!s.products.length?'Products coming soon':s.ready===false?'Setup in progress':!s.active?'Closed':!belongs(s)?'Outside delivery area':s.mins?s.mins+'–'+(s.mins+10)+' min':'Local delivery'}</span></div>
+ <button className="card" onClick={()=>openStore(s)}><div className="cover"><img src={s.cover} alt={s.name} loading="lazy"/><span className="time"><Clock3 size={15} strokeWidth={2.3}/>{!s.products.length?'Products coming soon':s.ready===false?'Setup in progress':!s.active?'Closed':!belongs(s)?'Outside delivery area':s.prep?s.prep+' min prep':'Local delivery'}</span></div>
  <div className="cardtitle"><h3>{s.name}</h3><b>{s.rating&&<Star size={15} fill="currentColor"/>}{s.rating||'New'}</b></div>
  <div className="sub">{s.cat}<i/>{s.km?s.km+' km':s.area}{s.demo&&<><i/>Sample</>}{s.own&&<><i/>My store</>}</div></button>
  <button className="save" onClick={()=>toggle(s.id)} aria-pressed={saved.includes(s.id)} aria-label={(saved.includes(s.id)?'Unsave ':'Save ')+s.name}><Heart size={19} fill={saved.includes(s.id)?'black':'white'}/></button>
+ {filtering&&matches.get(s.id).products.slice(0,3).map(p=><button className="matchedItem" key={p.id} onClick={()=>openStore(s,p.id)}><span>{p.title}<small>{p.variantOption||p.unit}</small></span><b>{money(p.price)}</b><ChevronRight size={15}/></button>)}
  </article>)}</div>:<Empty title={onlySaved?'No saved stores here':!stores.length&&!offline?'Stores coming soon':'No stores found'} icon={onlySaved?Heart:Search} detail={onlySaved?'Tap a heart on a store to save it in this area.':!stores.length&&!offline?'We’re welcoming our first verified vendors. Check back soon.':'Try another search, area or filter.'} action="See all stores" onClick={reset}/>}
  {offline&&<div className="note">The live catalogue is temporarily unavailable. <button className="link" onClick={()=>loadCatalog(area)}>Retry</button></div>}
  </section>
@@ -356,16 +415,18 @@ function Mall(){
  <nav className="bottom"><button onClick={home} aria-pressed={!onlySaved&&!mod}><Home/>Home</button><button onClick={showSaved} aria-pressed={onlySaved}><Heart/>Saved</button><button onClick={orders}><ReceiptText/>Orders</button><button onClick={accountMenu}><UserRound/>Account</button></nav>
  {!mod&&msg&&<div className="toast" role="status">{msg}</div>}
  {mod==='categories'&&drawer('All categories',<div className="more">{cats.map((c,i)=><button key={c} onClick={()=>storeQ(c)}><img alt="" src={categoryIcons[i]}/>{c}</button>)}</div>)}
- {mod==='area'&&drawer('Deliver to',<DeliveryForm {...{area,dest,localities}} apply={switchArea}/>)}
+ {mod==='area'&&drawer('Deliver to',<DeliveryForm history={addresses} {...{area,dest,localities}} apply={switchArea}/>)}
  {mod==='sort'&&drawer('Sort stores',<div className="pad">{sortOpts.map((s,i)=><button className="option" key={s} onClick={()=>{sortBy(i);close()}}><span className="fill">{s}</span>{i===sort&&<Check/>}</button>)}</div>)}
  {mod==='filter'&&drawer('Filters',<Filters filter={filter} apply={x=>{setFilter(x);close()}}/>)}
  {mod==='store'&&drawer(picked.name,<><div className="shopPic"><img src={picked.cover} alt=""/><button className="save" onClick={()=>toggle(picked.id)} aria-label="Save store"><Heart fill={saved.includes(picked.id)?'black':'white'}/></button></div>
  <div className="pad"><div className="row wrapRow"><b>{picked.cat}</b>· {picked.area} {picked.rating&&<><Star size={15} fill="black"/>{picked.rating}</>}</div>
  <PublicDetails s={picked}/>
+ {picked.prep&&<p className="note">Estimated preparation · {picked.prep} minutes</p>}
+ {picked.filtered&&<div className="spread"><b>Matching products</b><button className="link" onClick={()=>pick({...picked,focusItem:'',filtered:false})}>Show full store</button></div>}
  {!picked.active&&<p className="note">This store is currently closed.</p>}
  {!belongs(picked)&&<p className="note">This store is outside your selected delivery area. <button className="link" onClick={()=>modal('area')}>Change delivery area</button></p>}
  {!picked.products.length?<Empty icon={Package} title="Products coming soon" detail="This verified store is preparing its catalogue. Check back soon."/>:picked.ready===false&&<p className="note">This store is still setting up delivery. Ordering is not available yet.</p>}
- <ProductOptions products={picked.products} store={picked} {...{cart,adjust}} disabled={!canOrder(currentStore(picked.id))||offline}/></div>
+ <ProductOptions key={picked.focusItem||String(picked.filtered)} products={picked.focusItem?picked.products.filter(p=>p.id===picked.focusItem):picked.filtered?productMatch(picked,term,filter).products:picked.products} store={picked} {...{cart,adjust}} disabled={!canOrder(currentStore(picked.id))||offline}/></div>
  {count>0&&<div className="dock"><button className="black full" onClick={cartAction}><ShoppingBag/>View cart ({count}) · {money(total)}</button></div>}</>,null,true)}
  {mod==='replace'&&drawer('Start a new cart?',<div className="pad stack"><p>Your cart contains items from {cart?.store.name}. Each order is delivered from one store. Switching will remove those items.</p><button className="black" onClick={()=>{cartTo({id:tid(),store:{id:change.s.id,name:change.s.name,area:change.s.area,demo:change.s.demo,own:change.s.own,km:change.s.km},items:[{id:change.p.id,title:change.p.title+(change.p.variantOption?" — "+change.p.variantOption:""),price:change.p.price,qty:1}]});modal('store')}}>Start new cart</button><button className="soft" onClick={cartAction}>Keep current cart</button></div>)}
  {mod==='cart'&&drawer('Your cart',!cart?<Empty title="Your cart is empty" detail="Find something you love at a nearby store." action="Explore stores" onClick={scrollToStores}/>:<div className="pad stack"><h3>{cart.store.name}</h3><div>{cart.items.map(p=><div key={p.id} className="line"><div className="fill"><b>{p.title}</b><p>{money(p.price*p.qty)}</p></div><Counter qty={p.qty} adjust={dx=>adjust(cart.store,p,dx)}/></div>)}</div>
@@ -374,19 +435,28 @@ function Mall(){
  <button className="black" onClick={checkout}>Checkout</button>
  <button className="link" onClick={()=>cartTo(null)}>Clear cart</button></div>)}
  {mod==='guest'&&cart&&drawer('Checkout',<GuestDetails area={cart.store.area} enter={enterGuest} signIn={()=>account('shopper',false,true)}/>,cartAction)}
- {mod==='checkout'&&cart&&drawer('Checkout',<Checkout live={data?.finance?.live??live} key={cart.id} area={anywhere?cart.store.area:area} {...{cart,total,actionRole,dest,localities,busy,order}}/>,cartAction)}
+ {mod==='checkout'&&cart&&drawer('Checkout',<Checkout history={addresses} prep={currentStore(cart.store.id)?.prep} live={data?.finance?.live??live} key={cart.id} area={anywhere?cart.store.area:area} {...{cart,total,actionRole,dest,localities,busy,order}}/>,cartAction)}
  {mod==='account'&&drawer(me?.guest_email?'Guest session':me?'My account':'Sign in or join',<div className="pad">
- {me?<><EmailVerification {...{me,refresh,notify}}/><div className="notice"><UserRound/><div><strong>{data.owner?.name||me.name}</strong><p>{me.guest_email?'Guest shopper':roles[me.role]} · {me.area}</p></div></div>{switcher()}<button className="option" onClick={()=>me.role==='shopper'?orders():modal('dashboard')}><LayoutGrid/><b className="fill">{me.role==='shopper'?'My orders':roles[me.role]+' dashboard'}</b><ChevronRight/></button><button className="option" onClick={signout}><LogOut/>{me.guest_email?'End guest session':'Sign out'}</button></>:Object.entries(roles).map(([r,label])=>{const Icon=icons[r];return <button className="option" key={r} onClick={()=>account(r)}><span className="circle"><Icon/></span><span className="fill"><b>{label}</b><small>{explain[r]}</small></span><ChevronRight size={19}/></button>})}
+ {me?<><EmailVerification {...{me,refresh,notify}}/><div className="notice"><UserRound/><div><strong>{data.owner?.name||me.name}</strong><p>{me.guest_email?'Guest shopper':roles[me.role]} · {me.area}</p></div></div>{switcher()}{me.role==='shopper'&&<button className="option" onClick={()=>modal('myOperations')}><CircleHelp/><b className="fill">Notifications & account settings</b><ChevronRight/></button>}<button className="option"  onClick={()=>me.role==='shopper'?orders():modal('dashboard')}><LayoutGrid/><b className="fill">{me.role==='shopper'?'My orders':roles[me.role]+' dashboard'}</b><ChevronRight/></button><button className="option" onClick={signout}><LogOut/>{me.guest_email?'End guest session':'Sign out'}</button></>:Object.entries(roles).map(([r,label])=>{const Icon=icons[r];return <button className="option" key={r} onClick={()=>account(r)}><span className="circle"><Icon/></span><span className="fill"><b>{label}</b><small>{explain[r]}</small></span><ChevronRight size={19}/></button>})}
  <div className="extra">{!me&&<button onClick={()=>openRecovery()}>Recover access</button>}<button onClick={()=>modal('support')}><CircleHelp/>Support</button><button onClick={orders}><ReceiptText/>Orders</button>{isOwner&&<button onClick={()=>switchTo('vendor')}><Store/>My store</button>}<button onClick={()=>modal('install')}><Smartphone/>Install</button></div></div>)}
- {mod==='access'&&drawer(roles[role]+' '+(join&&role!=='owner'?'sign up':'sign in'),<Access {...{role,join,joining,area,enter,me,signout}}/>,resume?cartAction:accountMenu)}
- {mod==='orders'&&drawer('Your orders',<>{switcher()}<Orders finance={me?.role==='shopper'?data.finance:null} paymentReturn={paymentReturn} releaseCart={releaseCart} switchTo={ownerSwitch} {...{me,act,refresh,account,notify,scrollToStores}} stale={stale} orders={me?.role==='shopper'?data.orders:[]}/></>,null,true)}
+ {mod==='access'&&drawer(roles[role]+' '+(join&&role!=='owner'?'sign up':'sign in'),<Access {...{role,join,joining,area,enter,me,signout,openRecovery}}/>,resume?cartAction:accountMenu)}
+ {mod==='orders'&&drawer('Your orders',<>{switcher()}<Orders reorder={restore} openRecovery={openRecovery} finance={me?.role==='shopper'?data.finance:null} paymentReturn={paymentReturn} releaseCart={releaseCart} switchTo={ownerSwitch} {...{me,act,refresh,account,notify,scrollToStores}} stale={stale} orders={me?.role==='shopper'?data.orders:[]}/></>,null,true)}
  {mod==='policies'&&drawer('Mall policies',<div className="pad stack"><PolicyCentre/></div>,null,true)}
  {mod==='verifyEmail'&&drawer('Verify your email',<div className="pad stack"><VerifyEmailLink token={verifyToken} {...{refresh,close}}/></div>)}
  {mod==='recovery'&&drawer('Account and guest order recovery',<div className="pad stack">{me&&recovery?.kind==='guest'?<><p>Sign out before recovering another guest session.</p><button className="soft" onClick={async()=>{await signout();modal('recovery')}}>Sign out</button></>:<Recovery link={recovery} role={recoveryRole} signin={r=>account(r)} recover={async x=>{await enter(x);session(x.token,true);modal('orders')}}/>}</div>,accountMenu)}
- {mod==='support'&&drawer('Mall support',<div className="pad stack">{me?<SupportCentre me={me} orders={data?.orders||[]} {...{act,notify}}/>:<><p>Sign in or return to your guest session to securely access support and order-related cases.</p><button className="black" onClick={()=>account('shopper')}>Sign in</button></>}</div>)}
+ {mod==='myOperations'&&me?.role==='shopper'&&drawer('Notifications & settings',<div className="pad"><Business key={me.id} {...{data,act,notify,refresh}} switchTo={ownerSwitch} onDeleted={()=>{forget();favourite([]);save('saved',[]);setAreaAndSave(national);close();notify('Shopper profile deleted')}}/></div>,accountMenu,true)}
+ {mod==='support'&&drawer('Mall support',<div className="pad stack"><HelpCentre/>{me?<SupportCentre me={me} orders={data?.orders||[]} {...{act,notify}}/>:<><p>Sign in or return to your guest session to securely access support and order-related cases.</p><button className="soft" onClick={()=>openRecovery('guest')}>Recover a guest order</button><button className="black" onClick={()=>account('shopper')}>Sign in</button></>}</div>)}
  {mod==='install'&&drawer('Install E-LOKISHINI',<div className="pad stack"><div className="notice"><Smartphone/><p>Add the mall to your home screen for quick access. Guest checkout and sign-in require a connection.</p></div>{promptInstall&&!install?<button className="black" onClick={async()=>{await promptInstall.prompt();promptInstall=null;installTip(true)}}>Install app</button>:<><b>Android and desktop</b><p>Open your browser menu and choose Install app or Add to Home screen.</p><b>iPhone</b><p>Open the mall in Safari, tap Share and choose Add to Home Screen.</p></>}</div>)}
  </>
 }
-createRoot(document.getElementById('root')).render(<Mall/>)
+window.addEventListener('error',()=>reportError('render'))
+window.addEventListener('unhandledrejection',()=>reportError('async'))
+class MallBoundary extends React.Component{
+ constructor(props){super(props);this.state={failed:false}}
+ static getDerivedStateFromError(){return {failed:true}}
+ componentDidCatch(){reportError('render')}
+ render(){return this.state.failed?<div className="wrap stack pad"><h1>We couldn’t load this page.</h1><p>Check your connection and reload the mall. Review existing orders before placing a new one.</p><button className="black" onClick={()=>location.reload()}>Reload mall</button></div>:this.props.children}
+}
+createRoot(document.getElementById('root')).render(<MallBoundary><Mall/></MallBoundary>)
 if('serviceWorker' in navigator&&location.hostname==='e-lokishini.sgcnetwork.co.za')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}))
 

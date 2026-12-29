@@ -6,7 +6,7 @@ import {cats,money,photo,friendly,withCover} from './data.js'
 import {foodCategory} from './vendor.js'
 import {randToCents} from './ledger.js'
 const options=list=>list.map(x=><option key={x}>{x}</option>)
-async function resize(file,limit,width){
+export async function resize(file,limit,width){
  if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>8e6)throw Error('Choose a JPG, PNG or WebP under 8 MB.')
  const img=await createImageBitmap(file)
  try{
@@ -16,7 +16,8 @@ async function resize(file,limit,width){
    canvas.width=Math.ceil(img.width*factor);canvas.height=Math.ceil(img.height*factor)
    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
    for(const quality of [.88,.75,.58,.45]){
-    const url=canvas.toDataURL('image/webp',quality)
+    let url=canvas.toDataURL('image/webp',quality)
+    if(!url.startsWith('data:image/webp;'))url=canvas.toDataURL('image/jpeg',quality)
     if(url.length<limit)return url
    }
   }
@@ -100,7 +101,7 @@ function ProductForm({p,act,close,notify}){
    let image=main||alt,otherPhoto=main?alt:null
    if(otherPhoto&&image.length>42500)image=await resize(new Blob([Uint8Array.from(atob(image.split(',')[1]),ch=>ch.charCodeAt(0))],{type:image.slice(5,image.indexOf(';'))}),42000,680)
    await act('saveProduct',{...values,id:p.id,price:randToCents(price),stockQty:values.stockQty===""?null:Number(values.stockQty),available:values.available==='on',photo:image,otherPhoto})
-   notify('Product saved');close()
+   notify('Product saved. New or changed listings need owner review.');close()
   }catch(e){fail(friendly(e))}finally{set(false)}
  }
  return <form className="panel stack" onSubmit={save}>
@@ -123,18 +124,19 @@ function ProductForm({p,act,close,notify}){
 }
 export function Catalogue({products,act,notify,demo=false,creating=false}){
  const [edit,change]=state(creating?{}:null),[term,query]=state(''),[filter,set]=state('All')
- const rows=products.filter(p=>(filter==='All'||p.available===(filter==='Listed'))&&[p.title,p.description,p.sku,p.unit_label,p.variant_group,p.variant_option].join(' ').toLowerCase().includes(term.toLowerCase().trim()))
+ const listed=p=>p.available&&(!p.moderation||p.moderation==='approved')&&p.stock_qty!==0
+ const rows=products.filter(p=>(filter==='All'||listed(p)===(filter==='Listed'))&&[p.title,p.description,p.sku,p.unit_label,p.variant_group,p.variant_option].join(' ').toLowerCase().includes(term.toLowerCase().trim()))
  async function action(p,op){
   if(op==='removeProduct'&&!confirm('Delete '+p.title+'? This removes the product and photos. Past orders keep their details.'))return
-  try{await act(op,{id:p.id});notify(op==='stock'?(p.available?'Product hidden':'Product listed'):'Product deleted')}
+  try{await act(op,{id:p.id});notify(op==='stock'?(p.available?'Product hidden':'Availability updated'):'Product deleted')}
   catch(e){notify(friendly(e))}
  }
  if(edit&&!demo)return <ProductForm p={edit} {...{act,notify}} close={()=>{change(null);query('');set('All')}}/>
  return <div className="stack">
-  <div className="spread wrapRow"><div><h3>{products.length} product{products.length!==1?'s':''}</h3><small>{products.filter(p=>p.available).length} listed</small></div>{!demo&&<button className="black" onClick={()=>change({})}><Plus/>Add product</button>}</div>
+  <div className="spread wrapRow"><div><h3>{products.length} product{products.length!==1?'s':''}</h3><small>{products.filter(listed).length} listed</small></div>{!demo&&<button className="black" onClick={()=>change({})}><Plus/>Add product</button>}</div>
   <div className="row productFilter"><div className="search fill"><Search size={17}/><input aria-label="Search products" value={term} placeholder="Search name or SKU" onChange={e=>query(e.target.value)}/></div><select aria-label="Product visibility" value={filter} onChange={e=>set(e.target.value)}>{options(['All','Listed','Hidden'])}</select></div>
   <div className="productGrid">{rows.map(p=><article className="panel productTile" key={p.id}>
-    <div className="itemImage">{p.photo?<img alt={p.title} src={p.photo}/>:<ImagePlus size={34}/>}<span className="pill">{p.available?'Listed':'Hidden'}</span></div>
+    <div className="itemImage">{p.photo?<img alt={p.title} src={p.photo} loading="lazy" decoding="async"/>:<ImagePlus size={34}/>}<span className="pill">{p.moderation==='pending'?'In review':p.moderation==='rejected'?'Rejected':!p.available?'Hidden':p.stock_qty===0?'Sold out':'Listed'}</span></div>
     <div className="itemBody stack">
      <div className="spread"><b>{p.title}</b><strong>{money(p.price)}</strong></div>
      {(p.unit_label||p.sku)&&<small>{[p.unit_label,p.sku].filter(Boolean).join(' · ')}</small>}
@@ -147,21 +149,25 @@ export function Catalogue({products,act,notify,demo=false,creating=false}){
 }
 
 export function PublicDetails({s}){
+ const h=s.schedule
+ const weekly=h?.scheduled&&['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].filter((_,i)=>h.days.includes(i+1)).join(' · ')
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Johannesburg'}).format(new Date())
+
  return <div className="shopIntro">
   {s.images?.logo&&<img className="storeAvatar" alt={s.name+' logo'} src={s.images.logo}/>}
-  <div>{s.about&&<p>{s.about}</p>}{s.hours&&<small><Clock3 size={15}/> {s.hours}</small>}</div>
-  <div className="shopGallery">{[s.images?.gallery1,s.images?.gallery2].filter(Boolean).map((src,i)=><img key={i} alt={s.name+' photo '+(i+1)} src={src}/>)}</div>
+  <div>{s.about&&<p>{s.about}</p>}{weekly?<small><Clock3 size={15}/> {weekly} · {h.opens.slice(0,5)}–{h.closes.slice(0,5)} SAST</small>:s.hours&&<small><Clock3 size={15}/> {s.hours}</small>}{h?.until_day&&h.until_day>=today&&<small>Closed from {h.holiday} through {h.until_day}</small>}</div>
+  <div className="shopGallery">{[s.images?.gallery1,s.images?.gallery2].filter(Boolean).map((src,i)=><img key={i} loading="lazy" decoding="async" alt={s.name+' photo '+(i+1)} src={src}/>)}</div>
  </div>
 }
 export function ProductPictures({p}){
  const [index,show]=state(0)
  const other=p.otherPhoto||p.alt_photo
  if(!p.photo)return null
- const img=<img className="thumb" src={other&&index?other:p.photo} alt={p.title}/>
+ const img=<img loading="lazy" decoding="async" className="thumb" src={other&&index?other:p.photo} alt={p.title}/>
  return other?<button className="switchPicture" aria-label={'Next photo for '+p.title} onClick={()=>show(1-index)}>{img}<span>{index+1}/2</span></button>:img
 }
 export function PreviewStore({m,products}){
- const visible=products.filter(p=>p.available)
+ const visible=products.filter(p=>p.available&&p.stock_qty!==0&&(!p.moderation||p.moderation==='approved'))
  const s=withCover({name:m.shop,cat:m.category,products:visible,about:m.about,hours:m.hours,images:m.store_images})
  return <section className="panel previewStore">
   <div className="shopPic"><img src={s.cover} alt={s.name}/></div>

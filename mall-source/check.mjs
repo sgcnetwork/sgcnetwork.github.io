@@ -200,3 +200,20 @@ assert(manualReturn.includes('Owner record')&&manualReturn.includes("'=sample"))
 const apiReturn=financeCSV([{pf:'901',created:r.created,state:'refunded'}],false)
 assert(apiReturn.includes('"PayFast API"'))
 console.log('Owner records and PayFast confirmations distinguished in receipt exports')
+
+import {parseProducts,header,productMatch,rebuildCart} from './ui/store-tools.js'
+const uploaded=parseProducts('\uFEFF'+header+'\r\nA,"Blue, fine",15.95,10,each,"A ""linen"" shirt"\r\n')
+assert.equal(uploaded[0].price,1595)
+assert.equal(uploaded[0].title,'Blue, fine')
+assert.equal(uploaded[0].description,'A "linen" shirt')
+assert.equal(parseProducts(header.replaceAll(',',';')+'\nA;Testing;12,23;1;;')[0].price,1223)
+assert.throws(()=>parseProducts(header+'\na,one,1,5,,\nA,two,2,5,,'))
+assert.throws(()=>parseProducts(header+'\na,broken,-1,2,,'))
+assert.throws(()=>parseProducts(header+'\na,"unterminated,1,1,,'))
+const catalogTest={name:'Local',cat:'Fashion',area:'Bosmont',products:[{id:'1',title:'Shirt',variantOption:'Red medium',unit:'each',price:2100,stock:2}]}
+assert.equal(productMatch(catalogTest,'MEDIUM shirt red',{max:'22'}).show,true)
+assert.equal(productMatch(catalogTest,'red',{min:'23'}).show,false)
+const rebuilt=rebuildCart(catalogTest,[{id:'1',qty:3,price:1600},{id:'2',title:'Unavailable',qty:1}])
+assert.equal(rebuilt.issues.length,3);assert.equal(rebuilt.items[0].qty,2);assert.equal(rebuilt.items[0].price,2100)
+console.log('CSV parsing, duplicated SKUs, catalogue filters, stock and updated cart prices passed')
+

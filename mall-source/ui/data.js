@@ -23,7 +23,26 @@ export function session(token,guest=false){
   localStorage.removeItem('elm.guestTicket');return null
  }catch{return null}
 }
+const retryable=new Set(['catalog','dashboard','orderPulse','opsRead','supportList','opsItem','positionGet','opsViewProof','routeEstimate','riskSummary','launchSettings'])
+const sent=new Map()
+export function reportError(kind){
+ if(typeof window==='undefined'||!navigator.onLine||(sent.get(kind)||0)>Date.now()-60000)return
+ sent.set(kind,Date.now())
+ fetch(base+'/functions/v1/elokishini-mall',{method:'POST',headers:{'Content-Type':'application/json',apikey:publishable},body:JSON.stringify({op:'opsError',payload:{kind}}),cache:'no-store',keepalive:true}).catch(()=>{})
+}
 export async function api(op,payload={}){
+ const original=session()
+ for(let n=0;;n++){
+  try{return await call(op,payload)}catch(e){
+   const temporary=['TypeError','TimeoutError','AbortError','SyntaxError'].includes(e.name)||e.transient
+   if(!temporary)throw e
+   if(!retryable.has(op)||n>=2||!navigator.onLine){reportError('request');throw e}
+   await new Promise(resolve=>setTimeout(resolve,350*3**n+Math.random()*180))
+   if(original!==session())throw Error('Account changed. Refresh to continue.')
+  }
+ }
+}
+async function call(op,payload){
  const headers={'Content-Type':'application/json',apikey:publishable},current=session()
  if(['login','register'].includes(op)&&payload.role==='owner'&&!payload.ownerToken){
   const x=await fetch(base+'/auth/v1/token?grant_type=password',{method:'POST',headers,body:JSON.stringify({email:payload.email,password:payload.password})})
@@ -34,6 +53,8 @@ export async function api(op,payload={}){
  const upload=op==='uploadDriverDocuments'?'driver':op==='uploadVendorDocuments'?'vendor':''
  const documents=upload||op==='viewDriverDocuments'||op==='viewVendorDocuments'
  const x=await fetch(base+'/functions/v1/elokishini-mall'+(upload?'?upload='+upload:''),{method:'POST',headers,body:JSON.stringify({op,payload,token:current}),cache:'no-store',signal:AbortSignal.timeout(documents?90000:op.startsWith('refund')||op.startsWith('merchant')?45000:25000)})
+ if(x.status>=500&&retryable.has(op))throw Object.assign(Error('The website is temporarily unavailable.'),{transient:true})
+ if(x.status>=500)reportError('request')
  const res=await x.json()
  if(res.expired&&current===session()){session(null);window.dispatchEvent(new Event('elm:expired'))}
  if(res.error||!x.ok)throw Object.assign(Error(res.error||'Connection unavailable. Please try again.'),{closed:!!res.closed})

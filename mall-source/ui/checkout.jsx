@@ -27,7 +27,7 @@ export function Fees({total,quote,cartOnly=false,children}){
   {quote&&<div className="spread quoteTotal"><b>Total including fees</b><h3>{money(quote.total)}</h3></div>}
  </div>
 }
-export function Checkout({live,cart,total,myOrder,ownStore,area,actionRole,dest,localities,busy,order}){
+export function Checkout({history,prep,live,cart,total,myOrder,ownStore,area,actionRole,dest,localities,busy,order}){
  const {store,items}=cart
  const [pin,choose]=useState(null)
  const [editing,setEditing]=useState(false),[attempt,retry]=useState(0),[result,setResult]=useState(null),[route,setRoute]=useState(null),[routeBusy,setRouteBusy]=useState(false)
@@ -57,9 +57,9 @@ export function Checkout({live,cart,total,myOrder,ownStore,area,actionRole,dest,
   <h3>{store.name}</h3>
   <div className="notice"><Lock/><div><b>{live?'Secure payment with PayFast':'Payments paused'}</b><p>{live?'Pay in rand on PayFast. We send the order to the store and drivers after payment is confirmed.':'This store cannot accept payment yet.'}</p></div></div>
   <div className="checkoutArea"><small>This store delivers to</small><b>{fullArea(store.area)}</b></div>
-  <CheckoutAddress {...{area,dest,localities}}/>
+  {prep&&<p className="note">Store preparation · approximately {prep} minutes before collection</p>}<CheckoutAddress {...{area,dest,localities,history}}/>
   <PinPicker label="Delivery pin" value={pin} onChange={choose} onEditing={setEditing} disabled={busy}><small>Set the pin at your delivery address. Only your assigned driver sees it once the store is ready.</small></PinPicker>
-  {pin&&!editing&&<div className="note stack"><b>Road distance and driving time</b><small>Request an estimate using the store and delivery coordinates. This is driving time only, not preparation or live traffic. Delivery fees still use the current straight-line pricing bands.</small><button type="button" className="soft" disabled={routeBusy} onClick={estimateRoad}>{routeBusy?'Estimating…':'Estimate road route'}</button>{road&&(road.available?<p>{prettyDistance(road.distance_m)} · approximately {Math.max(1,Math.ceil(road.duration_s/60))} minutes driving</p>:<small>{road.reason||'Road route unavailable.'}</small>)}</div>}
+  {pin&&!editing&&<div className="note stack"><b>Road distance and driving time</b><small>The map pin works without a routing service. Fees use straight-line distance. Road estimates require an available provider and exclude live traffic.</small><button type="button" className="soft" disabled={routeBusy} onClick={estimateRoad}>{routeBusy?'Estimating…':'Estimate road route'}</button>{road&&(road.available?<p>{prettyDistance(road.distance_m)} · approximately {Math.max(1,Math.ceil(road.duration_s/60))} minutes driving{prep?' · about '+(prep+Math.ceil(road.duration_s/60))+' min including preparation, excluding driver wait':''}</p>:<small>{road.reason==='Road routing provider not configured'?'No road estimate yet. Use the address, map pin and straight-line fee below.':road.reason||'Road route unavailable.'}</small>)}</div>}
   {items.map(p=><div className="spread" key={p.id}><span>{p.qty} × {p.title}</span><b>{money(p.qty*p.price)}</b></div>)}
   <div aria-live="polite"><Fees total={total} quote={editing?null:quote}>
    {current?.error&&!editing&&<small role="alert">{current.error}</small>}

@@ -1,0 +1,36 @@
+name: E-Lokishini browser checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mall-source/qa/website.cjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            mall-source
+            mall-static
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Set up isolated browser tests
+        working-directory: mall-source/qa
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix . playwright@1.56.1
+          ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
+      - name: Test the website using intercepted requests and fictional accounts
+        working-directory: mall-source/qa
+        run: |
+          failed=0
+          for engine in chromium firefox webkit; do
+            ENGINE=$engine node website.cjs || failed=1
+          done
+          exit "$failed"

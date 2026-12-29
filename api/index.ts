@@ -86,6 +86,16 @@ Deno.serve(async request=>{
   try{body=JSON.parse(raw)}catch{return reply({error:'Check your request.'},400)}
   const {op,payload={},token}=body||{}
   if(typeof op!=='string'||!payload||Array.isArray(payload)||typeof payload!=='object')return reply({error:'Check your request.'},400)
+  if(op==='automationPulse'){
+   if(typeof payload.proof!=='string'||!/^[a-f0-9]{64}$/.test(payload.proof))return reply({error:'Invalid job.'},403)
+   const check=await fetch(base+'/rest/v1/rpc/elm_consume_pulse',{method:'POST',headers:rpcHeaders,body:JSON.stringify({proof:payload.proof}),signal:AbortSignal.timeout(5000)})
+   if(!check.ok)return reply({error:'Job service unavailable.'},503)
+   const events=await check.json()
+   if(!Array.isArray(events))return reply({error:'Job expired.'},403)
+   scheduleMail()
+   for(const event of events)EdgeRuntime.waitUntil(alertDrivers(pushService,event).catch(()=>console.warn('Driver notification service unavailable')))
+   return reply({ok:true})
+  }
   if(op==='merchantConnect'||op==='merchantCheck')return reply({error:'The mall uses SGC Network hosted checkout. Refresh the page.'},409)
   if(op==='gatewayHealth')return reply(await hostedStatus(env))
   if(op==='hostedCheck'){
@@ -125,7 +135,7 @@ Deno.serve(async request=>{
     const factor=await factorResponse.json()
     if(!factor.allowed)return reply({error:'Owner access restricted.'},403)
     if(op==='ownerMfaPreflight')return reply({allowed:true,enrolled:factor.enrolled})
-    if(factor.enrolled&&verifiedAal(payload.ownerToken)!=='aal2')return reply({error:'Verify your authenticator code before signing in.'},403)
+    if(!factor.enrolled||verifiedAal(payload.ownerToken)!=='aal2')return reply({error:'Verify your authenticator code before signing in.'},403)
     identity_id=person.id;payload.email=person.email;delete payload.ownerToken;delete payload.password
   }
   const ip=request.headers.get('cf-connecting-ip')||request.headers.get('x-forwarded-for')?.split(',').pop()?.trim()||'origin'
@@ -154,3 +164,4 @@ Deno.serve(async request=>{
   return reply(result)
  }catch{return reply({error:'The mall is temporarily unavailable. Try again shortly.'},503)}
 })
+

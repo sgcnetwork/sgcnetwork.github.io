@@ -1,3 +1,4 @@
+import {Business,Proximity} from './business.jsx'
 import {PolicyCentre} from './policies.jsx'
 import {SupportCentre,RiskMonitor,EmailVerification,LaunchSettings} from './operations.jsx'
 import {Finance} from './payments.jsx'
@@ -42,7 +43,7 @@ function WorkSummary({role,data,s,privateOnly,jump,switchTo,act,notify,demo}){
  <section className="storeHeader"><img src={images.cover||data.products.find(p=>p.available&&p.photo)?.photo||photo(m.category)} alt=""/>
  <div className="storeView"><div className="row">{images.logo&&<img src={images.logo} alt=""/>}<div className="fill"><h2>{m.shop}</h2><span>{[m.category,m.area,!demo&&(!switchTo||m.listed)&&!data.vendorDocs?.approved?'Pending verification':!demo&&(!switchTo||m.listed)&&!m.pickup_pin?'Pickup pin needed':m.active?'Open':'Closed'].filter(Boolean).join(' · ')}</span></div></div>
  {!demo&&<div className="row wrapRow"><button className="lightBtn" onClick={()=>jump('My store')}><Settings2 size={17}/>Store settings</button><button className="ghostWhite" onClick={()=>jump('Products','add')}><Plus size={18}/>Add product</button></div>}</div></section>
- <Figures items={[['Open orders',s.open.length],['Delivered',s.done.length],['Products listed',data.products.filter(p=>p.available).length],[s.pricing_version===2?'Vendor · 90%':'Vendor earnings',money(s.seller)]]}/>
+ <Figures items={[['Open orders',s.open.length],['Delivered',s.done.length],['Products listed',data.products.filter(p=>p.available&&p.stock_qty!==0&&(!p.moderation||p.moderation==='approved')).length],[s.pricing_version===2?'Vendor · 90%':'Vendor earnings',money(s.seller)]]}/>
  {!demo&&(!switchTo||m.listed)&&!m.pickup_pin&&<section className="panel spread wrapRow"><div className="fill"><b>Set your store pickup pin</b><small>Shoppers can order once your documents are approved, the pickup pin is saved and you have products available.</small></div><button className="outlineBtn" onClick={()=>jump('My store')}>Set pickup pin</button></section>}
  {switchTo&&<section className="panel spread wrapRow"><div className="fill"><b>{m.listed?data.vendorDocs?.approved&&m.pickup_pin?'Listed in the mall':'Listing pending':'Private store'}</b><small>{m.listed?data.vendorDocs?.approved&&m.pickup_pin?'Other shoppers can see listed products.':'Set a pickup pin and get your vendor documents approved to make this store public.':'Only you can see this store. Change visibility in My store.'}</small></div></section>}
  </>}
@@ -123,7 +124,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
  <aside>
   <div className="personName">{owner?<span className="partnerPic"><LayoutDashboard size={19}/></span>:<Avatar person={{role,logo:m.store_images?.logo}}/>}<div className="fill"><b>{m.shop||m.name}</b><small>{roles[role]} dashboard</small></div></div>
   <nav aria-label="Dashboard sections">
-   {nav[role].filter(([p])=>p!=='Documents'||needsDocs).filter(([p])=>!vendor||!limited||p==='Overview'||p==='Documents'||p==='Support').filter(([p])=>!demo||!['Vendors','Drivers','My store','Payments'].includes(p)).filter(([p])=>!paused||p==='Deliveries'||p==='Orders'||p==='Documents'||p==='Support').map(([p,Icon])=>{
+   {(demo?nav[role]:[nav[role][0],['Operations',Clock],...nav[role].slice(1)]).filter(([p])=>p!=='Documents'||needsDocs).filter(([p])=>!vendor||!limited||p==='Overview'||p==='Documents'||p==='Support').filter(([p])=>!demo||!['Vendors','Drivers','My store','Payments'].includes(p)).filter(([p])=>!paused||p==='Deliveries'||p==='Orders'||p==='Documents'||p==='Support').map(([p,Icon])=>{
     const num=['Vendors','Drivers'].includes(p)?data.people.filter(row=>row.role===p.toLowerCase().slice(0,-1)&&awaitingReview(row)).length:p==='Orders'||p==='Deliveries'?s.open.length:0
     return <button key={p} aria-label={p} aria-current={p===page?'page':undefined} onClick={()=>jump(p)}><Icon size={19}/>{p}{num>0&&<span>{num}</span>}</button>})}
   </nav>
@@ -142,6 +143,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
   {driver&&canRun&&m.active&&<Offers orders={every} show={showOffer}/>}
   {vendor&&needsDocs&&(page==='Documents'||overview||(storePending&&(limited||page==='My store'||paused)))&&<VendorDocuments key={m.id+JSON.stringify(data.vendorDocs||{})+m.category} docs={data.vendorDocs} member={m} managed={!!switchTo} act={act} check={()=>run('refresh')}/>}
   {driver&&needsDocs&&(page==='Documents'||page==='Deliveries'||limited)&&<DriverDocuments key={m.id+JSON.stringify(data.driverDocs||{})} docs={data.driverDocs} member={m} managed={!!switchTo} act={act} check={()=>run('refresh')}/>}
+  {!demo&&page==='Operations'&&<Business key={m.id} {...{data,switchTo,refresh,act,notify}}/>}
   {!demo&&page==='Support'&&<SupportCentre me={m} orders={every} {...{act,notify}}/>}
   {!demo&&owner&&page==='Policies'&&<PolicyCentre owner/>}
   {!demo&&owner&&page==='Risk monitor'&&<RiskMonitor act={act}/>}
@@ -159,6 +161,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
    {managing&&!demo&&<Directory key={page+startAt} role={bookRole} initial={startAt} {...{data,act,notify,switchTo}}/>}
    {page==='My store'&&canRun&&!demo&&<StoreEditor m={m} docs={data.vendorDocs} managed={!!switchTo} {...{act,notify}}/>}
    {page==='Store preview'&&<PreviewStore {...{m,products}}/>}
+   {page==='Products'&&canRun&&!demo&&<button className="soft" onClick={()=>jump('Operations')}>Bulk CSV upload & store hours</button>}
    {page==='Products'&&canRun&&<Catalogue key={startAt} creating={startAt==='add'} {...{products,act,notify,demo}}/>}
    {driver&&page==='Deliveries'&&<>
     {(!documentsDue||open.length>0||switchTo)&&<Figures items={[[m.active?'Available':'Offline',available.length],['In progress',claimed.length],['Delivery fees',money(s.courier)]]}/>}
@@ -166,6 +169,7 @@ export function Workspace({data,act,refresh,notify,focus,switchTo,switching,home
    {page==='Orders'&&<div className="chips">{['All','Active','Delivered','Cancelled'].map(x=><button className={x===filter?'active':''} key={x} onClick={()=>change(x)}>{x}</button>)}</div>}
    {(work||overview)&&(!documentsDue||page!=='Deliveries'||list.length>0||switchTo)&&<>{list.length?<div className="orderGrid">{list.map(o=><Order key={o.id} {...{o,role,act,notify,demo,switchTo}}/>)}</div>:<div className="panel empty"><Package/><b>{driver?page==='History'?'No completed deliveries yet':'No deliveries available':overview?'No open orders':'No matching orders'}</b><p>{driver?page==='History'?'Your completed deliveries will appear here.':m.active?'You’ll be alerted when a delivery is available.':'Go online to receive new delivery requests.':'Order updates will appear here.'}</p></div>}</>}
    {driver&&page==='Deliveries'&&!demo&&canRun&&<>
+     {!documentsDue&&<Proximity {...{m,switchTo}}/>}
      <DeviceAlerts key={String(!!data.devicePush)} push={!!data.devicePush} member={m} managed={!!switchTo}/>
      <DriverArea {...{m,act,notify}}/>
      {switchTo&&<OwnerTools member={m} store={data.ownStore} {...{act,switchTo,notify}}/>}

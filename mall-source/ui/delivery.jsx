@@ -31,17 +31,28 @@ export function AreaFields({area,localities=[],onChange,optional=false,service=f
   {invalid?<small role="alert">Use a place name with at least two characters. Enter each place separately, without commas.</small>:service?<small>Leave the suburb blank to cover the whole town. Add a suburb to serve just that neighbourhood.</small>:null}
  </div>
 }
-export function AddressFields({value,change,required=false}){
+export function AddressFields({value,change,required=false,history=[]}){
+ const listId=useId()
+ const addresses=[...new Set(history.filter(x=>typeof x==='string'&&x.length>=3&&x.length<=200))].slice(0,8)
+ const saved=address=>{
+  const parts=address.split(', '),postal=parts.length>1&&/^\d{4}$/.test(parts.at(-1))?parts.pop():''
+  const street=parts.shift(),unit=parts.join(', ')
+  change({street,unit,postal})
+ }
+ const err=value.street&&addressError(value,required)
+
  const field=k=>({name:k,value:value[k],onChange:e=>change({...value,[k]:e.target.value})})
  return <div className="zaFields">
-  <label>Street address or landmark<input {...field('street')} placeholder="House number and street, stand or landmark" autoComplete="address-line1" required={required} minLength={3} maxLength={120}/></label>
-  <div className="unitRow">
+  {addresses.length>0&&<><datalist id={listId}>{addresses.map(x=><option key={x} value={x.split(', ')[0]}/>)}</datalist>
+  <label>Use a previous delivery address<select value="" onChange={e=>{if(e.target.value)saved(e.target.value)}}><option value="">Choose an address</option>{addresses.map(x=><option key={x}>{x}</option>)}</select></label></>}
+  <label>Street address or landmark<input {...field('street')} list={listId} placeholder="House number and street, stand or landmark" autoComplete="address-line1" required={required} minLength={3} maxLength={120}/></label>
+  {err&&<small role="alert">{err}</small>}<div className="unitRow">
    <label>Unit, building or complex<input {...field('unit')} autoComplete="address-line2" maxLength={68} placeholder="Optional"/></label>
    <label>Postal code<input {...field('postal')} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="postal-code" title="Four digits" placeholder="Optional"/></label>
   </div>
  </div>
 }
-export function DeliveryForm({area,dest,localities,apply}){
+export function DeliveryForm({area,dest,localities,apply,history}){
  const [zone,choose]=state(areaKey(parts(area))),[info,change]=state(dest),[error,fail]=state('')
  const [reset,bump]=state(0)
  function save(e){
@@ -55,7 +66,7 @@ export function DeliveryForm({area,dest,localities,apply}){
   <AreaFields area={area} localities={localities} onChange={choose}/>
   <div className="divider"/>
   <div className="spread"><b>Delivery details</b>{!!addressText(info)&&<button type="button" className="link" onClick={()=>{change(emptyAddress);bump(reset+1);fail('')}}>Clear address</button>}</div>
-  <AddressFields key={reset} value={info} change={change}/>
+  <AddressFields history={history} key={reset} value={info} change={change}/>
   <small>Enter the delivery address or leave it blank to browse. Only your area is remembered on this device.</small>
   {error&&<div className="error" role="alert">{error}</div>}
   <button className="black"><MapPin size={18}/>{addressText(info)?'Use this address':'Use this area'}</button>
@@ -86,11 +97,11 @@ export function DriverArea({m,act,notify}){
  </section>
 }
 
-export function CheckoutAddress({area,dest,localities,sample,myOrder}){
+export function CheckoutAddress({area,dest,localities,sample,myOrder,history}){
  const [draft,change]=state(dest)
  return <div className="stack">
   <div className="row"><MapPin size={18}/><b>Delivery address</b></div>
   <AreaFields area={area} localities={localities} optional={false}/>
-  <AddressFields value={draft} change={change} required={true}/>
+  <AddressFields history={history} value={draft} change={change} required={true}/>
  </div>
 }

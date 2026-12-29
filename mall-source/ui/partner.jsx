@@ -1,3 +1,4 @@
+import {Evidence} from './business.jsx'
 import {ReviewOrder,DriverTracking,ReleaseDriver} from './operations.jsx'
 import {BuyerPayments,paymentLabel} from './payments.jsx'
 import {prettyDistance} from './pricing.js'
@@ -64,7 +65,7 @@ function OrderPrices({o,driver,vendor}){
   <div className="spread"><b>{vendor?modern?'Vendor · 90%':'Vendor earnings':o.paymode==='payfast'?'Order total':'Test order total'}</b><b>{money(vendor?o.seller:o.total)}</b></div>
  </>
 }
-export function Order({o,role,act,demo=false,notify,openPreview,switchTo}){
+export function Order({o,reorder,role,act,demo=false,notify,openPreview,switchTo}){
  const [busy,saving]=state(false),[err,fail]=state(''),[code,otp]=state(''),[expanded,show]=state(active(o))
  const s=o.status, vendor=role==='vendor',driver=role==='driver',shopper=role==='shopper',owner=role==='owner'
  const next=vendor?{Placed:['Accept order','Preparing'],Preparing:['Ready for pickup','Ready']}[s]:driver?driverAction(o):shopper&&s==='On the way'?['Confirm receipt','Delivered']:null
@@ -98,7 +99,9 @@ export function Order({o,role,act,demo=false,notify,openPreview,switchTo}){
  {driver&&s==='On the way'&&<label>Delivery code<input inputMode="numeric" placeholder={demo?'Sample code '+o.code:'Ask the shopper for their code'} maxLength="5" value={code} onChange={e=>otp(e.target.value)}/></label>}
  {!demo&&!o.practice&&s==='On the way'&&(driver||shopper||owner)&&<DriverTracking {...{o,role,switchTo}}/>}
  {!demo&&!o.practice&&o.driver&&(driver||owner)&&['Placed','Preparing','Assigned'].includes(s)&&<ReleaseDriver {...{o,act,notify}}/>}
- {!demo&&!o.practice&&shopper&&s==='Delivered'&&o.paymode==='payfast'&&<ReviewOrder {...{o,act,notify}}/>}
+ {!demo&&!o.practice&&['On the way','Delivered'].includes(s)&&(driver||shopper||owner)&&<Evidence {...{o,role,switchTo}}/>}
+ {!demo&&!o.practice&&shopper&&s==='Delivered'&&reorder&&<button className="soft" onClick={()=>reorder(o)}>Order again</button>}
+ {!demo&&!o.practice&&shopper&&s==='Delivered'&&o.paymode==='payfast'&&!o.reviewed&&<ReviewOrder {...{o,act,notify}}/>}
  <Failure msg={err}/>
  {(next||canCancel)&&<div className="row wrapRow">{next&&<button disabled={busy} className="black fill" onClick={()=>advance(next[1])}>{next[0]}</button>}{canCancel&&<button className="soft" disabled={busy} onClick={()=>advance('Cancelled')}>Cancel order</button>}</div>}
  {switchTo&&<NextRole role={role} order={o} switchTo={switchTo}/>}
@@ -109,7 +112,7 @@ export function Order({o,role,act,demo=false,notify,openPreview,switchTo}){
  </>}
  </article>
 }
-export function Orders({finance,paymentReturn,releaseCart,mock,orders,me,stale,act,demoAdvance,refresh,notify,account,openPreview,scrollToStores,switchTo}){
+export function Orders({reorder,openRecovery,finance,paymentReturn,releaseCart,mock,orders,me,stale,act,demoAdvance,refresh,notify,account,openPreview,scrollToStores,switchTo}){
  const returned=finance?.receipts?.find(p=>p.ref===paymentReturn?.ref)
  const waiting=finance?.pending?.find(p=>p.ref===paymentReturn?.ref)
  const arr=[...orders].sort((a,b)=>new Date(b.created)-new Date(a.created))
@@ -119,7 +122,8 @@ export function Orders({finance,paymentReturn,releaseCart,mock,orders,me,stale,a
  {stale&&<p role="alert">Reconnecting. Order updates may be delayed.</p>}
  
  {!arr.length&&!finance?.pending?.length&&<div className="empty"><ShoppingBag/><h3>No orders yet</h3><p>Once you check out, delivery updates appear here.</p><button className="black" onClick={scrollToStores}>Explore stores</button></div>}
- {arr.map(o=><Order key={o.id} role="shopper" o={o} act={act} {...{notify,switchTo}}/>)}
+ {arr.map(o=><Order key={o.id} reorder={reorder} role="shopper" o={o} act={act} {...{notify,switchTo}}/>)}
+ {!me&&openRecovery&&<button className="soft" onClick={()=>openRecovery('guest')}>Recover a guest order</button>}
  {!me&&<button className="soft" onClick={()=>account('shopper')}>Sign in to view account orders</button>}</div>
 }
 
