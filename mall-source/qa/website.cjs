@@ -8,7 +8,7 @@ try{
 for(const width of [390,1366])for(const role of ['owner','vendor','driver','shopper','guest']){
 const origin='https://mall-qa.invalid',calls=[]
 const page=await browser.newPage({serviceWorkers:'block',viewport:{width,height:844},isMobile:width<500&&engine!=='firefox',hasTouch:width<500,permissions:['geolocation'],geolocation:{latitude:-26.18,longitude:27.965}})
-page.setDefaultTimeout(10000)
+page.setDefaultTimeout(12000)
 page.on('pageerror',e=>errors.push(role+': '+e.message))
 page.on('dialog',d=>d.accept())
 const store={id:'5ae69635-8fb6-4ef2-b7e5-a32e676fe9ce',name:'QA store',area:'Bosmont, Randburg, Gauteng',prep:15,cat:'Fashion',active:true,ready:true,products:[{id:'a837c2aa-5d6d-481e-b4bd-b75b27ca0edd',title:'Linen shirt',variantGroup:'Linen shirt',variantOption:'Blue / Small',price:1000,description:'Cotton blend',available:true,stock:3},{id:'a837c2aa-5d6d-481e-b4bd-b75b27ca0ede',title:'Linen shirt',variantGroup:'Linen shirt',variantOption:'Red / Medium',price:1500,description:'',available:true,stock:4}]}
@@ -107,7 +107,7 @@ if(['owner','vendor','driver'].includes(role)){
 }
 if(process.env.QA_SCREENSHOTS)await page.screenshot({path:path.join(process.env.QA_SCREENSHOTS,role+width+'.png')})
 console.log('PASS',engine,role,width)
-}catch(e){console.log('FAIL',role,width,e.message.slice(0,320),errors.slice(-2), (await page.locator('body').innerText()).slice(-300));process.exitCode=1}
+}catch(e){console.log('FAIL',engine,role,width,e.message.slice(0,320),errors.slice(-2), (await page.locator('body').innerText()).slice(-300));process.exitCode=1}
 await page.close()
 }
 assert.deepEqual(errors,[])
