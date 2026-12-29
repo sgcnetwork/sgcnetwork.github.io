@@ -263,19 +263,28 @@ body #toast{bottom:var(--bn-height);z-index:101;border-radius:14px;background:#4
 body:has(#bl-mini:not([hidden])) #toast{bottom:calc(var(--bn-height) + 82px)}
 #bmDock :focus-visible,.bn-account :focus-visible,.bn-launcher :focus-visible,.bn-community :focus-visible{outline:3px solid var(--bn-focus);outline-offset:2px}
 @media(min-width:1080px) and (min-height:620px){
- :root{--bn-height:20px}
- body{padding-left:108px;padding-bottom:0!important}
- body>header{padding-left:clamp(22px,3.5vw,64px)}
- #bmDock{width:108px;inset:0 auto 0 0;height:100vh;height:100dvh;transform:none;align-content:center;grid-template-columns:1fr;grid-template-rows:repeat(9,clamp(57px,8.2vh,72px));gap:clamp(6px,1vh,11px);border-radius:0;padding:12px 13px;box-shadow:4px 0 20px #723b4f06;border:0;border-right:1px solid var(--bm-line);overflow-y:auto;scrollbar-width:thin}
- #bmDock .bn-dock-item,#bmDock .bn-wide{display:flex;min-height:0;font-size:13px;border-radius:18px;gap:5px}
- #bmDock .bn-explore{order:-1}
- #bmDock .bn-dock-item[aria-current],#bmDock.bn-inside .bn-explore[aria-current]{background:var(--bn-action);color:#fff;border-color:#95395d;box-shadow:0 6px 14px #8c345424}
- #bmDock.bn-inside .bn-explore{background:var(--bn-raised);border-color:var(--bm-line);box-shadow:0 2px 3px #69254807}
- #bmDock.bn-inside .bn-explore:after{content:none}
- #bmDock .bn-plus:not([aria-current]){background:var(--bm-petal);color:var(--bm-rose);border-color:var(--bm-line);box-shadow:none}
- body #bl-mini:not([hidden]){right:20px;transform:none;width:380px}
- body #toast{left:calc(50% + 54px)}
+ html.bn-left{--bn-height:20px}
+ html.bn-left body{padding-left:108px;padding-bottom:0!important}
+ html.bn-left body>header{padding-left:clamp(22px,3.5vw,64px)}
+ html.bn-left #bmDock{width:108px;inset:0 auto 0 0;height:100vh;height:100dvh;transform:none;align-content:center;grid-template-columns:1fr;grid-template-rows:repeat(9,clamp(57px,8.2vh,72px));gap:clamp(6px,1vh,11px);border-radius:0;padding:12px 13px;box-shadow:4px 0 20px #723b4f06;border:0;border-right:1px solid var(--bm-line);overflow-y:auto;scrollbar-width:thin}
+ html.bn-left #bmDock .bn-dock-item,html.bn-left #bmDock .bn-wide{display:flex;min-height:0;font-size:13px;border-radius:18px;gap:5px}
+ html.bn-left #bmDock .bn-explore{order:-1}
+ html.bn-left #bmDock .bn-dock-item[aria-current],html.bn-left #bmDock.bn-inside .bn-explore[aria-current]{background:var(--bn-action);color:#fff;border-color:#95395d;box-shadow:0 6px 14px #8c345424}
+ html.bn-left #bmDock.bn-inside .bn-explore{background:var(--bn-raised);border-color:var(--bm-line);box-shadow:0 2px 3px #69254807}
+ html.bn-left #bmDock.bn-inside .bn-explore:after{content:none}
+ html.bn-left #bmDock .bn-plus:not([aria-current]){background:var(--bm-petal);color:var(--bm-rose);border-color:var(--bm-line);box-shadow:none}
+ html.bn-left body #bl-mini:not([hidden]){right:20px;transform:none;width:380px}
+ html.bn-left body #toast{left:calc(50% + 54px)}
+ .bn-position{display:block}
 }
+.bn-position{margin:18px 0}
+@media(max-width:1079px),(max-height:619px){.bn-position{display:none}}
+@media(min-width:1180px) and (max-width:1287px) and (min-height:620px){
+ html.bn-left #library .reader{padding-right:0}
+ html.bn-left .live-reflection{position:static;float:none;width:auto;margin:20px 0}
+}
+html.bm-dark #babm-sgc-powered-footer a{color:var(--bm-rose)!important}
+.bm-dark .babm-page-back,.bm-dark #babmCommunityMenu,.bm-dark #babmCommunityMenu>summary{color:var(--bm-ink)!important;background:var(--bm-petal)!important;border-color:var(--bm-line)!important}
 @media(max-width:760px){
  body>header{min-height:61px!important;padding:9px 13px!important;gap:7px!important;background:var(--bm-paper)!important}
  body>header .brand{gap:8px;flex:1}
@@ -824,7 +833,7 @@ document.querySelectorAll('a[href="#babmLearn"]').forEach(a=>a.href='#learning-g
 document.querySelectorAll('a[href="#babmArabic"]').forEach(a=>a.href='#arabic-academy');
 document.querySelectorAll('a[href="#babmRamadan"]').forEach(a=>a.href='#ramadan-journey');
 const community=document.getElementById('communityPage');const journal=document.getElementById('journalPage');const library=document.getElementById('library');const hero=document.querySelector('.hero');
-function sync(){const current=location.hash.slice(1).split('/')[0];const standalone=Object.hasOwn(pages,current);Object.entries(pages).forEach(([name,el])=>el.hidden=name!==current);if(standalone){community.hidden=true;if(journal)journal.hidden=true;if(library)library.hidden=true;if(hero)hero.hidden=true;document.title=routes.find(r=>r.hash===current).title+' | BABM'}else{document.title='Becoming a Better Muslimah | BABM';if(!location.hash.startsWith('#community')&&location.hash!=='#journal'){if(hero)hero.hidden=false;if(library)library.hidden=false;}}}
+function sync(){const current=location.hash.slice(1).split('/')[0];const standalone=Object.hasOwn(pages,current);Object.entries(pages).forEach(([name,el])=>el.hidden=name!==current);if(standalone){community.hidden=true;if(journal)journal.hidden=true;if(library)library.hidden=true;if(hero)hero.hidden=true;document.title=current==='explore'?'Explore BABM':routes.find(r=>r.hash===current).title+' | BABM'}else{document.title='Becoming a Better Muslimah | BABM';if(!location.hash.startsWith('#community')&&location.hash!=='#journal'){if(hero)hero.hidden=false;if(library)library.hidden=false;}}}
 window.addEventListener('hashchange',sync);sync();
 })();</script><footer id="babm-sgc-powered-footer" style="text-align:center;padding:24px 16px;background:#fff8fb;border-top:1px solid #eadbe1;color:#715a66;font:600 13px system-ui,Arial,sans-serif">Powered by <a href="https://sgcnetwork.co.za/" target="_blank" rel="noopener noreferrer" style="color:#874b6c;font-weight:800;text-decoration:underline;text-underline-offset:3px">SGC Network</a></footer><script id="babm-double-tap-love-and-videos">(()=>{const feed=document.getElementById('communityFeed');if(!feed)return;let last=null;const love=(post)=>{const btn=post.querySelector('[data-react-post][data-reaction="love"]');if(!btn)return;const selected=post.querySelector('.community-reaction-options [aria-pressed="true"]');if(selected?.dataset.reaction==='love')return;btn.click();const heart=document.createElement('div');heart.className='babm-double-heart';heart.textContent='❤️';post.appendChild(heart);setTimeout(()=>heart.remove(),650)};feed.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'&&e.pointerType!=='pen')return;const target=e.target.closest('.community-post-image');if(!target)return;const post=target.closest('.community-post');if(!post)return;const now=Date.now();if(last&&last.id===post.id&&now-last.time<380){love(post);last=null}else last={id:post.id,time:now}});feed.addEventListener('dblclick',e=>{const target=e.target.closest('.community-post-image');if(target){e.preventDefault();const post=target.closest('.community-post');if(post)love(post)}});})();</script><script id="babm-ramadan-private-notes">(()=>{const root=document.getElementById('babmRamadan');if(!root)return;const fields=[['ramadanIntention','babm-ramadan-intention-v1'],['ramadanDua','babm-ramadan-dua-v1'],['ramadanReflection','babm-ramadan-reflection-v1']];fields.forEach(([id,key])=>{const el=document.getElementById(id);if(!el)return;try{el.value=localStorage.getItem(key)||''}catch{}el.addEventListener('input',()=>{try{localStorage.setItem(key,el.value);document.getElementById('ramadanSaveStatus').textContent='Saved on this device ✓'}catch{document.getElementById('ramadanSaveStatus').textContent='This browser could not save your writing.'}})});const checks=[...document.querySelectorAll('#babmRamadanChecks input')];const progress=()=>{const n=checks.filter(x=>x.checked).length;document.getElementById('ramadanPercent').textContent=Math.round(n/checks.length*100)+'%';document.getElementById('ramadanProgressFill').style.width=n/checks.length*100+'%'};checks.forEach(x=>x.addEventListener('change',progress));document.getElementById('babmRamadanReset')?.addEventListener('click',()=>setTimeout(progress,0));progress();const date=document.getElementById('ramadanReflectionDate');if(date)date.textContent='My reflection · '+new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});root.querySelectorAll('[data-ramadan-prompt]').forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById('ramadanReflection');if(!t.value.trim())t.value=b.dataset.ramadanPrompt+'\n';else t.value+='\n\n'+b.dataset.ramadanPrompt+'\n';t.dispatchEvent(new Event('input'));t.focus()}))})();</script><script id="babm-mobile-surah-menu-script">(()=>{
 const library=document.getElementById('library'),toggle=document.getElementById('surahMenuToggle'),sidebar=document.getElementById('surahSidebar'),close=document.getElementById('surahMenuClose');
@@ -1941,7 +1950,11 @@ const mobileBar=dom.querySelector('.quran-mobile-bar');
 mobileBar.querySelector('a').innerHTML=icon('diary')+'Journal';
 $('surahMenuToggle').innerHTML=icon('book')+'Surahs';
 const headerLayout=matchMedia('(min-width:1080px) and (min-height:620px)');
-const arrangeDock=()=>{const explore=dock.querySelector('.bn-explore');if(headerLayout.matches)dock.prepend(explore);else dock.querySelector('.bn-profile').before(explore)};
+const arrangeDock=()=>{
+ const explore=dock.querySelector('.bn-explore'),left=headerLayout.matches&&!read('bm-nav-bottom',false);
+ dom.documentElement.classList.toggle('bn-left',left);
+ if(left)dock.prepend(explore);else dock.querySelector('.bn-profile').before(explore);
+};
 arrangeDock();headerLayout.addEventListener('change',arrangeDock);
 if(hub){
  const resources=dom.createElement('details');resources.className='bn-extra';resources.innerHTML='<summary>More learning resources</summary>';
@@ -2034,7 +2047,11 @@ function wellness(root){
  const draw=()=>{$('bmProducts').innerHTML=products.filter(p=>p.name.toLowerCase().includes($('bmHerb').value.trim().toLowerCase())).map(p=>`<section class="bm-card"><img loading="lazy" class="bm-photo" src="${esc(p.image)}" alt="${esc(p.name)}"><h3>${esc(p.name)}</h3><p>${money(p.price)}</p><a target="_blank" rel="noopener" href="${cf}contact&product=${encodeURIComponent(p.name)}">Ask CFHP about this product</a></section>`).join('')||'<p>No matching products.</p>'};$('bmHerb').oninput=draw;draw()
 }
 function settings(root){
- root.innerHTML=banner('Personal preferences','Your BABM')+`<div class="bm-grid"><section class="bm-card"><h2>Display & data</h2><p><label><input type="checkbox" id="bmNight" ${read('bm-night',false)?'checked':''}> Dark mode</label></p><label><input id="bmLite" type="checkbox" ${read('bm-less-data',navigator.connection?.saveData||false)?'checked':''}> Data saver</label><p class="bm-note">Pause automatic video playback in Scrolly. These preferences apply to this browser.</p></section><section class="bm-card"><h2>Install BABM</h2><p>In Safari on iPhone, select Share, then Add to Home Screen. In Chrome on Android, open the browser menu and select Install app or Add to Home screen.</p><button id="bmInstallNow" class="bm-btn" ${window.bmInstall?'':'hidden'}>Install BABM</button></section></div><a href="#journal">Manage my account</a>`;
+ root.innerHTML=banner('Personal preferences','Your BABM')+`<div class="bm-grid"><section class="bm-card"><h2>Display & data</h2><div class="bn-position"><label><input id="bmBottom" type="checkbox" ${read('bm-nav-bottom',false)?'checked':''}> Use bottom buttons on larger screens</label><p class="bm-note">Keep five shortcuts at the bottom and find all sections in Explore.</p></div><p><label><input type="checkbox" id="bmNight" ${read('bm-night',false)?'checked':''}> Dark mode</label></p><label><input id="bmLite" type="checkbox" ${read('bm-less-data',navigator.connection?.saveData||false)?'checked':''}> Data saver</label><p class="bm-note">Pause automatic video playback in Scrolly. These preferences apply to this browser.</p></section><section class="bm-card"><h2>Install BABM</h2><p>In Safari on iPhone, select Share, then Add to Home Screen. In Chrome on Android, open the browser menu and select Install app or Add to Home screen.</p><button id="bmInstallNow" class="bm-btn" ${window.bmInstall?'':'hidden'}>Install BABM</button></section></div><a href="#journal">Manage my account</a>`;
+ $('bmBottom').onchange=e=>{
+  if(!write('bm-nav-bottom',e.target.checked)){e.target.checked=!e.target.checked;toast('Could not save this preference.');return}
+  arrangeDock();
+ };
  $('bmNight').onchange=()=>$('bmDark').click();$('bmLite').onchange=e=>write('bm-less-data',e.target.checked);
  $('bmInstallNow').onclick=async e=>{const prompt=window.bmInstall;if(!prompt)return;e.currentTarget.hidden=true;window.bmInstall=null;await prompt.prompt()};
 }
