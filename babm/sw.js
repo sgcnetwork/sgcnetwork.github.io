@@ -1,1 +1,19 @@
-const CACHE='babm-shell-v1';const CORE=['/','/app.js','/icon.svg'];self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==self.location.origin)return;if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(CACHE).then(cache=>cache.put('/',c))}return res}).catch(()=>caches.match('/')));return}if(/\.(?:js|svg|json)$/.test(new URL(r.url).pathname)){e.respondWith(caches.match(r).then(cached=>cached||fetch(r).then(res=>{if(res.ok){const copy=res.clone();caches.open(CACHE).then(c=>c.put(r,copy))}return res})))}});
+// Cache only public BABM resources. No account, signed media or journal responses.
+const VERSION='babm-shell-20261229-2';
+const PUBLIC=new Set(['/','/icon.svg','/manifest.webmanifest','/data/quran-uthmani.json','/data/en.pickthall.json','/data/en.transliteration.json']);
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(VERSION);await c.addAll(['/','/icon.svg','/manifest.webmanifest']);await self.skipWaiting()})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('babm-shell-')&&k!==VERSION)await caches.delete(k);await self.clients.claim()})()));
+self.addEventListener('fetch',e=>{
+ const r=e.request,u=new URL(r.url);
+ if(r.method!=='GET'||u.origin!==self.location.origin||!PUBLIC.has(u.pathname)||r.headers.has('Authorization'))return;
+ if(u.search&&u.search!=='?source=app')return;
+ e.respondWith((async()=>{
+ const cache=await caches.open(VERSION);
+ try{
+ const res=await fetch(r);
+ if(res.ok&&!res.redirected){try{await cache.put(u.pathname,res.clone())}catch{}}
+ if(!res.ok&&res.status>=500)return (await cache.match(u.pathname))||res;
+ return res
+ }catch{return (await cache.match(u.pathname))||Response.error()}
+ })());
+});
