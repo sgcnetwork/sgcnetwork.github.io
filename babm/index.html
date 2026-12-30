@@ -2117,7 +2117,7 @@ window.bmDirectory=async(root,page)=>{
   const pic=r=>{
     const i=r.photo%12,row=Math.floor(i/3),c=i%3,b=r.photo>11;
     const x=(c+.5)/3,y=b?[.121,.366,.608,.864][row]:(row+.5)/4;
-    return '<span class="bk-pic" aria-hidden="true"><img alt="" decoding="async" src="table-'+(b?'b':'a')+'.webp" style="width:317%;left:'+(50-317*x)+'%;top:'+(50-(b?420:612)*y)+'%"></span>';
+    return '<span class="bk-pic" aria-hidden="true"><img alt="" decoding="async" src="https://sgcnetwork.co.za/babm/table-'+(b?'b':'a')+'.webp" style="width:317%;left:'+(50-317*x)+'%;top:'+(50-(b?420:612)*y)+'%"></span>';
   };
   const amount=(n,u,label)=>{
     const nearest=Math.round(n*100)/100;
