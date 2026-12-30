@@ -854,7 +854,97 @@ html.bm-dark .bh-community-meta>summary{color:var(--bm-rose)!important}
 .bk-rate .bk-scores{font-size:14px}.bk-rate .bk-scores b{font-size:15px}
 }
 @media print{#bkRating,#bkScoreTop,.bk-scores,.bk-status,.bk-mod,.bk-share{display:none!important}.bk-brand{color:#533047!important}}
-</style><meta property="og:site_name" content="BABM · Powered by SGCNetwork"><meta property="og:title" content="Becoming a Better Muslimah | BABM · Powered by SGCNetwork"></head><body><header>
+</style><meta property="og:site_name" content="BABM · Powered by SGCNetwork"><meta property="og:title" content="Becoming a Better Muslimah | BABM · Powered by SGCNetwork"><style id="babm-guided-tour-styles">/* A real-element guide for the bottom bar and the desktop sidebar. */
+#bm-home [data-bt-open],#babm-page-explore [data-bt-open]{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 15px;min-height:44px;
+ color:var(--bm-rose);background:var(--bm-paper);border:1px solid var(--bm-line);border-radius:30px;
+ font:600 14px/1.3 'DM Sans',sans-serif;white-space:nowrap;cursor:pointer;
+}
+#bm-home [data-bt-open] svg,#babm-page-explore [data-bt-open] svg{width:19px;height:19px}
+#bm-home .bt-welcome-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px 17px}
+#bm-home .bt-welcome-line h1{margin-right:0}
+#btGuide{
+ position:fixed;inset:0;margin:0!important;box-sizing:border-box;background:transparent;color:var(--bm-ink);
+ padding:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:none;overflow:hidden;
+ font:400 16px/1.5 'DM Sans',system-ui,sans-serif;overscroll-behavior:contain
+}
+#btGuide::backdrop{background:transparent}
+#btGuide [hidden]{display:none!important}
+#btShade{position:absolute;inset:0;background:rgba(44,19,36,.54);backdrop-filter:blur(3px)}
+#btSpot{position:absolute;box-shadow:0 0 0 3px #fff8f3,0 0 0 6px #cf7496,0 0 0 200vmax #2c142c98;border-radius:21px;cursor:pointer;z-index:1}
+#btPanel{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 20px 80px #23101e42;
+ background:var(--bm-paper);border:1px solid var(--bm-line);border-radius:28px;
+ width:min(458px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;z-index:2;overscroll-behavior:contain}
+#btGuide[data-mode=step] #btPanel{width:min(396px,calc(100% - 28px));border-radius:23px}
+#btGuide .bt-content{padding:17px 26px 19px}
+#btGuide[data-mode=step] .bt-content{padding:12px 21px 10px}
+#btArt{position:relative;height:clamp(104px,21vh,182px);background:linear-gradient(135deg,#feeae3,#e99d9c);overflow:hidden}
+#btArt .bh-sky{position:absolute;z-index:0;top:auto;bottom:-1px;right:0;height:auto;width:100%;max-height:none}
+#btArt span{position:absolute;bottom:18%;left:7%;letter-spacing:2px;color:#67263f;font:600 21px/1.2 'DM Sans',sans-serif}
+#btGuide .bt-row,#btStep,#btActions,#btFoot{display:flex;align-items:center;gap:10px}
+#btGuide .bt-row,#btFoot{justify-content:space-between}
+#btStep{font-size:11px;letter-spacing:.13em;font-weight:700;color:var(--bm-rose)}
+#btStep svg{width:23px;height:23px}
+#btGuide button{font:600 15px/1.34 'DM Sans',sans-serif;border:1px solid transparent;min-height:44px;padding:8px 15px;border-radius:16px;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;background:none;color:var(--bm-rose)}
+#btGuide button:disabled{opacity:.6;cursor:default}
+#btGuide :focus-visible,#bm-home [data-bt-open]:focus-visible{outline:3px solid var(--bn-focus);outline-offset:2px}
+#btGuide #btClose{flex:none;padding:0;width:44px;background:var(--bm-bg);border-radius:50%;color:var(--bm-ink)}
+#btClose svg{height:20px;width:20px}
+#btTitle{font:500 clamp(27px,4vw,35px)/1.17 'Playfair Display',Georgia,serif;letter-spacing:-.035em;color:var(--bm-ink);margin:7px 0 10px}
+#btGuide #btTitle:focus{outline:none}
+#btGuide[data-mode=step] #btTitle{font-size:26px;margin:15px 0 7px}
+#btText{font:400 16px/1.55 'DM Sans',sans-serif;color:var(--bm-ink);margin:0 0 20px}
+#btGuide[data-mode=step] #btText{font-size:15px;margin-bottom:16px}
+#btActions{flex-wrap:wrap}
+#btGuide #btActions button{flex:1;min-height:48px}
+#btGuide .bt-quiet{background:var(--bm-petal)}
+#btGuide .bt-primary{background:var(--bn-action);color:white;flex:1.35}
+#btGuide .bt-text{padding:6px 2px;min-height:44px;font-size:14px}
+#btGuide #btFoot{margin-top:4px;font-size:13px;color:var(--bm-muted);flex-wrap:wrap}
+#btProgress{display:flex;gap:4px;margin-top:8px}
+#btProgress i{background:var(--bm-line);height:4px;border-radius:4px;flex:1}
+#btProgress .bt-done{background:var(--bm-rose)}
+html:has(#btGuide[open]){overflow:hidden;scroll-behavior:auto!important}
+@media(max-width:820px){
+ #bm-home .bt-welcome-line{justify-content:space-between;gap:6px}
+ #bm-home .bt-welcome-line h1{font-size:clamp(23px,6.9vw,33px);margin:4px 0}
+ #bm-home [data-bt-open]{padding:7px 10px;gap:5px;font-size:13px}
+ #btGuide .bt-content{padding:15px 19px}
+}
+@media(max-width:389px){
+ #bm-home [data-bt-open] svg{display:none}
+ #btGuide .bt-content,#btGuide[data-mode=step] .bt-content{padding:10px 15px}
+ #btGuide #btFoot{font-size:12px;gap:3px}
+ #btGuide #btTitle{font-size:26px}
+}
+@media(max-height:640px){
+ #btGuide[data-mode=step] .bt-content{padding:7px 16px}
+ #btGuide[data-mode=step] #btTitle{margin:7px 0 5px;font-size:22px}
+ #btGuide[data-mode=step] #btText{font-size:14px;line-height:1.36;margin:0 0 9px}
+ #btGuide #btProgress{margin-top:3px}
+ #btGuide #btFoot{margin-top:0}
+ #btGuide[data-mode=step] #btActions button{min-height:44px}
+}
+@media(max-height:490px){#btArt{display:none}#btGuide .bt-content{padding:7px 16px}#btText{font-size:14px;margin-bottom:8px}#btGuide #btTitle{margin:5px 0 7px;font-size:24px}}
+@media print{#btGuide,#bm-home [data-bt-open]{display:none!important}}
+.bk-sheet{position:fixed;inset:0;padding:clamp(14px,4vw,24px);margin:auto;width:min(450px,calc(100% - 24px));max-width:none;max-height:90vh;max-height:90dvh;border:1px solid var(--bm-line);border-radius:26px;background:var(--bm-paper);color:var(--bm-ink);overflow:auto;overscroll-behavior:contain;box-shadow:0 14px 64px #290d2444;font:400 15px/1.5 'DM Sans',sans-serif}
+.bk-sheet::backdrop{background:#250d1d91;backdrop-filter:blur(4px)}
+.bk-sheet-top,.bk-sheet-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bk-sheet-top{margin:0 0 14px}
+.bk-sheet h2{font:500 28px Georgia,serif;margin:0}
+.bk-sheet button,.bk-sheet-actions a{display:inline-flex;justify-content:center;align-items:center;min-height:46px;border:1px solid var(--bm-line);background:var(--bm-petal);color:var(--bm-rose);font-size:15px;font-weight:700;text-decoration:none;border-radius:15px;padding:8px 14px;cursor:pointer}
+.bk-sheet [data-close]{font-size:26px;width:44px;padding:0;border-radius:50%;background:var(--bm-paper)}
+.bk-linkcard{display:block;border-radius:18px;background:var(--bm-bg);border:1px solid var(--bm-line);overflow:hidden;text-decoration:none;color:inherit}
+.bk-linkcard img:not([hidden]){width:100%;height:auto;display:block}
+.bk-linkcard>span{display:grid;gap:2px;padding:12px 16px;overflow-wrap:anywhere}
+.bk-linkcard strong{font-size:19px;line-height:1.3}.bk-linkcard b{font-size:13px;color:var(--bm-rose)}
+.bk-sheet p,.bk-linkcard small{font-size:13px;color:var(--bm-muted)}
+.bk-sheet-actions>*{flex:1 1 40%}.bk-sheet-actions a{background:var(--bn-action);color:white;border-color:transparent}
+.bk-sheet [role=status]:not(:empty){display:block;margin-top:12px;color:var(--bm-rose)}
+.bk-sheet [role=status] input{width:100%;padding:10px}.bk-sheet :focus-visible{outline:3px solid var(--bn-focus);outline-offset:2px}
+html:has(.bk-sheet[open]){overflow:hidden}
+@media print{.bk-sheet{display:none!important}}
+</style></head><body><header>
 <a class="brand" href="#home" aria-label="Becoming a Better Muslimah · Home">
 <span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 25C11 20 9 12 16 4C23 12 21 20 16 25ZM16 25C6 25 4 18 3 12C8 12 13 16 16 25ZM16 25C26 25 28 18 29 12C24 12 19 16 16 25ZM9 28Q16 30 23 28"/></svg></span>
 <span><strong>Becoming a Better Muslimah</strong><small>A HEART TURNING TO ALLAH</small></span>
@@ -2199,7 +2289,7 @@ window.bmDirectory=async(root,page)=>{
 })();
 
 </script>
-<script id="bm-kitchen">
+<script id="bm-kitchen-code">
 /* Halal Kitchen, original recipes. Quantities use the indicated base yield.
    Only recipe identifiers, portion counts and checked ingredients are stored. */
 (() => {
@@ -2292,25 +2382,59 @@ window.bmDirectory=async(root,page)=>{
   }
   const credit=r=>r.member?'Shared by '+esc(r.credit)+' · Community recipe':'BABM Kitchen';
   const unavailable='<p class="bk-status" role="status">Community recipes and ratings are unavailable right now. <button type="button" data-bk-retry>Try again</button></p>';
-  const dishUrl=r=>'https://babm.sgcnetwork.co.za/#kitchen/'+r.id;
+  // Link readers fetch the part before the hash. Each public page has its own initial metadata.
+  const previewBase='https://sgcnetwork.co.za/babm/recipes/';
+  const dishUrl=r=>previewBase+(r.member?'community.html?dish='+encodeURIComponent(r.id):r.id+'.html');
+  const cardUrl=r=>previewBase+(r.member?'community':r.id)+'.jpg';
   function shareInfo(r){
-    const title=r.title+' | '+brand;
     const url=dishUrl(r);
-    const text=[r.title,brand,...(r.member?['Recipe shared by '+r.credit]:[]),'Serves '+r.base+' · '+r.time].join('\n');
-    return {title,text,url};
+    const text=[r.title,brand,...(r.member?['Shared by '+r.credit]:[])].join('\n');
+    return {title:r.title+' | '+brand,text,url};
   }
   async function copyDish(s,done){
-    try{await navigator.clipboard.writeText(s);toast(done)}
-    catch{window.prompt('Copy the BABM recipe below',s)}
+    try{await navigator.clipboard.writeText(s);toast(done);return true}
+    catch{window.prompt('Copy the BABM recipe below',s);return false}
+  }
+  function viewCard(r,payload,wa){
+    const dialog=document.createElement('dialog');
+    dialog.className='bk-sheet';dialog.setAttribute('aria-labelledby','bkSheetTitle');
+    dialog.innerHTML=`<div class="bk-sheet-top"><h2 id="bkSheetTitle">Share recipe</h2><button type="button" aria-label="Close recipe preview" data-close>×</button></div>
+     <a class="bk-linkcard" href="${esc(payload.url)}" target="_blank" rel="noopener noreferrer">
+      <img src="${esc(cardUrl(r))}" width="1200" height="630" alt="${esc(r.member?'BABM Community Kitchen':r.title)}">
+      <span><small>sgcnetwork.co.za · BABM</small><strong>${esc(r.title)}</strong><span>Serves ${r.base} · ${esc(r.time)}${r.member?' · Shared by '+esc(r.credit):''}</span><b>${brand}</b></span>
+     </a>
+     <p>${r.member?'Community recipes use the BABM Kitchen cover. ':''}Apps with link previews enabled can show this image.</p>
+     <div class="bk-sheet-actions"><a href="${esc(wa)}" target="_blank" rel="noopener noreferrer">WhatsApp</a><button type="button" data-copy-link>Copy link</button>
+      ${typeof navigator.share==='function'?'<button type="button" data-native>More sharing options</button>':''}</div>
+     <span role="status"></span>`;
+    document.body.append(dialog);
+    const close=()=>dialog.close(),status=dialog.querySelector('[role=status]');
+    dialog.querySelector('[data-close]').onclick=close;
+    dialog.querySelector('img').onerror=e=>{e.target.hidden=true;status.textContent='Image unavailable. You can still share the recipe link.'};
+    dialog.querySelector('[data-copy-link]').onclick=async()=>{
+      try{await navigator.clipboard.writeText(payload.url);status.textContent='Recipe link copied.'}
+      catch{const input=document.createElement('input');input.value=payload.url;input.readOnly=true;input.setAttribute('aria-label','Recipe link');status.replaceChildren(input);input.select()}
+    };
+    const native=dialog.querySelector('[data-native]');
+    if(native)native.onclick=async()=>{
+     try{await navigator.share(payload);close()}
+     catch(e){if(e.name!=='AbortError')status.textContent='Select Copy link to share this recipe.'}
+    };
+    dialog.onclick=e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close()}};
+    window.addEventListener('hashchange',close,{once:true});
+    dialog.onclose=()=>{window.removeEventListener('hashchange',close);dialog.remove()};
+    dialog.showModal();
   }
   function bindShare(r,$){
     const payload=shareInfo(r);
-    const message=payload.text+'\n'+payload.url;
-    $('#bkShare').onclick=async()=>{
-     if(typeof navigator!=='undefined'&&navigator.share){
-      try{await navigator.share(payload);return}catch(e){if(e.name==='AbortError')return}
-     }
-     await copyDish(message,'Recipe link and BABM credit copied');
+    const message=payload.url+'\n'+payload.text;
+    const wa='https://wa.me/?text='+encodeURIComponent(message);
+    $('#bkShare').onclick=()=>{
+      if(typeof HTMLDialogElement==='undefined'||!HTMLDialogElement.prototype.showModal){
+       if(typeof navigator.share==='function')return navigator.share(payload).catch(e=>e.name==='AbortError'?undefined:copyDish(message,'Recipe link copied'));
+       return copyDish(message,'Recipe link copied');
+      }
+      viewCard(r,payload,wa);
     };
     $('#bkCopy').onclick=()=>{
       const count=qty($('#bkCount').value);
@@ -2318,7 +2442,7 @@ window.bmDirectory=async(root,page)=>{
       const steps=r.steps.map(([label,body],i)=>(i+1)+'. '+(r.member?'':label+' — ')+body);
       copyDish([r.title,brand,...(r.member?['Shared by '+r.credit]:[]),'Serves '+count+' · '+r.time+' for the original batch','', 'Ingredients',...ingredients,'','Method',...steps,'',r.tip,'Check labels for halaal ingredients and allergens.',payload.url].join('\n'),'Recipe and BABM credit copied');
     };
-    $('#bkWhatsapp').href='https://wa.me/?text='+encodeURIComponent(message);
+    $('#bkWhatsapp').href=wa;
   }
   function ratingBox(el,r){
     if(!online){el.innerHTML=unavailable;return}
@@ -2674,6 +2798,7 @@ const dark=()=>{
  button.innerHTML=icon(d?'sun':'clock');if($('bmNight'))$('bmNight').checked=d;
 };
 $('bmDark').onclick=()=>{write('bm-night',!read('bm-night',false));dark()};dark();
+const tourButton=`<button type="button" data-bt-open aria-haspopup="dialog">${icon('explore')}<span data-bt-title>Quick guide</span></button>`;
 const destinations=[
  ['Daily essentials','rose',[
   ['library','Qur’an','book','Quran Quraan Koran Tafseer Tafsir Arabic surah ayah reading translation transliteration bookmarks verses'],
@@ -2736,7 +2861,7 @@ if(hub){
  const outside=href.startsWith('https:');
  return `<a data-keywords="${esc(norm(heading+' '+terms+' '+name))}" href="${outside?href:'#'+href}" ${outside?'target="_blank" rel="noopener noreferrer"':''}><span class="bn-art">${icon(key)}</span><span>${name}</span>${outside?'<span class="bn-ext" aria-label="opens a new tab">↗</span>':''}</a>`
  }).join('')}</div></section>`).join('')}</div><p id="bmEmpty" role="status" hidden>No sections found. Try “prayer”, “videos” or “recipes”.</p>`;
- hub.append(resources);
+ hub.append(resources);resources.insertAdjacentHTML("afterend",tourButton);
  const search=$('bmSearch');
  const filter=()=>{
   let total=0;
@@ -2907,7 +3032,7 @@ let updateHomeSearch;
 function home(root){
  if(!root.childElementCount){
  root.innerHTML=`<div class="bh-welcome">
- <div><div id="bhDate"></div><h1>Assalamu <em>alaikum</em></h1></div>
+ <div><div id="bhDate"></div><div class="bt-welcome-line"><h1>Assalamu <em>alaikum</em></h1>${tourButton}</div></div>
  <div class="bn-search bh-input">${icon('search')}<input type="search" autocomplete="off" placeholder="Find a section, surah or ayah" id="bhSearch" aria-label="Search BABM and the Qur’an"><button type="button" id="bhClear" aria-label="Clear search" hidden>${resetIcon}</button></div></div>
  <div id="bhFound" hidden></div>
  <div id="bhStart">
@@ -2992,7 +3117,7 @@ function wellness(root){
  const draw=()=>{$('bmProducts').innerHTML=products.filter(p=>p.name.toLowerCase().includes($('bmHerb').value.trim().toLowerCase())).map(p=>`<section class="bm-card"><img loading="lazy" class="bm-photo" src="${esc(p.image)}" alt="${esc(p.name)}"><h3>${esc(p.name)}</h3><p>${money(p.price)}</p><a target="_blank" rel="noopener" href="${cf}contact&product=${encodeURIComponent(p.name)}">Ask CFHP about this product</a></section>`).join('')||'<p>No matching products.</p>'};$('bmHerb').oninput=draw;draw()
 }
 function settings(root){
- root.innerHTML=banner('Personal preferences','Your BABM')+`<div class="bm-grid"><section class="bm-card"><h2>Display & data</h2><div class="bn-position"><label><input id="bmBottom" type="checkbox" ${read('bm-nav-bottom',false)?'checked':''}> Use bottom buttons on larger screens</label><p class="bm-note">Keep five shortcuts at the bottom and find all sections in Explore.</p></div><p><label><input type="checkbox" id="bmNight" ${read('bm-night',false)?'checked':''}> Dark mode</label></p><label><input id="bmLite" type="checkbox" ${read('bm-less-data',navigator.connection?.saveData||false)?'checked':''}> Data saver</label><p class="bm-note">Pause automatic video playback in Scrolly. These preferences apply to this browser.</p></section><section class="bm-card"><h2>Install BABM</h2><p>In Safari on iPhone, select Share, then Add to Home Screen. In Chrome on Android, open the browser menu and select Install app or Add to Home screen.</p><button id="bmInstallNow" class="bm-btn" ${window.bmInstall?'':'hidden'}>Install BABM</button></section></div><a href="#journal">Manage my account</a>`;
+ root.innerHTML=banner('Personal preferences','Your BABM')+`<section class="bm-card"><h2>Getting started</h2><p>Follow the highlighted buttons around BABM. You can pause and return to the guide on this device.</p>${tourButton}</section><div class="bm-grid"><section class="bm-card"><h2>Display & data</h2><div class="bn-position"><label><input id="bmBottom" type="checkbox" ${read('bm-nav-bottom',false)?'checked':''}> Use bottom buttons on larger screens</label><p class="bm-note">Keep five shortcuts at the bottom and find all sections in Explore.</p></div><p><label><input type="checkbox" id="bmNight" ${read('bm-night',false)?'checked':''}> Dark mode</label></p><label><input id="bmLite" type="checkbox" ${read('bm-less-data',navigator.connection?.saveData||false)?'checked':''}> Data saver</label><p class="bm-note">Pause automatic video playback in Scrolly. These preferences apply to this browser.</p></section><section class="bm-card"><h2>Install BABM</h2><p>In Safari on iPhone, select Share, then Add to Home Screen. In Chrome on Android, open the browser menu and select Install app or Add to Home screen.</p><button id="bmInstallNow" class="bm-btn" ${window.bmInstall?'':'hidden'}>Install BABM</button></section></div><a href="#journal">Manage my account</a>`;
  $('bmBottom').onchange=e=>{
   if(!write('bm-nav-bottom',e.target.checked)){e.target.checked=!e.target.checked;toast('Could not save this preference.');return}
   arrangeDock();
@@ -3117,6 +3242,205 @@ new MutationObserver(()=>{if(!host.hidden&&!$('communitySpace').hidden)profileVi
 window.addEventListener('beforeinstallprompt',()=>{if($('bmInstallNow'))$('bmInstallNow').hidden=false});
 babmJournalReady.then(()=>{if(journalClient)journalClient.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){for(const k of ['review','directory','events'])pages[k].replaceChildren();if(/^#(review|directory|events)$/.test(location.hash))location.hash='explore'}if(event==='SIGNED_IN'&&/^#(review|directory|events)$/.test(location.hash))setTimeout(()=>sync(),0)})});
 sync();
+// The walkthrough points to live BABM buttons. No sign-in, GPS or account changes.
+function installWalkthrough(){
+ const KEY='babm.walkthrough.v1';
+ const guide=dom.createElement('dialog');
+ if(typeof guide.showModal!=='function')return;
+ guide.id='btGuide';guide.setAttribute('aria-labelledby','btTitle');guide.setAttribute('aria-describedby','btText');
+ const steps=[
+  ['home','#bhRead','book','Read the Qur’an','Start a surah here or continue from your last ayah. Inside the reader, choose translation, transliteration or tafseer.','Open Qur’an'],
+  ['home','.bh-prayer','prayer','Find your prayer times','Choose a city or use your location in Salaah. Set Shafi’i or Hanafi Asr, find the Qibla and see both Hijri and Gregorian dates.','Open prayer times'],
+  ['home','#bhEdit','star','Make Home yours','Use Edit to choose four favourite shortcuts. You can also search at the top of Home for a surah, an ayah or a section like Kitchen.','Edit shortcuts'],
+  ['home','#bmDock .bn-explore','explore','Find your way around','Explore brings every section together. Look here for Arabic lessons, Ramadan, local businesses and events.','Open Explore'],
+  ['explore','#babm-page-explore [data-tone="rose"] .bn-tiles','audio','Listen or reflect','In Daily essentials, choose Listen for Qur’an recitation. Sign in and open Journal to write a private reflection.','Open Listen'],
+  ['explore','#babm-page-explore [data-tone="lilac"] .bn-tiles','people','Meet the community','Sign in for the Community feed, Groups and short videos in Scrolly. Choose Create when you want to share a post.','Open Community'],
+  ['explore','#babm-page-explore a[href="#kitchen"]','kitchen','Plan a meal','Find Kitchen under Lifestyle. Open a recipe, adjust the servings and add it to your meal plan to build a shopping list.','Open Kitchen'],
+  ['kitchen','.bm-kitchen nav[aria-label="Kitchen"]','kitchen','Cook, share and rate','Choose + Add recipe to publish your own. Open any dish to share a picture link or rate it. First impressions and ratings from cooks are shown separately.','Open recipes']
+ ];
+ let state=read(KEY,{}),index=-1,mode='',wanted='',anchor=null,frame=0,ticket=0,trigger=null,autoOffered=false;
+ if(!state||!Number.isInteger(state.index)||state.index<0||state.index>=steps.length)state={status:'new',index:0};
+ const remember=(status,i=index)=>{
+   state={status,index:i<0?0:Math.min(i,steps.length-1)};write(KEY,state);
+   dom.querySelectorAll('[data-bt-title]').forEach(n=>n.textContent=status==='paused'?'Resume guide':'Quick guide');
+ };
+ const current=()=>location.hash.slice(1)||'home';
+ const compactNav=()=>!dom.documentElement.classList.contains('bn-left');
+ const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+ guide.innerHTML=`<div id="btShade"></div><div id="btSpot" aria-hidden="true" hidden></div>
+ <section id="btPanel">
+  <div id="btArt" aria-hidden="true"></div>
+  <div class="bt-content">
+   <div class="bt-row"><div id="btStep"></div><button id="btClose" type="button" aria-label="Close guide">${resetIcon}</button></div>
+   <div id="btProgress" aria-hidden="true"></div>
+   <h2 id="btTitle" tabindex="-1"></h2><p id="btText"></p>
+   <div id="btActions"></div>
+   <div id="btFoot"></div>
+  </div>
+ </section>`;
+ dom.body.append(guide);
+ const el=k=>guide.querySelector('#bt'+k),panel=el('Panel'),spot=el('Spot'),art=el('Art'),footer=el('Foot'),actions=el('Actions');
+ const button=(s,cb,style='')=>{const b=dom.createElement('button');b.type='button';b.textContent=s;b.className=style;b.onclick=cb;return b};
+ const saveAndClose=(status,focus=true)=>{
+   if(!guide.open)return;
+   remember(status);autoOffered=true;ticket++;anchor=null;wanted='';mode='';guide.close();
+   if(focus&&trigger?.isConnected&&trigger.getClientRects().length)trigger.focus({preventScroll:true});
+   if(status==='paused')toast('Guide paused. Resume from Home or Settings.');
+ };
+ const pause=()=>saveAndClose(mode==='step'?'paused':mode==='end'?'complete':state.status==='paused'?'paused':'skipped');
+ el('Close').onclick=pause;
+ guide.oncancel=e=>{e.preventDefault();pause()};
+ const paint=(kind,tag,title,copy,cls='')=>{
+   mode=kind;anchor=null;spot.hidden=true;panel.style.cssText='';el('Shade').hidden=false;
+   guide.dataset.mode=kind;
+   const welcome=kind==='welcome';
+   art.hidden=!welcome;
+   if(welcome&&!art.firstChild){
+     const sky=dom.querySelector('#bhRead .bh-sky');
+     if(sky)art.innerHTML=sky.outerHTML.replaceAll('bhHill','btHill').replaceAll('bhStone','btStone').replaceAll('bhTower','btTower').replaceAll('bhDome','btDome').replaceAll('bhTree','btTree').replaceAll('bhLight','btLight');
+     art.insertAdjacentHTML('beforeend','<span>B A B M</span>');
+   }
+   el('Step').innerHTML=(cls?icon(cls):'')+'<span>'+esc(tag)+'</span>';
+   el('Title').textContent=title;el('Text').textContent=copy;el('Progress').hidden=kind!=='step';
+   el('Progress').innerHTML=kind==='step'?steps.map((_,i)=>'<i'+(i<=index?' class="bt-done"':'')+'></i>').join(''):'';
+   el('Close').setAttribute('aria-label',kind==='step'?'Pause guide':'Close guide');
+   footer.replaceChildren();actions.replaceChildren();panel.scrollTop=0;
+   if(!guide.open)guide.showModal();
+   el('Title').focus({preventScroll:true});
+ };
+ function welcome(from){
+   if(guide.open)return;
+   trigger=from||null;wanted='';index=-1;autoOffered=true;
+   const resume=state.status==='paused';
+   paint('welcome',resume?'YOUR BABM GUIDE':'BECOMING A BETTER MUSLIMAH',resume?'Pick up where you left off':'Assalamu alaikum',
+    resume?'Continue with “'+steps[state.index][3]+'” or start again from Home.':'Welcome to BABM. Follow the highlighted buttons to find prayer times, read the Qur’an, meet the community and discover halaal recipes.');
+   const again=button(resume?'Resume guide':'Show me around',()=>go(resume?state.index:0),'bt-primary');
+   actions.append(again);
+   if(resume)actions.append(button('Start again',()=>go(0),'bt-quiet'));
+   footer.append(button('Skip tour',()=>saveAndClose('skipped'),'bt-text'));
+   const small=dom.createElement('span');small.textContent=resume?'Step '+(state.index+1)+' of '+steps.length:steps.length+' short steps · Replay from Home';
+   footer.append(small);
+ }
+ function end(){
+   index=steps.length-1;remember('complete');
+   paint('end','GUIDE COMPLETE','Where would you like to go?','To see these steps again, choose Quick guide on Home or in Settings.','star');
+   const finish=(path)=>{saveAndClose('complete',false);if(current()!==path)location.replace('#'+path);else window.scrollTo({top:0,behavior:'instant'})};
+   actions.append(button('Home',()=>finish('home'),'bt-primary'),button('Explore',()=>finish('explore'),'bt-quiet'));
+   footer.append(button('Stay in the Kitchen',()=>finish('kitchen'),'bt-text'));
+ }
+ function advance(){if(index===steps.length-1)end();else go(index+1)}
+ function openTarget(target){
+   if(index===3||index===6){advance();return}
+   if(index===7){saveAndClose('complete',false);if(target?.matches('a'))target.click();return}
+   const next=target||anchor;
+   saveAndClose('paused',false);
+   next?.click();
+ }
+ function describe(){
+   const s=steps[index];
+   return index===3?(compactNav()?'Tap Explore in the bottom row. ':'Choose Explore on the left. ')+'Use its search box or browse sections for faith, lifestyle and business.':s[4];
+ }
+ function place(scroll=false){
+   if(!guide.open||mode!=='step'||!anchor)return;
+   const w=guide.clientWidth,h=guide.clientHeight,gap=18,pad=12;
+   el('Text').textContent=describe();
+   panel.style.maxHeight='calc(100% - 24px)';
+   const pw=panel.offsetWidth,ph=panel.offsetHeight;
+   const fixed=anchor.closest('#bmDock');
+   const topBar=dom.querySelector('body>header');
+   const safeTop=clamp((topBar?.getBoundingClientRect().bottom||0)+10,pad,Math.min(110,h*.28));
+   const safeBottom=compactNav()?Math.min(h-pad,dock.getBoundingClientRect().top-9):h-pad;
+   if(scroll&&!fixed){
+     const b=anchor.getBoundingClientRect(),available=safeBottom-safeTop;
+     const wish=available>ph+b.height+gap+10?safeTop+Math.min(50,(available-ph-b.height-gap)/2):safeTop;
+     window.scrollBy({top:b.top-wish,behavior:'instant'});
+   }
+   const b=anchor.getBoundingClientRect();
+   if(!b.width||!b.height||b.bottom<0||b.top>=h){spot.hidden=true;el('Shade').hidden=false;panel.style.left='';panel.style.top='';panel.style.transform='';return}
+   const l=clamp(b.left-5,3,w-3),t=clamp(b.top-5,3,h-3),r=clamp(b.right+5,3,w-3),bottom=clamp(b.bottom+5,3,h-3);
+   let x=clamp((l+r-pw)/2,pad,w-pw-pad),y=0;
+   const centre=clamp((t+bottom-ph)/2,pad,h-ph-pad);
+   let fits=true;
+   if(r+gap+pw<=w-pad){x=r+gap;y=centre}
+   else if(l-gap-pw>=pad){x=l-gap-pw;y=centre}
+   else if(bottom+gap+ph<=h-pad)y=bottom+gap;
+   else if(t-gap-ph>=pad)y=t-gap-ph;
+   else {
+    const above=t-gap-pad,below=h-bottom-gap-pad,area=Math.max(above,below);
+    if(area>=170){panel.style.maxHeight=area+'px';y=below>=above?bottom+gap:pad}
+    else fits=false;
+   }
+   el('Shade').hidden=fits;spot.hidden=!fits;
+   if(!fits){panel.style.left='';panel.style.top='';panel.style.transform='';return}
+   Object.assign(spot.style,{left:l+'px',top:t+'px',width:r-l+'px',height:bottom-t+'px',borderRadius:Math.min(28,Math.max(12,parseFloat(getComputedStyle(anchor).borderRadius)||18))+'px'});
+   Object.assign(panel.style,{left:x+'px',top:y+'px',transform:'none'});
+ }
+ function go(n){
+   index=clamp(n,0,steps.length-1);
+   const s=steps[index],id=++ticket;
+   remember('paused',index);wanted=s[0];
+   if(current()!==wanted)location.replace('#'+wanted);
+   paint('step','STEP '+(index+1)+' OF '+steps.length,s[3],describe(),s[2]);
+   if(index>0)actions.append(button('Back',()=>go(index-1),'bt-quiet'));
+   actions.append(button(index===steps.length-1?'Finish':index===3?'Open Explore':index===6?'Open Kitchen':'Next',advance,'bt-primary'));
+   footer.append(button('Skip tour',()=>saveAndClose('skipped'),'bt-text'));
+   if(index!==3&&index!==6&&index!==7){
+    const launch=button(s[5],()=>openTarget(index===4?anchor?.querySelector('[href="#listen"]'):index===5?anchor?.querySelector('[href="#community"]'):anchor),'bt-text');
+    launch.disabled=true;footer.append(launch);
+   }else footer.append(button('Pause',pause,'bt-text'));
+   let attempts=0;
+   function locate(){
+     if(id!==ticket||mode!=='step'||!guide.open)return;
+     if(current()===wanted){
+      const input=wanted==='home'?$('bhSearch'):wanted==='explore'?$('bmSearch'):null;
+      if(input&&input.value){input.value='';input.oninput?.()}
+      const target=dom.querySelector(s[1]);
+      if(target&&target.getClientRects().length){
+        anchor=target;const launch=footer.querySelector('button[disabled]');if(launch)launch.disabled=false;
+        place(true);return;
+      }
+     }
+     if(++attempts<45)requestAnimationFrame(locate);
+   }
+   requestAnimationFrame(locate);
+ }
+ spot.onclick=e=>{
+   if(!anchor)return;
+   const child=[...anchor.querySelectorAll('a,button')].find(a=>{const b=a.getBoundingClientRect();return e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom});
+   if(child||anchor.matches('a,button'))openTarget(child||anchor);
+ };
+ const reposition=()=>{
+   if(mode!=='step')return;
+   cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>place(true));
+ };
+ window.addEventListener('resize',reposition);
+ window.visualViewport?.addEventListener('resize',reposition);
+ dom.fonts?.ready.then(reposition);
+ guide.onkeydown=e=>{
+   if(mode!=='step'||e.ctrlKey||e.altKey||e.metaKey)return;
+   if(e.key==='ArrowRight'){e.preventDefault();advance()}
+   if(e.key==='ArrowLeft'&&index>0){e.preventDefault();go(index-1)}
+ };
+ dom.addEventListener('click',e=>{const b=e.target.closest('[data-bt-open]');if(b){e.preventDefault();welcome(b)}});
+ function offer(){
+   if(guide.open){
+    if((mode==='step'||mode==='end')&&current()!==wanted)saveAndClose('paused',false);
+    else if(mode==='welcome'&&current()!=='home'&&current()!=='settings')saveAndClose('skipped',false);
+    return
+   }
+   dom.querySelectorAll('[data-bt-title]').forEach(n=>n.textContent=state.status==='paused'?'Resume guide':'Quick guide');
+   if(autoOffered||current()!=='home'||dom.querySelector('dialog[open]'))return;
+   const u=new URL(location.href);
+   if(['access_token','error','code','token_hash','type'].some(k=>u.searchParams.has(k)))return;
+   const forced=u.searchParams.get('guide')==='1';
+   if(forced){u.searchParams.delete('guide');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}
+   if(forced||state.status==='new')welcome(null);
+ }
+ window.addEventListener('hashchange',offer);
+ offer();
+}
+installWalkthrough();
+
 })();
 
 </script>
