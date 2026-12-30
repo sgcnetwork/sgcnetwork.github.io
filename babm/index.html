@@ -1056,7 +1056,37 @@ html:has(.bk-sheet[open]){overflow:hidden}
 #bm-hadith .bs-cross{font-size:14px;line-height:1.8;margin-bottom:10px}
 #bm-home .bh-results a{overflow-wrap:anywhere}
 @media(max-width:600px){#bm-hadith .bs-search{flex-wrap:wrap}#bm-hadith .bs-search>div,#bm-hadith .bs-search button{flex-basis:100%}#bm-hadith #bsInput{height:92px}}
-</style></head><body><header>
+</style><style id="babm-rose-garden-2026">
+:root{--bm-bg:#fff7f9;--bm-paper:#fffdfd;--bm-ink:#48263b;--bm-muted:#805b70;--bm-rose:#983e69;--bm-line:#efd7e3;--bm-petal:#f9e2ed;--bn-shadow:0 12px 34px #71364e0d,0 2px 8px #71364e08;--bn-action:linear-gradient(135deg,#b35b86,#84345d)}
+html.bm-dark{--bm-bg:#201620;--bm-paper:#30212d;--bm-ink:#ffeff3;--bm-muted:#e3bfcc;--bm-rose:#ffb4cf;--bm-line:#604354;--bm-petal:#48283c}
+body{background:radial-gradient(ellipse at 5% 0%,var(--bm-petal),transparent 38%),radial-gradient(ellipse at 95% 40%,var(--bm-petal),transparent 36%),var(--bm-bg);background-attachment:fixed}
+body>header{background:var(--bn-glass)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+body>header .brand .mark{box-shadow:0 0 0 4px var(--bm-paper),0 0 0 5px var(--bm-line)}
+.bm-card,.community-post,.community-box,.journal-account,.journal-entry,.intro{border-radius:24px;box-shadow:var(--bn-shadow)}
+.bm-banner,.community-banner,.hero{background:linear-gradient(125deg,var(--bm-paper),var(--bm-petal));border-radius:30px}
+.bm-banner:after{background:repeating-conic-gradient(from 22.5deg,transparent 0deg 20deg,var(--bm-rose) 21deg 22deg,transparent 23deg 45deg);opacity:.10;border-radius:50%;mask-image:radial-gradient(circle,transparent 10%,#000 35%,transparent 70%)}
+#bm-home .bh-main>a{border-radius:32px;box-shadow:0 15px 35px #8d46691a}
+#bm-home .bh-quran{background:linear-gradient(125deg,#fce7ef,#f6c8d8 60%,#e6a6c0)}
+html.bm-dark #bm-home .bh-quran{background:linear-gradient(125deg,#412337,#925474)}
+#bm-home .bh-prayer:before{background:repeating-conic-gradient(from 22.5deg,transparent 0deg 20deg,#b67c502e 21deg 22deg,transparent 23deg 45deg);mask-image:radial-gradient(circle,#000,transparent 72%)}
+#bm-home .bh-welcome h1{letter-spacing:-.045em}
+#bmDock{box-shadow:0 16px 42px #6a284b25,0 0 0 1px var(--bm-paper)}
+.primary,.bm-btn,.bh-action{border-radius:24px;box-shadow:0 5px 14px #8b365b19}
+:where(button,a,input,textarea,select):focus-visible{outline:3px solid var(--bm-rose);outline-offset:3px}
+@keyframes babmPetalEnter{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+@keyframes babmSkyDrift{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@media(prefers-reduced-motion:no-preference){
+.bh-welcome,.bh-main,.bh-caption,#bhPins,.bm-banner,.community-banner,.journal-heading,.bs-intro{animation:babmPetalEnter .48s cubic-bezier(.2,.7,.2,1) both}
+.bh-main{animation-delay:.07s}#bhPins{animation-delay:.14s}
+.bh-sky{animation:babmSkyDrift 7s ease-in-out infinite}
+:where(.bm-card,.community-post,.community-box,.journal-entry,.bk-tile,.bh-main>a,#bhPins a,.bn-dock-item,button){transition:box-shadow .22s ease,translate .22s ease,scale .18s ease,background-color .22s ease,border-color .22s ease}
+:where(button,.bn-dock-item,.bh-main>a,#bhPins a):active{scale:.97}
+@media(hover:hover){:where(.bk-tile,.journal-entry,#bhPins a,.bh-main>a):hover{translate:0 -3px;box-shadow:0 15px 35px #71364e1c}}
+}
+@media(prefers-reduced-motion:reduce){.bh-sky,.bh-welcome,.bh-main,.bh-caption,#bhPins,.bm-banner,.community-banner,.journal-heading,.bs-intro{animation:none!important}html{scroll-behavior:auto}}
+@media(max-width:760px){.bm-card,.community-post,.community-box{border-radius:20px}.bm-banner,.community-banner,.hero{border-radius:24px}#bm-home .bh-main>a{border-radius:25px}}
+</style>
+</head><body><header>
 <a class="brand" href="#home" aria-label="Becoming a Better Muslimah · Home">
 <span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 25C11 20 9 12 16 4C23 12 21 20 16 25ZM16 25C6 25 4 18 3 12C8 12 13 16 16 25ZM16 25C26 25 28 18 29 12C24 12 19 16 16 25ZM9 28Q16 30 23 28"/></svg></span>
 <span><strong>Becoming a Better Muslimah</strong><small>A HEART TURNING TO ALLAH</small></span>
