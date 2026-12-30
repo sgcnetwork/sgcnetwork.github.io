@@ -651,7 +651,12 @@ html.bm-dark .bh-community-meta>summary{color:var(--bm-rose)!important}
  .bh-input>svg{left:12px}
 }
 </style><style id="bm-kitchen-ui">.bc-date{display:flex;flex-direction:column;align-items:flex-start;gap:3px;color:var(--bm-muted);font:500 15px/1.45 'DM Sans',sans-serif;letter-spacing:0;text-transform:none;overflow-wrap:normal}
-.bc-date time{color:var(--bm-ink);font-weight:600}
+.bc-date time{color:var(--bm-muted);font-weight:500;font-size:.94em}
+.bc-hijri strong{color:var(--bm-ink);font-size:1.05em;font-weight:700}
+.bc-label{color:var(--bm-rose);font-size:.82em;letter-spacing:.035em;font-weight:700}
+.bc-date time .bc-label{color:inherit;margin-right:5px}
+.bc-hijri bdi,.bc-hijri strong{white-space:nowrap}
+.bk-week .bc-date .bc-hijri{gap:0 6px}
 .bc-hijri{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 9px}
 .bc-hijri bdi{font:500 19px/1.35 Amiri,serif;color:var(--bm-rose);letter-spacing:0}
 .bc-hijri small{font-size:12px;color:var(--bm-muted)}
@@ -745,29 +750,70 @@ html.bm-dark .bh-community-meta>summary{color:var(--bm-rose)!important}
  }
  const device=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
  const today=(t=Date.now(),z=window.bmPrayerZone?.()||device)=>{
-  const a=fmt('en-GB-u-ca-gregory',z,{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(t));
-  return a.split('/').reverse().join('-');
+  const p=fmt('en-GB',z,{calendar:'gregory',numberingSystem:'latn',day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(new Date(t));
+  return ['year','month','day'].map(k=>p.find(a=>a.type===k).value).join('-');
  };
  const at=d=>new Date(d+'T12:00:00Z');
  const offset=(d,n)=>new Date(+at(d)+n*86400000).toISOString().slice(0,10);
+ // Never format the lunar month number as a Gregorian Date or pass its name to a translator.
+ const months=['Muharram','Safar','Rabi’ al-Awwal','Rabi’ al-Thani','Jumada al-Ula','Jumada al-Thaniyah','Rajab','Sha’ban','Ramadan','Shawwal','Dhul Qa’dah','Dhul Hijjah'];
+ const arabic=['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+ // ICU 78.3 islamic-umalqura. One digit per month from 1 Muharram 1318 AH.
+ // 0 = 29 days, 1 = 30 days. Deterministic even on browsers without an Islamic calendar.
+ const lengths='101101101010010110101101010010101110101001001111010100010111011010001011011010100101101011010101001011010110100101011011'+
+  '010010011101101001001101110100100110110110010101010110101100100110110110001010111010101001011011010100101011101010010101'+
+  '011011001010101011101001001011110100100101110110001010110110100101010110101011001010101110100100101111010010010111011001'+
+  '001011011100100101101101010101001101101010100101101101010010101110100101010110110100100110110110010101010111001010010111'+
+  '010101001011011010100011011101010010101101100101010101101010101010101011010100101011110010010101110101001010110110100101'+
+  '010111001010101011010110100101010111010010101011100101001011101010100101101101010010101101101010010101110101001001110110'+
+  '100010110111010001011011010101010101010110101001010110110100100111011010010011011101001001101110100100110110101010101010'+
+  '110101010100110110110010010111010101001011011010100101011011010010101011101001010101101101001001101101100100101101110001'+
+  '010110110100101010110101101001010101110100100101111010010010111011001001011011010100101011101001100101101011010010101011'+
+  '101010010011110101001001110110100100110110110010101010111001010010111010101001011011010100101011101010010101101100101010'+
+  '101101010101010101011100010010111101001000111101100100011101101010010101101101001010101101011010010101101101001010110110'+
+  '100100111011010010011011011001010101011010101001011101010100101101101010010101101100101010101101010101010101101100101001'+
+  '101110010010101110101001010111010100101011011010010101011010101010101011010110010101011101001001011101100100101110101010'+
+  '010110110101001010110110101001010110111001001101101100100101101101010010101101101010010110101101001010101110100100101111'+
+  '010010010111011001001011011010100101011010101100101011010110010101011101010010011101101001001101110100010110110110010101'+
+  '010110101010010110110101001011011010100101011011010010101101010110010101011011001010011011100100101011101010010011110101'+
+  '001010110110100101010110101010101010101101010100101111010010010111011001001011101010100101101101010010101101101010010101'+
+  '101101001010101110100101010110110010100110110101010011010110101010010111010101000111011010010011011101001001101101010101'+
+  '010101101010101001101011010100101011101010001011110101000110110110100011010111001010101011010110010011011011001001101011'+
+  '100101001011101010100101101101010010101101101001010101110101000101110110100010110111001001011011010100101011010101100101'+
+  '010110110100100111011010010011101101000101101101100010110110101010100110';
+ const origin=Date.UTC(1900,3,30),ms=86400000,starts=[0];
+ for(const flag of lengths)starts.push(starts[starts.length-1]+29+Number(flag));
+ const range=(year,month)=>{
+  const i=(year-1318)*12+month-1;
+  if(!Number.isInteger(i)||month<1||month>12||i<0||i>=lengths.length)return null;
+  return {first:new Date(origin+starts[i]*ms).toISOString().slice(0,10),count:starts[i+1]-starts[i]};
+ };
+ function parts(d){
+  const n=Math.floor((+at(d)-origin)/ms);
+  if(!Number.isFinite(n)||n<0||n>=starts[starts.length-1])return null;
+  let a=0,b=lengths.length;
+  while(b-a>1){const i=(a+b)>>1;if(starts[i]<=n)a=i;else b=i}
+  return {day:n-starts[a]+1,month:a%12+1,year:1318+Math.floor(a/12)};
+ }
  function hijri(d,ar=false){
-  try{
-   const f=fmt(ar?'ar-SA-u-ca-islamic-umalqura-nu-arab':'en-GB-u-ca-islamic-umalqura','UTC',{dateStyle:'long'});
-   if(f.resolvedOptions().calendar!=='islamic-umalqura')return '';
-   return f.format(at(d));
-  }catch{return ''}
+  const p=parts(d);
+  if(!p)return '';
+  const str=p.day+' '+(ar?arabic:months)[p.month-1]+' '+p.year+(ar?' هـ':' AH');
+  return ar?str.replace(/[0-9]/g,n=>'٠١٢٣٤٥٦٧٨٩'[n]):str;
  }
  function day(d=today(),short=false){
   const g=fmt('en-GB-u-ca-gregory','UTC',{weekday:short?undefined:'long',day:'numeric',month:short?'short':'long',year:'numeric'}).format(at(d));
   const h=hijri(d),a=hijri(d,true);
-  return '<span class="bc-date"><time datetime="'+d+'">'+g+'</time>'+
-  (h?'<span class="bc-hijri"><span>'+h+'</span>'+(a?'<bdi dir="rtl" lang="ar">'+a+'</bdi>':'')+'<small title="Umm al-Qura estimate. Your local moon sighting may differ.">Est.</small></span>':'<span>Check your local Hijri calendar</span>')+'</span>';
+  return '<span class="bc-date" dir="ltr">'+
+  (h?'<span class="bc-hijri notranslate" translate="no"><span class="bc-label">Hijri</span><strong>'+h+'</strong><bdi dir="rtl" lang="ar">'+a+'</bdi><small title="Umm al-Qura estimate. Your local moon sighting may differ.">Est.</small></span>':'<span>Check your local Hijri calendar</span>')+
+  '<time datetime="'+d+'"><span class="bc-label">Gregorian</span> '+g+'</time></span>';
  }
- const note=(d)=>{const a=hijri(d,true);return a?' · ⁧'+a+'⁩ (est.)':''};
+ const note=d=>{const h=hijri(d);return h?' · '+h+' ⁧'+hijri(d,true)+'⁩ (est.)':''};
  const stamp=(t)=>note(today(new Date(t),device));
  const week=(d=today())=>offset(d,-((at(d).getUTCDay()+6)%7));
- window.babmDates={today,offset,hijri,day,note,stamp,week};
+ window.babmDates={today,offset,hijri,day,note,stamp,week,parts,months,arabic,range};
 })();
+
 </script></head><body><header>
 <a class="brand" href="#home" aria-label="Becoming a Better Muslimah · Home">
 <span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 25C11 20 9 12 16 4C23 12 21 20 16 25ZM16 25C6 25 4 18 3 12C8 12 13 16 16 25ZM16 25C26 25 28 18 29 12C24 12 19 16 16 25ZM9 28Q16 30 23 28"/></svg></span>
@@ -1298,14 +1344,8 @@ function prepare(){
  cities=locations.filter(x=>zoneValid(x[2])).map(([lat,lng,zone,cc,name])=>({lat,lng,zone,name:(name||zone.split('/').pop().replaceAll('_',' '))+', '+(country?.of(cc)||cc)})).sort((a,b)=>a.name.localeCompare(b.name));
 zones=[...new Set([device,'UTC',...cities.map(x=>x.zone),...(Intl.supportedValuesOf?.('timeZone')||[])])].sort();
 }
-const calendars=new Map();
-function calendar(t,z){
- if(!calendars.has(z))calendars.set(z,new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:z}));
- return calendars.get(z).format(t).split('/').reverse().join('-');
-}
-function hijri(d){
- try{return new Intl.DateTimeFormat('en-GB-u-ca-islamic-umalqura',{dateStyle:'long',timeZone:'UTC'}).format(utc(d))}catch{return 'Check your local Hijri calendar'}
-}
+const calendar=(t,z)=>babmDates.today(t,z);
+const hijri=d=>babmDates.hijri(d);
 // Apparent solar longitude and right ascension at the event, iterated in UTC.
 function solar(t){
  const n=t/day-10957.5, g=357.529+0.98560028*n, l=280.459+0.98564736*n;
@@ -1419,7 +1459,7 @@ function planHeader(today,d,times,time,p){
  ${field('Days of fasting',`<select id="bfLength">${[29,30].map(x=>option(x,x,state.length)).join('')}</select>`)}
  </div></div>
  <div class="bm-card"><div class="bm-kicker">Daily plan</div>${babmDates.day(d)}
- ${field('Choose a day',`<select id="bfDay">${Array.from({length:state.length},(_,j)=>{const x=add(state.start,j);return option(x,'Day '+(j+1)+' · '+longDate(x),d)}).join('')}</select>`)}
+ ${field('Choose a day',`<select id="bfDay">${Array.from({length:state.length},(_,j)=>{const x=add(state.start,j);return option(x,'Day '+(j+1)+' · '+hijri(x)+' · '+longDate(x),d)}).join('')}</select>`)}
  ${p?`<p>${escape(p.name)} · ${escape(p.zone)} · ${methods[state.method][0]}</p>
  <div class="bf-clock"><div>Fajr · end Suhoor<strong>${time(a[0],d)}</strong></div><div>Maghrib · Iftar<strong>${time(a[4],d)}</strong></div></div>
  <p class="bm-note">${note}</p>`:'<p>Set your location below for estimated Fajr and Iftar times.</p>'}
@@ -1447,15 +1487,24 @@ function track(d,ramadan){
  const labels=['Fajr','Dhuhr','Asr','Maghrib','Isha','Qur’an','Fasting','Taraweeh','Charity','Morning adhkar','Evening adhkar'];
  return `<div class="bm-card"><div class="bm-kicker">My ibadah</div>${babmDates.day(d)}
  <h3>My day</h3>
- ${ramadan?'':field('Tracker date',`<input id="bfDay" type="date" value="${d}" min="1901-01-01" max="2099-12-31">`)}
+ ${ramadan?'':field('Choose a Gregorian date',`<input id="bfDay" type="date" value="${d}" min="1901-01-01" max="2099-12-31">`)}
  <p class="bm-note bf-storage">Your location, counter and ticks are saved for this tab only. Clear them before sharing your device.</p>
  <div class="bf-checks">${labels.map((x,i)=>`<label><input type="checkbox" data-practice="${i}" ${state.checks[d]?.[i]?'checked':''}>${x}</label>`).join('')}</div>
  <p><span id="bfProgress" role="status"></span></p>
  <button class="bf-quiet" id="bfClear">Clear tab data</button></div>`;
 }
+function monthPicker(today){
+ const {year,month}=babmDates.parts(today);
+ return `<div class="bf-fields">
+ ${field('View by', '<select id="bfCalendar"><option value="hijri">Islamic month</option><option value="gregorian">Gregorian month</option></select>')}
+ <label id="bfLunarBox">Islamic month<select translate="no" class="notranslate" id="bfLunar">${babmDates.months.map((m,i)=>option(i+1,m+' · '+babmDates.arabic[i],month)).join('')}</select></label>
+ <label id="bfYearBox">Hijri year<select id="bfYear">${Array.from({length:206},(_,i)=>option(i+1318,(i+1318)+' AH',year)).join('')}</select></label>
+ <label id="bfCivilBox" hidden>Gregorian month<input id="bfMonthInput" type="month" min="1901-01" max="2099-12" value="${today.slice(0,7)}"></label>
+ </div><h3 id="bfCaption" class="notranslate" translate="no"></h3>`;
+}
 function tableBox(ramadan,today,p){
  return `<details class="bm-card" id="bfMonth"><summary>${ramadan?'Ramadan planner':p?'Monthly timetable &amp; Hijri calendar':'Monthly Hijri calendar'} · Download CSV</summary>
- ${ramadan?'':field('Calendar month',`<input id="bfMonthInput" type="month" min="1901-01" max="2099-12" value="${today.slice(0,7)}">`)}
+ ${ramadan?'':monthPicker(today)}
  <p class="bm-note">${p?escape(p.name)+' · '+escape(p.zone)+' · '+methods[state.method][0]+' · '+(state.asr===1?'Shafi’i':'Hanafi')+' Asr. ':''}Dates are estimates. Scroll across for more. +1 indicates the following day.</p>
  <div id="bfTable" class="bf-wrap" tabindex="0"></div>
  <p><button id="bfDownload" class="bm-btn">Download CSV</button></p></details>`;
@@ -1482,7 +1531,7 @@ function show(root,page,selected){
  <div class="bm-card"><div class="bm-kicker">Digital tasbeeh</div><h3>Count at your own pace</h3><p class="bm-note">Tap the number to add one.</p>
  <div class="bm-row"><button class="bm-btn bf-tally" id="bfCount" aria-label="Add one to tasbeeh"></button><button class="bf-quiet" id="bfUndo">Undo</button><button class="bf-quiet" id="bfReset">Reset</button></div></div>
  <div class="bm-row"><a href="${ramadan?'#salaah':'#ramadan'}">${ramadan?'Daily Salaah':'Ramadan 2027'}</a> <a href="#journal">Open journal</a></div>
- <details class="bm-card"><summary>How estimates work</summary><p>City centres are approximate. The list includes locations from the IANA time zone database. GPS or exact coordinates improve the location. Solar noon includes one extra minute for Dhuhr. Sunrise and sunset use a level horizon at −0.833°. No high-latitude substitutions are made. Hijri dates follow your browser’s Umm al-Qura calendar for the daytime.</p>
+ <details class="bm-card"><summary>How estimates work</summary><p>City centres are approximate. The list includes locations from the IANA time zone database. GPS or exact coordinates improve the location. Solar noon includes one extra minute for Dhuhr. Sunrise and sunset use a level horizon at −0.833°. No high-latitude substitutions are made. Hijri dates use the Umm al-Qura calendar for the daytime. Local moon sightings can differ.</p>
  <p>${reference('https://aa.usno.navy.mil/faq/sun_approx','Solar calculations')} · ${reference('https://praytimes.org/docs/methods','Fajr and Isha methods')} · ${reference('https://www.timeanddate.com/holidays/south-africa/ramadan-begins','Provisional Ramadan date')}</p></details>`;
  root.replaceChildren(host);
  const redraw=(s=d)=>{save();show(root,page,s)};
@@ -1536,19 +1585,26 @@ function show(root,page,selected){
 
  const refreshTable=()=>{
   if(!q('Month').open)return;
-  const value=q('MonthInput')?.value;
-  if(!ramadan&&(!/^\d{4}-(0[1-9]|1[012])$/.test(value)||value<'1901-01'||value>'2099-12')){
+  const lunar=!ramadan&&q('Calendar').value!=='gregorian';
+  const year=+q('Year')?.value, month=+q('Lunar')?.value;
+  const period=lunar?babmDates.range(year,month):null;
+  if(!ramadan){
+   q('CivilBox').hidden=lunar;q('YearBox').hidden=q('LunarBox').hidden=!lunar;
+   q('Caption').textContent=period?babmDates.months[month-1]+' '+year+' AH · '+babmDates.arabic[month-1]:'';
+  }
+  const value=period?babmDates.months[month-1].replace(/[^a-z]/gi,'')+'-'+year+'-AH':q('MonthInput')?.value;
+  if(!ramadan&&!period&&(!/^\d{4}-(0[1-9]|1[012])$/.test(value)||value<'1901-01'||value>'2099-12')){
    q('Table').textContent='Enter a month in YYYY-MM format from 1901 to 2099.';q('Download').disabled=true;return;
   }
   q('Download').disabled=false;
-  const first=ramadan?state.start:value+'-01';
-  const count=ramadan?state.length:new Date(Date.UTC(+value.slice(0,4),+value.slice(5,7),0)).getUTCDate();
+  const first=ramadan?state.start:period?period.first:value+'-01';
+  const count=ramadan?state.length:period?period.count:new Date(Date.UTC(+value.slice(0,4),+value.slice(5,7),0)).getUTCDate();
   const labels=['Gregorian','Hijri (est.)','Hijri · العربية',...(ramadan?['Day','Reading']:[]),...(p?names:[]),...(ramadan?['Fast','Taraweeh','Charity']:[])];
   const rows=Array.from({length:count},(_,i)=>{
    const x=add(first,i), checks=state.checks[x]||{};
    return [x,hijri(x),babmDates.hijri(x,true),...(ramadan?[i+1,reading(i)]:[]),...(p?times(x).map(t=>time(t,x)):[]),...(ramadan?[6,7,8].map(v=>checks[v]?'Yes':''):[])];
   });
-  const row=(values,tag)=>'<tr>'+values.map(v=>'<'+tag+'>'+escape(v)+'</'+tag+'>').join('')+'</tr>';
+  const row=(values,tag)=>'<tr>'+values.map((v,i)=>'<'+tag+(tag==='td'&&(i===1||i===2)?' class="notranslate" translate="no"'+(i===2?' lang="ar" dir="rtl"':''):'')+'>'+escape(v)+'</'+tag+'>').join('')+'</tr>';
   q('Table').innerHTML='<table><thead>'+row(labels,'th')+'</thead><tbody>'+rows.map(r=>row(r,'td')).join('')+'</tbody></table>';
   q('Download').onclick=()=>{
    const top=p?['Estimates',z,methods[state.method][0],(state.asr===1?'Shafi’i':'Hanafi')+' Asr','Verify locally']:['Estimated dates'];
@@ -1556,7 +1612,7 @@ function show(root,page,selected){
   };
  };
  q('Month').ontoggle=refreshTable;
- if(!ramadan)q('MonthInput').onchange=refreshTable;
+ if(!ramadan)for(const key of ['MonthInput','Calendar','Year','Lunar'])q(key).onchange=refreshTable;
  host.addEventListener('change',e=>{if(e.target.matches('[data-practice]'))refreshTable()});
  const sequence=p&&!ramadan?[-1,0,1].flatMap(i=>times(add(today,i)).map((t,k)=>({i,t,k}))).filter(a=>a.k!==1&&a.t).sort((a,b)=>a.t-b.t):[];
  let last=0,next=null;
