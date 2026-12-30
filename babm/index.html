@@ -1022,6 +1022,26 @@ html:has(.bk-sheet[open]){overflow:hidden}
  #bm-hadith .bs-card h3{font-size:21px}
 }
 @media(max-width:380px){#bm-hadith .bs-search{flex-wrap:wrap}#bm-hadith .bs-search>div,#bm-hadith .bs-search button{flex-basis:100%}}
+#bm-fiqh{max-width:1020px}
+#bm-fiqh .bm-banner{padding:clamp(18px,3vw,34px)}
+#bm-fiqh .bm-banner p{max-width:770px}
+#bm-fiqh h1 em,#bm-fiqh a,#bm-fiqh h3,#bm-hadith .bs-fiqh{color:var(--bm-rose)}
+#bm-fiqh .bm-btn{color:white}
+#bm-fiqh button{min-height:45px;font-size:15px;padding:10px 16px}
+#bm-fiqh button[aria-pressed=true]{background:var(--bn-action);color:white;border-color:transparent}
+#bm-fiqh .bf-schools{margin:18px 0}
+#bm-fiqh input{margin-top:6px}
+#bm-fiqh .bfiCols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px}
+#bm-fiqh .bfiCols section{background:var(--bm-bg);border-radius:17px;padding:20px;min-width:0}
+#bm-fiqh .bfiCols section+section{background:#faf2df;color:#553923}
+#bm-fiqh .bfiCols section+section :is(a,h3){color:#77431b}
+.bm-dark #bm-fiqh .bfiCols section+section{color:#ffefd8;background:#422f26}
+.bm-dark #bm-fiqh .bfiCols section+section :is(a,h3){color:#ffdcab}
+#bm-fiqh .bfiCols p{margin:8px 0;line-height:1.7}
+#bm-fiqh a:not(.bm-btn),#bm-hadith .bs-fiqh{display:inline-flex;align-items:center;min-height:42px;font-weight:600;text-underline-offset:4px;font-size:14px;margin-right:10px}
+#bm-fiqh .bfiLinks{margin-bottom:0}
+#bm-fiqh .bfiLinks button{margin-left:auto}
+@media(max-width:560px){#bm-fiqh .bm-row{gap:5px}#bm-fiqh button{padding:8px 11px;font-size:14px}#bm-fiqh .bfiCols section{padding:15px}#bm-fiqh .bfiLinks button{margin-left:0}}
 </style></head><body><header>
 <a class="brand" href="#home" aria-label="Becoming a Better Muslimah · Home">
 <span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 25C11 20 9 12 16 4C23 12 21 20 16 25ZM16 25C6 25 4 18 3 12C8 12 13 16 16 25ZM16 25C26 25 28 18 29 12C24 12 19 16 16 25ZM9 28Q16 30 23 28"/></svg></span>
@@ -4256,7 +4276,7 @@ const pdf='https://sgcnetwork.co.za/business-course/From-Idea-to-Income.pdf';
 window.bmShare=async(title,url)=>{try{if(navigator.share)await navigator.share({title,url});else{await navigator.clipboard.writeText(url);toast('Link copied')}}catch(e){if(e.name!=='AbortError')prompt('Copy this link',url)}};
 const host=$('communityPage'),hub=$('babm-page-explore'),profile=$('bmProfile');
 const add=(id,label)=>{const s=dom.createElement('section');s.className='bm-page';s.hidden=true;s.id='bm-'+id;s.setAttribute('aria-label',label);host.before(s);return s};
-const pages=Object.fromEntries(Object.entries({home:'Home',salaah:'Salaah',ramadan:'Ramadan',listen:'BABM Listen',business:'Business Hub',wellness:'Herbal wellness',kitchen:'Halaal Kitchen',hadith:'Qur’an & Sahih Hadith',events:'Events',directory:'Businesses',review:'Moderation',settings:'Settings'}).map(([id,title])=>[id,add(id,title)]));
+const pages=Object.fromEntries(Object.entries({home:'Home',salaah:'Salaah',ramadan:'Ramadan',listen:'BABM Listen',business:'Business Hub',wellness:'Herbal wellness',kitchen:'Halaal Kitchen',hadith:'Qur’an & Sahih Hadith',fiqh:'Everyday fiqh',events:'Events',directory:'Businesses',review:'Moderation',settings:'Settings'}).map(([id,title])=>[id,add(id,title)]));
 const banner=(k,h,p='')=>`<div class="bm-banner"><span class="bm-kicker">${k}</span><h1>${h}</h1>${p?'<p>'+p+'</p>':''}</div>`;
 const money=n=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(n);
 // All destinations share native links, including back/forward, deep links and open in new tab.
@@ -4301,6 +4321,12 @@ $('bmDark').onclick=()=>{write('bm-night',!read('bm-night',false));dark()};dark(
 const tourButton=`<button type="button" data-bt-open aria-haspopup="dialog">${icon('explore')}<span data-bt-title>Quick guide</span></button>`;
 // Topic suggestions point to passages. Displayed text always comes from its edition.
 const topicMap=[
+ ['Wudu','wudu|wudhu|wudoo|wudhoo|ablution|ablutions|وضوء','5:6 4:43','6264 3368'],
+ ['Asr','asr|asr prayer|عصر','2:238 4:103','4198 6261'],
+ ['Ghusl','ghusl|ghusal|ritual bath|غسل','5:6 4:43','3310'],
+ ['Fatiha','fatiha|fatihah|al fatiha|al fatihah|الفاتحة','1:1 1:2 1:3 1:4 1:5 1:6 1:7','5378'],
+ ['Fajr','fajr|subh|dawn prayer|فجر','17:78 24:58','5435 4198'],
+
  ['Patience','sabr|sabar|patience|patient|steadfast|steadfastness|صبر','2:153 2:155 2:156 2:157 3:200','3295 5492'],
  ['Marriage','marriage|marry|married|marrying|nikah|nikaah|wife|wives|husband|husbands|spouse|spouses|marital|زواج','30:21 4:19 2:187 24:32 25:74','3071 6220'],
  ['Anxiety','anxiety|anxious|stress|worry|worried|mental health|distress|depression|depressed|overwhelmed|fear|afraid|قلق','13:28 2:286 94:5 94:6 12:86','3701 10841'],
@@ -4385,6 +4411,98 @@ function rankEntries(list,a){
  return hits.sort((a,b)=>b.score-a.score).map(o=>o.e);
 }
 
+const fiqhSources={"sf4":"https://seekersguidance.org/answers/can-a-shafii-pray-dhuhr-after-its-time-ends-but-before-hanafi-asr/","pr7":"https://seekersguidance.org/answers/hanafi-fiqh/why-does-the-hanafi-school-differ-regarding-the-prayer-times/","pr3":"https://seekersguidance.org/answers/hanafi-fiqh/the-hanafi-asr-time/","pr0":"https://seekersguidance.org/answers/prayer-shafii-fiqh/what-is-the-best-way-to-pray-witr/","pr1":"https://seekersguidance.org/answers/hanafi-fiqh/do-i-need-to-repeat-the-witr-prayers-that-i-have-been-doing-as-one-raka-for-a-long-time/","pr4":"https://seekersguidance.org/answers/prayer-shafii-fiqh/must-i-make-up-missed-witr-prayers/","sa2":"https://seekersguidance.org/answers/prayer/reciting-the-fatiha-behind-the-imam/","sa4":"https://seekersguidance.org/answers/hanafi-fiqh/reciting-the-fatiha-behind-the-imam-ruling-maintaining-concentration/","fq0":"https://seekersguidance.org/answers/shafii-fiqh/reciting-the-fajr-qunut-behind-the-imam-in-shafii-fiqh/","fq1":"https://seekersguidance.org/answers/hanafi-fiqh/what-is-the-hanafi-position-on-performing-the-qunut-al-nazila-calamity-supplication/","wu4":"https://seekersguidance.org/answers/shafii-fiqh/is-there-a-solution-to-nullifying-wudu-when-touching-my-wife/","wu7":"https://seekersguidance.org/answers/hanafi-fiqh/q-do-the-following-break-ones-ablution-smoking-breastfeeding-nakednesskissing-the-opposite-gender/","sh0":"https://seekersguidance.org/answers/shafii-fiqh/does-bleeding-invalidate-wudu-ablution/","wu5":"https://seekersguidance.org/answers/hanafi-fiqh/when-does-bleeding-nullify-the-ritual-ablution/","gs5":"https://seekersguidance.org/answers/purity-shafii-fiqh/what-are-the-requirements-of-an-obligatory-purificatory-bath/","ha0":"https://seekersguidance.org/answers/hanafi-fiqh/the-ritual-bath-ghusl-obligatory-recommended-and-disliked-acts/","fa0":"https://seekersguidance.org/answers/shafii-fiqh/fiqh-fasting-ramadan-according-school-imam-shafii/","fa6":"https://seekersguidance.org/answers/general-counsel/the-complete-guide-to-fasting/","men5":"https://seekersguidance.org/answers/hanafi-fiqh/should-a-woman-fast-during-her-menstruation/","fa1":"https://seekersguidance.org/answers/hanafi-fiqh/fasting-intention/"};
+const fiqhTopics=[
+ ['asr','Salaah','When does Asr begin?','asr prayer salah shadow dhuhr zuhr time العصر','Asr',
+ 'Measure from the shortest shadow at midday. Asr starts when the shadow has grown by the object’s height. BABM calls this “one shadow”.','sf4 pr7',
+ 'BABM uses Imam Abu Hanifa’s two-shadow calculation. His students Abu Yusuf and Muhammad also recognised the earlier one-shadow time. Follow the guidance of your local scholars.','pr3 pr7'],
+ ['witr','Salaah','How many rak‘ahs are in Witr?','isha witr prayer night rakaat rakats tahajjud وتر','Witr',
+ 'Witr is an emphasised Sunnah. One rak‘ah meets the minimum. A recommended way to pray three is to finish two with salaam, then pray one separately.','pr0 pr4',
+ 'Witr is wajib (necessary) and consists of three rak‘ahs. When praying on your own, complete the three together with the final salaam at the end.','pr1'],
+ ['fatiha','Salaah','Do I recite Al-Fatihah behind the imam?','surah fatiha fatihah imam congregation jamaat prayer silent loud recitation الفاتحة','Fatiha',
+ 'If you joined in time for the full rak‘ah, quietly recite Al-Fatihah yourself, even in an audible prayer. You can use the imam’s pause or recite as he recites. Late arrivals have separate rules.','sa2',
+ 'As a follower, listen when the imam recites aloud. In a silent rak‘ah, remain quiet during the recitation. The imam’s recitation covers the congregation.','sa4'],
+ ['qunut','Salaah','Is Qunut part of the regular Fajr prayer?','fajr qunut qunoot subh dawn dua duaa prayer قنوت','Fajr',
+ 'It is recommended after rising from bowing in the second rak‘ah. Missing it leaves the prayer valid. The school recommends the prostrations of forgetfulness for this omission.','fq0',
+ 'Regular Fajr has no daily Qunut. Qunut al-Nazilah is a separate supplication during a calamity. The linked answer also covers following an imam who recites Qunut.','fq1'],
+ ['contact','Purification','Does holding my spouse’s hand break wudu?','touch touching spouse husband wife hands skin wudhu wudu wudoo wudhoo ablution وضوء','Wudu',
+ 'In the relied-upon view, direct skin contact between spouses breaks wudu for both. Holding hands through a glove avoids direct skin contact.','wu4',
+ 'Ordinary hand contact with your spouse leaves wudu intact. If there is a separate cause, such as a discharge, its own rules apply.','wu7'],
+ ['bleeding','Purification','Does a cut on my finger break wudu?','blood bleeding cut scratch wound wudu wudhu wudhoo nosebleed ablution وضوء','Wudu',
+ 'Blood from a cut on the skin does not break wudu. Cleaning blood before prayer is a separate issue. This answer concerns an external wound.','sh0',
+ 'Check whether the blood moved beyond the cut or would have done so if left unwiped. Flowing blood breaks wudu. A small spot that stays at its point of origin does not.','wu5'],
+ ['ghusl','Purification','What must I wash during ghusl?','ghusl ghusal bath shower purification janabah water nose mouth غسل','Ghusl',
+ 'Intend the obligatory purification as you begin washing. Water must reach all hair, roots and external skin. Rinsing the mouth and nose is recommended.','gs5',
+ 'Rinse the mouth and nose and wash the whole body. Make sure the water reaches the roots of the hair. The source explains the rules for braided hair.','ha0'],
+ ['intention','Fasting','When do I intend each Ramadan fast?','ramadan fasting fast niyyah niyah suhoor sehri intention dawn fajr ramadaan رمضان نية','Intentions',
+ 'Each night between Maghrib and Fajr, intend in your heart to keep the next day’s obligatory Ramadan fast. Each day has its own intention.','fa0',
+ 'Intend each day, preferably the night before. For a current Ramadan fast, you may still intend before the midpoint between Fajr and Maghrib if nothing has broken the fast since dawn. Make-up fasts have a different deadline.','fa6'],
+ ['qada','Fasting','When should I intend a make-up fast?','make up missed fast qada qadha fasting intention niyyah ramadan ramadaan قضاء','Fasting',
+ 'Decide in your heart during the previous night that you are making up a missed obligatory Ramadan fast. Complete the intention before Fajr begins.','fa0',
+ 'For a make-up fast, specify the missed Ramadan fast in your intention before Fajr. The later deadline for a fast within Ramadan does not apply here.','fa6'],
+ ['period','Fasting','What if my period starts before Maghrib?','menstruation fast period periods hayd haid haidh haiz menses ramadan fasting women iftar ramadaan حيض','Fasting',
+ 'If menstruation begins before sunset, even close to iftar, that day’s fast does not count. Make up that day after Ramadan.','fa0',
+ 'A Ramadan fast interrupted by menstruation must be made up later. There is no additional expiation for this. Ask a scholar if you are unsure whether bleeding counts as menstruation.','fa6 men5'],
+ ['forgetting','Fasting','I forgot I was fasting and drank water. What now?','forget forgetful forgot ate eat drink water drank eating iftar ramadan fasting fast mistake صوم','4525',
+ 'If you genuinely forgot you were fasting, stop drinking when you remember and continue your fast. This differs from remembering the fast but misunderstanding a rule.','fa0',
+ 'Continue the fast once you remember. Food or drink taken while you had forgotten the fast does not invalidate it. Making a mistake about the time of sunset is a different situation.','fa6'],
+ ['spoken','Fasting','Must I say my intention out loud?','niyyah niyah intention heart spoken words verbal fasting ramadan fast ramadaan نية','Intentions',
+ 'The intention belongs in the heart. You can express it in words, but a memorised formula is unnecessary. Be clear in your heart which obligatory fast you are keeping.','fa0',
+ 'The decision in your heart is sufficient. You do not need to pronounce an Arabic formula. The time by which you must decide depends on which fast you are observing.','fa6']
+];
+const fiqhFind=value=>{
+ const words=cleanText(value).split(' ').filter(x=>x.length>1&&!('what how are can does do the it is in on if my by to at during when about an of for and with have from before shafi shafii hanafi fiqh school madhhab'.split(' ').includes(x)));
+ if(!words.length)return value.trim()?[]:fiqhTopics;
+ const rows=fiqhTopics.map(t=>{
+  const key=' '+cleanText(t[1]+' '+t[2]+' '+t[3])+' ';
+  return [t,words.filter(x=>key.includes(' '+x+' ')||x.length>=4&&key.includes(x)).length];
+ });
+ const best=Math.max(...rows.map(r=>r[1]));
+ return rows.filter(r=>r[1]&&r[1]===best).map(r=>r[0]);
+};
+function fiqh(root){
+ let [,school,slug]=location.hash.slice(1).split('/');
+ if(!['shafi','hanafi','both'].includes(school))school='both';
+ let category='All topics';
+ const topic=fiqhTopics.find(t=>t[0]===slug);
+ const options=(names,key)=>names.map(([value,label])=>`<button type="button" data-${key}="${value}">${label}</button>`).join('');
+ root.innerHTML=`<div class="bm-banner"><a class="bm-kicker" href="#explore">‹ Explore &nbsp; / &nbsp; Faith &amp; learning</a>
+ <h1>Everyday <em>fiqh</em></h1><p>Read one school or compare both. These summaries link to scholarly answers from SeekersGuidance. For a personal ruling, ask a qualified scholar who knows your circumstances.</p>
+ <div role="group" aria-label="Choose a school" class="bm-row bf-schools">${options([['both','Compare both'],['shafi','Shafi‘i'],['hanafi','Hanafi']],'school')}</div>
+ <label for="bfiFind">Find a question</label><input type="search" id="bfiFind" maxlength="100" placeholder="Try Asr, wudu or fasting" autocomplete="off">
+ </div>
+ <div role="group" aria-label="Fiqh topics" class="bm-row">${options(['All topics','Salaah','Purification','Fasting'].map(n=>[n,n]),'category')}</div>
+ <p class="bm-note" role="status" id="bfiCount"></p><div id="bfiList"></div>
+ <a class="bm-btn" href="#hadith/search">Search the Qur’an &amp; Sahih Hadith</a>`;
+ const input=$('bfiFind');let selected=topic;
+ function ruling(name,body,refs){
+  return `<section><h3>${name}</h3><p>${esc(body)}</p>${refs.split(' ').map((id,i)=>`<a href="${fiqhSources[id]}" target="_blank" rel="noopener noreferrer">${i?'Further reading':'SeekersGuidance'} ↗</a>`).join(' ')}</section>`;
+ }
+ function draw(){
+  const items=selected?[selected]:fiqhFind(input.value).filter(t=>category==='All topics'||category===t[1]);
+  root.querySelectorAll('[data-school],[data-category]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.school===school||b.dataset.category===category)));
+  $('bfiCount').textContent=items.length?items.length+(items.length===1?' question':' questions')+' · '+({both:'Both schools',shafi:'Shafi‘i',hanafi:'Hanafi'})[school]:'No matching questions. Try wudu, Fajr or Ramadan.';
+  $('bfiList').innerHTML=items.map(([id,group,title,tags,term,s,ss,h,hs])=>`<article class="bm-card">
+    <div class="bm-kicker">${group}</div><h2>${esc(title)}</h2><div class="bfiCols">
+    ${school==='hanafi'?'':ruling('Shafi‘i',s,ss)}${school==='shafi'?'':ruling('Hanafi',h,hs)}</div>
+    <div class="bm-row bfiLinks"><a href="#${studyPath(term)}">Related Qur’an &amp; Hadith</a>${id==='asr'?'<a href="#salaah">Prayer times</a>':''}<button type="button" data-share-fiqh="${id}">Share question</button></div>
+  </article>`).join('');
+ }
+ function update(){
+  history.replaceState(history.state,'','#fiqh/'+school+(selected?'/'+selected[0]:''));draw();
+ }
+ input.value=topic?.[2]||'';
+ input.oninput=()=>{category='All topics';selected=null;update()};
+ root.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.school){school=b.dataset.school;update()}
+  else if(b.dataset.category){category=b.dataset.category;input.value='';selected=null;update()}
+  else if(b.dataset.shareFiqh)window.bmShare('BABM · Everyday fiqh','https://babm.sgcnetwork.co.za/#fiqh/'+school+'/'+b.dataset.shareFiqh);
+ };
+ draw();
+}
+
+
 const sahihIds=[1751,2750,2751,2752,2753,2754,2755,2756,2758,2759,2933,2934,2935,2936,2937,2938,2939,2940,2941,2943,2944,2945,2946,2947,2948,2949,2950,2951,2952,2953,2954,2955,2956,2957,2958,2959,2960,2961,2962,2963,2964,2965,2966,2967,2968,2969,2970,2971,2972,2973,2974,2975,2976,2977,2978,2979,2980,2981,2982,2983,2984,2985,2986,2987,2988,2989,2990,2991,2992,2993,2994,2995,2996,2997,2998,2999,3000,3001,3002,3003,3004,3005,3006,3007,3008,3009,3010,3011,3012,3013,3014,3015,3016,3017,3018,3020,3021,3022,3023,3024,3025,3026,3028,3029,3030,3031,3033,3034,3035,3036,3037,3038,3039,3040,3042,3043,3044,3046,3047,3049,3051,3052,3053,3054,3055,3056,3059,3060,3061,3062,3063,3064,3065,3067,3069,3070,3071,3072,3073,3075,3076,3078,3079,3080,3081,3082,3083,3084,3085,3086,3087,3088,3089,3090,3095,3096,3097,3098,3099,3101,3102,3103,3104,3105,3106,3107,3108,3109,3110,3111,3112,3114,3115,3116,3117,3118,3119,3120,3121,3123,3124,3125,3126,3127,3128,3130,3131,3132,3133,3135,3136,3138,3139,3140,3141,3142,3143,3144,3145,3148,3150,3152,3153,3154,3155,3156,3157,3160,3161,3162,3165,3167,3174,3175,3177,3180,3184,3185,3194,3219,3220,3226,3227,3228,3229,3231,3232,3236,3260,3261,3262,3267,3272,3276,3279,3284,3285,3288,3290,3293,3295,3298,3303,3305,3306,3307,3309,3310,3311,3313,3316,3317,3324,3325,3327,3328,3330,3331,3332,3336,3337,3339,3341,3342,3344,3345,3347,3348,3351,3353,3354,3355,3356,3358,3359,3360,3361,3362,3364,3365,3366,3367,3368,3369,3370,3372,3373,3376,3377,3379,3380,3383,3384,3386,3387,3388,3389,3390,3393,3395,3396,3402,3406,3407,3409,3410,3413,3414,3415,3416,3417,3418,3419,3420,3421,3422,3433,3435,3436,3437,3438,3439,3440,3441,3443,3444,3445,3446,3447,3448,3449,3450,3455,3456,3461,3462,3463,3464,3466,3467,3469,3470,3473,3475,3476,3477,3478,3479,3480,3481,3483,3484,3485,3493,3496,3502,3503,3504,3506,3507,3508,3512,3516,3517,3518,3520,3528,3529,3530,3532,3533,3534,3535,3537,3538,3539,3546,3552,3553,3554,3556,3557,3558,3559,3561,3563,3564,3565,3566,3569,3570,3571,3572,3573,3574,3575,3576,3578,3579,3580,3581,3583,3584,3585,3586,3588,3589,3591,3592,3594,3596,3597,3598,3599,3600,3601,3602,3607,3621,3624,3625,3628,3633,3636,3645,3652,3653,3655,3656,3658,3667,3686,3688,3689,3695,3696,3697,3698,3700,3701,3702,3703,3704,3705,3706,3707,3709,3710,3711,3713,3714,3715,3716,3718,3719,3720,3727,3728,3729,3730,3731,3732,3733,3734,3736,3737,3738,3741,3743,3745,3753,3754,3755,3756,3757,3758,3762,3768,3769,3770,3772,3773,3775,3776,3777,3778,3779,3785,3795,3850,3852,3853,3854,3855,3861,3863,3864,3866,3868,3876,3880,3885,3908,3910,3911,3915,3916,3917,4176,4177,4178,4179,4180,4181,4182,4183,4186,4187,4188,4189,4192,4193,4194,4195,4196,4198,4200,4201,4202,4204,4205,4206,4209,4211,4217,4219,4220,4221,4222,4223,4224,4225,4226,4227,4228,4230,4231,4232,4233,4234,4235,4236,4237,4238,4239,4240,4242,4243,4244,4245,4246,4247,4248,4249,4250,4251,4252,4289,4290,4291,4292,4293,4294,4295,4296,4297,4298,4301,4304,4308,4309,4310,4311,4313,4314,4316,4318,4319,4322,4436,4438,4439,4440,4448,4449,4450,4454,4457,4458,4459,4491,4494,4495,4498,4503,4505,4507,4508,4519,4520,4521,4522,4523,4524,4525,4526,4527,4528,4529,4530,4531,4532,4533,4534,4535,4536,4537,4538,4539,4540,4541,4542,4543,4544,4545,4546,4547,4548,4549,4550,4555,4556,4557,4558,4559,4560,4563,4564,4565,4566,4568,4704,4706,4709,4714,4716,4717,4719,4721,4722,4723,4725,4792,4797,4801,4808,4809,4810,4811,4812,4813,4814,4815,4816,4817,4820,4827,4828,4829,4830,4849,4850,4851,4853,4925,4927,4928,4929,4931,4933,4935,4936,4938,4939,4940,4943,4944,4945,4946,4947,4948,4949,4950,4952,4953,4955,4956,4958,4959,4960,4961,4963,4964,4965,4966,4967,4968,4969,4970,4971,5001,5020,5021,5022,5024,5026,5033,5035,5036,5037,5100,5141,5142,5204,5205,5206,5207,5208,5209,5210,5212,5213,5214,5215,5216,5217,5218,5219,5271,5273,5274,5275,5280,5319,5320,5321,5322,5323,5326,5329,5330,5331,5332,5333,5335,5336,5338,5341,5343,5345,5346,5347,5348,5349,5350,5351,5352,5354,5357,5359,5364,5365,5367,5368,5369,5370,5371,5372,5373,5374,5377,5378,5379,5380,5381,5382,5383,5384,5391,5392,5393,5394,5396,5397,5398,5400,5401,5402,5403,5404,5412,5430,5433,5434,5435,5436,5437,5438,5439,5440,5442,5443,5445,5446,5447,5449,5450,5451,5452,5453,5454,5457,5458,5459,5460,5461,5462,5463,5469,5470,5471,5472,5474,5475,5478,5479,5482,5483,5485,5486,5487,5488,5489,5491,5492,5493,5495,5496,5497,5501,5502,5503,5504,5507,5508,5511,5512,5513,5514,5516,5517,5518,5520,5541,5542,5543,5544,5545,5647,5648,5649,5650,5651,5652,5654,5655,5656,5657,5658,5659,5731,5732,5733,5734,5735,5736,5737,5738,5771,5772,5773,5774,5775,5776,5787,5788,5789,5790,5791,5794,5795,5796,5797,5798,5800,5801,5802,5803,5805,5806,5807,5808,5810,5811,5813,5814,5817,5818,5819,5821,5822,5823,5824,5825,5826,5827,5828,5829,5830,5831,5832,5833,5834,5835,5838,5842,5843,5844,5845,5846,5847,5848,5849,5850,5851,5852,5853,5854,5855,5856,5860,5861,5862,5863,5864,5865,5866,5878,5879,5880,5881,5882,5885,5886,5887,5888,5889,5905,5906,5907,5908,5910,5911,5912,5913,5914,5915,5916,5917,5918,5919,5920,5921,5922,5926,5927,5930,5931,5932,5933,5934,5935,5936,5937,5940,5941,5942,5948,5949,5952,5953,5954,5956,5961,5966,5968,5971,5976,5978,5979,5986,5989,5999,6003,6005,6007,6009,6010,6011,6013,6014,6015,6017,6018,6020,6021,6022,6023,6024,6025,6027,6029,6030,6031,6032,6033,6034,6035,6036,6037,6038,6039,6040,6041,6042,6043,6044,6045,6046,6047,6048,6050,6057,6072,6073,6074,6075,6076,6077,6078,6079,6080,6081,6082,6083,6084,6086,6087,6088,6089,6090,6091,6093,6094,6097,6103,6105,6107,6112,6113,6141,6144,6145,6159,6160,6162,6163,6167,6177,6178,6179,6180,6183,6184,6186,6187,6203,6204,6207,6208,6209,6211,6212,6213,6214,6215,6216,6217,6218,6219,6220,6221,6254,6255,6256,6258,6259,6261,6262,6263,6264,6265,6266,6268,6269,6270,6271,6272,6273,6274,6276,6326,6327,6328,6329,6331,6332,6333,6334,6335,6337,6338,6361,6365,6366,6368,6369,6370,6373,6374,6375,6376,6377,6379,6380,6381,6382,6383,6384,6387,6388,6389,6390,6391,6392,6396,6401,6402,6404,6405,6406,6407,6454,6455,6458,6460,6461,6462,6468,6469,6604,6610,6611,6612,6613,6615,6636,6637,6760,6761,6764,6765,6820,6828,6829,6967,6973,6979,6980,6982,6983,6984,6986,6987,6988,7041,7185,7187,7188,7191,7200,7201,8262,8264,8265,8266,8267,8268,8272,8280,8281,8282,8283,8284,8285,8286,8287,8288,8289,8290,8291,8292,8293,8295,8296,8297,8298,8299,8300,8301,8302,8303,8304,8307,8308,8309,8310,8311,8312,8313,8314,8315,8316,8317,8318,8341,8342,8343,8344,8345,8346,8349,8350,8351,8352,8353,8354,8355,8356,8357,8359,8360,8361,8362,8364,8365,8367,8368,8369,8370,8371,8372,8373,8374,8375,8377,8378,8379,8380,8381,8382,8383,8384,8387,8388,8390,8391,8392,8394,8395,8396,8397,8399,8400,8401,8402,8407,8408,8409,8410,8411,8412,8413,8414,8842,8844,8869,8870,8871,8873,8875,8876,8877,8878,8879,8880,8882,8883,8884,8885,8886,8887,8888,8889,8890,8891,8892,8893,8894,8895,8896,8898,8899,8900,8901,8902,8903,8904,8905,8906,8907,8908,8909,8910,8911,8914,8915,8918,8925,8927,8928,8929,8930,8934,8944,8945,8946,8947,8948,8949,8950,8951,8952,8953,8954,8956,8957,8958,8959,8960,8961,8962,8963,8964,8965,10010,10011,10012,10013,10014,10015,10017,10022,10023,10025,10026,10028,10030,10031,10032,10033,10036,10039,10040,10044,10045,10046,10048,10051,10094,10095,10098,10100,10101,10102,10103,10104,10105,10107,10109,10111,10112,10113,10114,10115,10118,10119,10120,10121,10404,10405,10406,10407,10408,10409,10410,10411,10412,10413,10414,10415,10416,10417,10419,10420,10421,10543,10545,10546,10548,10550,10551,10552,10553,10554,10555,10556,10557,10558,10559,10560,10561,10562,10563,10564,10566,10567,10568,10569,10570,10571,10572,10573,10574,10575,10576,10596,10599,10600,10601,10602,10603,10604,10607,10609,10612,10615,10616,10620,10621,10622,10623,10626,10632,10635,10637,10638,10639,10642,10643,10644,10645,10647,10648,10649,10650,10652,10653,10655,10656,10657,10706,10834,10836,10837,10838,10840,10841,10842,10843,10844,10846,10847,10848,10849,10850,10851,10852,10854,10856,10857,10858,10859,10860,10861,10862,10868,10869,10870,10871,10874,10875,10876,10878,10880,10881,10882,10883,10884,10885,10887,10888,10889,10890,10891,10893,10894,10895,10896,10897,10898,10902,10905,10906,10908,10909,10913,10916,10917,10918,10919,10922,10924,10925,10927,10928,10929,10931,10932,10934,10935,10938,10940,10941,10943,10947,10948,10950,10951,10952,10953,10954,10955,10957,10958,10959,10960,10961,10962,10963,10964,10965,10966,10967,10968,10969,10970,10971,10972,10973,10974,10975,10976,10979,10980,10983,10986,10987,10988,10992,10993,10994,10995,10996,10997,10998,11000,11148,11152,11159,11161,11164,11168,11169,11170,11171,11172,11173,11175,11176,11177,11178,11179,11180,11187,11188,11189,11190,11192,11193,11194,11195,11197,11199,11201,11202,11203,11206,11207,11208,11209,11210,11212,11213,11214,11215,11216,11218,11219,11220,11221,11222,11223,11227,11229,11231,11232,11234,11237,11238,11240,11241,11242,11244,11248,11249,11251,11253,11256,11257,11258,11259,11260,11261,11262,11263,11266,11268,11269,11270,11271,11272,11275,11276,11277,11278,11280,11281,11282,11283,11286,11287,11288,11289,11290,11291,11292,11294,11295,11296,11297,11299,11300,11301,11302,11306,11308,11310,58060,58062,58063,58066,58067,58068,58070,58074,58075,58076,58077,58078,58081,58083,58091,58097,58098,58099,58100,58101,58102,58103,58104,58106,58110,58112,58113,58114,58116,58117,58119,58120,58121,58122,58123,58125,58126,58127,58128,58130,58131,58132,58133,58134,58138,58144,58145,58147,58148,58149,58151,58152,58156,58157,58158,58161,58163,58164,58165,58166,58167,58168,58172,58173,58174,58175,58176,58177,58181,58183,58187,58190,58191,58192,58193,58194,58197,58198,58199,58200,58201,58202,58205,58210,58211,58217,58218,58223,58224,58226,58227,58229,58230,58231,58237,58238,58240,58242,58244,58245,58246,58247,58252,58254,58257,58258,58259,58261,58263,58264,58265,58266,64597,64598,64600,64601,64603,64605,64607,64614,64620,64621,64625,64630,64631,64637,64639,64640,64642,64643,64646,64648,64650,64652,64653,64654,64655,64656,64657,64665,64666,64667,64668,64672,64673,64675,64681,64682,64687,64688,64689,64691,64693,64695,64696,64698,64703,64706,64716,64722,65000,65001,65002,65003,65004,65005,65006,65007,65008,65009,65010,65011,65012,65013,65015,65016,65017,65018,65019,65020,65021,65022,65023,65025,65026,65027,65028,65030,65031,65032,65033,65035,65036,65037,65038,65039,65040,65043,65044,65046,65047,65049,65050,65051,65053,65055,65057,65059,65060,65061,65062,65063,65068,65069,65071,65073,65074,65076,65077,65080,65081,65082,65083,65084,65085,65086,65087,65088,65089,65090,65091,65092,65093,65094,65095,65096,65097,65098,65099,65100,65101,65102,65104,65105,65107,65109,65114,65116,65121,65124,65172,65183,65188,65218,65231,65245,65247,65252,65261,65285,65298,65303,65312,65331,65371,65378,65411,65426,65448,65463,65479,65546,65553,65566,65620,65627,65735,65738,65739,65767,65768,65772,65783,65787,65789,65812,65814,65815,65816,65820,65821,65849,65868,65869,65879,65884,65905,65906,65978,66034,66049,66163,66184,66196,66197,66203,66204,66205,66210,66214,66219,66221,66224,66234,66236,66246,66252,66254,66255,66268,66271,66272,66273,66284,66294,66303,66304,66359,66370,66382,66383,66385,66386,66392,66511,66512,66513,66514,66515,66516,66517,66518,66519,66520,66521,66522,66523,66524,66525,66526,66527,66529,66530,66533,66534,66536,66537,66538,66540,66541];
 const sourceBase='https://sgcnetwork.co.za/babm/hadith/';
 const sections=new Map();
@@ -4454,7 +4572,7 @@ function study(root){
  try{initial=decodeURIComponent(parts.slice(2).join('/')).slice(0,120)}catch{}
  const direct=parts[1]==='id'&&/^\d+$/.test(initial);
  const browse=!parts[1]||direct;
- let filter=browse?'h':'all',seq=0,shown=0,matched=[],queued,failed=false,late=false,setup=true,lastValue='';
+ let filter=browse?'h':'all',shown=0,matched=[],queued,failed=false,late=false,setup=true,lastValue='';
  const active=()=>!root.hidden&&root.querySelector('#bsInput')===input;
  const topicButtons=arr=>arr.map(([name])=>`<button type="button" data-topic="${esc(name)}">${esc(name)}</button>`).join('');
  root.innerHTML=`<div class="bs-intro bm-banner">
@@ -4462,8 +4580,8 @@ function study(root){
   <h1>Qur’an &amp; <em>Sahih Hadith</em></h1>
   <p>Search 6,236 ayahs and 2,098 Sahih hadiths in English or Arabic.</p>
   <form role="search" class="bs-search"><div>${icon('search')}<input id="bsInput" dir="auto" type="search" enterkeyhint="search" placeholder="Try sabr, marriage or 2:153" aria-label="Search the Qur’an and Sahih Hadith" maxlength="120" autocomplete="off"></div><button class="bm-btn" type="submit">Search</button></form>
-  <div class="bs-topics">${topicButtons(topicMap.slice(0,6))}<button type="button" id="bsMoreTopics" aria-expanded="false" aria-controls="bsExtras">More topics +</button></div>
-  <div id="bsExtras" class="bs-topics" hidden>${topicButtons(topicMap.slice(6))}</div>
+  <div class="bs-topics">${topicButtons(topicMap.slice(5,11))}<button type="button" id="bsMoreTopics" aria-expanded="false" aria-controls="bsExtras">More topics +</button></div>
+  <div id="bsExtras" class="bs-topics" hidden>${topicButtons(topicMap.slice(0,5).concat(topicMap.slice(11)))}</div>
  </div>
  <div class="bs-row bs-choices"><div class="bs-tabs" role="group" aria-label="Filter by source">
   <button type="button" data-filter="all">All</button><button type="button" data-filter="q">Qur’an</button><button type="button" data-filter="h">Sahih Hadith</button>
@@ -4504,6 +4622,13 @@ function study(root){
   if(hasH&&failed)notice.innerHTML='<p>Hadiths couldn’t load. <button type="button" data-refresh>Try again</button></p>';
   if(hasQ&&!indexedQ&&late)notice.insertAdjacentHTML('beforeend','<p>Qur’an texts are unavailable. <button type="button" data-refresh-q>Reload page</button></p>');
   if(!matched.length&&!loading&&!notice.children.length)notice.innerHTML='<div class="bm-card"><h3>No matches in this selection</h3><p>Try a shorter search, choose All or browse the topics above.</p></div>';
+  if(raw&&!a.num&&!a.ref&&!a.exact){
+   const related=fiqhFind(raw);
+   if(related.length||/^(fiqh|hanafi|shafi|shafii)$/.test(a.original)){
+    const dest=a.original==='hanafi'?'hanafi':a.original.startsWith('shafi')?'shafi':'both';
+    notice.insertAdjacentHTML('beforeend','<a class="bs-fiqh" href="#fiqh/'+dest+(related.length===1?'/'+related[0][0]:'')+'">Explore Shafi‘i &amp; Hanafi fiqh →</a>');
+   }
+  }
   panel.replaceChildren();shown=0;append();
   root.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));
   root.querySelectorAll('[data-topic]').forEach(b=>b.setAttribute('aria-pressed',String(a.topic?.[0]===b.dataset.topic)));
@@ -4559,6 +4684,8 @@ const destinations=[
   ['listen','Listen','audio','BABM Quran Quraan audio recitations playlists reciters sleep timer headphones'],
   ['journal','Journal','diary','My private reflections writing entries sign in account']]],
  ['Faith & learning','honey',[
+  ['fiqh/shafi','Shafi‘i fiqh','learn','Shafi Shafii Shafi’i madhhab school fiqh wudu ghusl Asr Fajr Witr fasting purification'],
+  ['fiqh/hanafi','Hanafi fiqh','learn','Hanafi madhhab school fiqh wudu ghusl Asr Fajr Witr fasting purification'],
   ['hadith','Sahih Hadiths','diary','Hadiths Hadith Ahadith Hadeeth Sunnah Sahih Authentic Prophet Muhammad Bukhari Muslim'],
   ['hadith/search','Qur’an & Hadith search','search','Topic topics words keywords search Quran Quraan Hadith Hadeeth Islam question answer'],
   ['ramadan','Ramadan','clock','2027 fasting tracker Suhoor Iftar'],
@@ -4696,7 +4823,7 @@ dock.addEventListener('click',e=>{
 
 const available=destinations.flatMap(([section,tone,items])=>items.map(([id,label,key,terms])=>({id,label,key,tone,words:section+' '+terms+' '+label})));
 const shortInfo={
- listen:'Qur’an audio',journal:'Private reflections',community:'Posts & groups',explore:'All 26 sections',hadith:'Sahih narrations','hadith/search':'Search by topic',
+ listen:'Qur’an audio',journal:'Private reflections',community:'Posts & groups',explore:'All 28 sections','fiqh/shafi':'Shafi‘i guidance','fiqh/hanafi':'Hanafi guidance',hadith:'Sahih narrations','hadith/search':'Search by topic',
  ramadan:'Plan your fasts','arabic-academy':'Learn letters','learning-garden':'Study Islam',babmHeart:'Find comfort',
  'community/videos':'Short videos','community/groups':'Meet sisters','community/create':'Share a post',
  kitchen:'Find recipes','kitchen/plan':'Meals & groceries',wellness:'CFHP & Hijama',events:'See what’s on',
@@ -4947,7 +5074,7 @@ $('bmPrint').onclick=()=>{
  dom.body.append(sheet);dom.body.classList.add('bm-print');
  try{window.print()}finally{sheet.remove();dom.body.classList.remove('bm-print')}
 };
-const renderers={home,hadith:study,salaah:babmFaith,ramadan:babmFaith,listen:babmListen,kitchen:bmKitchen,events:bmDirectory,directory:bmDirectory,review:bmDirectory,business,wellness,settings};
+const renderers={home,fiqh,hadith:study,salaah:babmFaith,ramadan:babmFaith,listen:babmListen,kitchen:bmKitchen,events:bmDirectory,directory:bmDirectory,review:bmDirectory,business,wellness,settings};
 function sync(ev){
  if(location.hash.startsWith('#ramadan-journey')&&$('ramadanReflectionDate'))$('ramadanReflectionDate').innerHTML='My reflection'+babmDates.day();
  const hash=location.hash.slice(1)||'home',[page]=hash.split('/'),custom=Object.hasOwn(pages,page),standalone=['explore','babmHeart','learning-garden','arabic-academy','ramadan-journey'].includes(page);
@@ -5096,7 +5223,7 @@ function installWalkthrough(){
  }
  function describe(){
    const s=steps[index];
-   return index===3?(compactNav()?'Tap Explore in the bottom row. ':'Choose Explore on the left. ')+'Under Faith & learning, choose Sahih Hadiths or search both the Qur’an and Hadith by topic.':s[4];
+   return index===3?(compactNav()?'Tap Explore in the bottom row. ':'Choose Explore on the left. ')+'Under Faith & learning, search Qur’an and Sahih Hadith by topic or compare Shafi‘i and Hanafi fiqh.':s[4];
  }
  function place(scroll=false){
    if(!guide.open||mode!=='step'||!anchor)return;
