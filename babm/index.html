@@ -1042,6 +1042,20 @@ html:has(.bk-sheet[open]){overflow:hidden}
 #bm-fiqh .bfiLinks{margin-bottom:0}
 #bm-fiqh .bfiLinks button{margin-left:auto}
 @media(max-width:560px){#bm-fiqh .bm-row{gap:5px}#bm-fiqh button{padding:8px 11px;font-size:14px}#bm-fiqh .bfiCols section{padding:15px}#bm-fiqh .bfiLinks button{margin-left:0}}
+
+#bm-hadith #bsInput{line-height:1.45;height:80px;resize:vertical;max-height:210px}
+#bm-hadith .bs-search svg{top:17px}
+#bm-hadith .bs-search button{align-self:stretch}
+#bm-hadith .bs-sample{font-size:14px;margin:8px 0 0;color:var(--bm-muted)}
+#bm-hadith .bs-sample button{border:none;padding:3px 2px;background:none;text-decoration:underline;text-underline-offset:3px;min-height:36px;text-align:left;line-height:1.5}
+#bm-hadith .bs-context{padding:18px clamp(17px,3vw,26px);border:1px solid var(--bm-line);border-left:5px solid var(--bm-rose);border-radius:18px;margin:0 0 16px;background:var(--bm-paper)}
+#bm-hadith .bs-context h2{font-size:clamp(22px,3vw,28px);margin:0}
+#bm-hadith .bs-context p{margin:9px 0;max-width:86ch;line-height:1.65}
+#bm-hadith .bs-context summary{padding:9px 0}
+#bm-hadith .bs-context a,#bm-hadith .bs-cross a{color:var(--bm-rose);text-underline-offset:3px;font-weight:600}
+#bm-hadith .bs-cross{font-size:14px;line-height:1.8;margin-bottom:10px}
+#bm-home .bh-results a{overflow-wrap:anywhere}
+@media(max-width:600px){#bm-hadith .bs-search{flex-wrap:wrap}#bm-hadith .bs-search>div,#bm-hadith .bs-search button{flex-basis:100%}#bm-hadith #bsInput{height:92px}}
 </style></head><body><header>
 <a class="brand" href="#home" aria-label="Becoming a Better Muslimah · Home">
 <span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 25C11 20 9 12 16 4C23 12 21 20 16 25ZM16 25C6 25 4 18 3 12C8 12 13 16 16 25ZM16 25C26 25 28 18 29 12C24 12 19 16 16 25ZM9 28Q16 30 23 28"/></svg></span>
@@ -4371,17 +4385,111 @@ const topicMap=[
 function cleanText(s){return String(s).toLowerCase().normalize('NFKD').replace(/[\p{M}ـ'’‘ʿʼ`]/gu,'').replace(/[ٱ]/g,'ا').replace(/ى/g,'ي').replace(/[٠-٩]/g,n=>'٠١٢٣٤٥٦٧٨٩'.indexOf(n)).replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
 const topicIndex=new Map();
 topicMap.forEach(t=>t[1].split('|').forEach(alias=>topicIndex.set(cleanText(alias),t)));
+// Each question guide names the concept behind the question and links to
+// the relevant passages in the already verified local editions.
+const guides=[
+ ['Surnames after marriage','33:5','6376',/marital name|surnames?|sur names?|surnmes?|sir names?|surnmae|last names?|lastnames?|maiden names?|family names?|married name|لقب الزوج|اسم العائلة|اسم زوجها|نسب الزوج|huweliksnaam|van verander|(?:husbands?|husband s|husbans|spouses?|partners?|husbands family|marital|hubbys?|hubands?|husb[ae]nds?) (?:last |family )?name|(?:chang\w*|use|take|taking|adopt\w*|keep\w*|retain\w*|hyphenat\w*|replac\w*|switch\w*) (?:\w+ ){0,4}name (?:\w+ ){0,5}(?:husbands?|wedding|marri\w*|nikah|nikaah|spouse)/],
+ ['Family lineage','33:5 33:4','6376 6377',/lineage|parentage|paternity|nasab|نسب|biological father|disown\w* (?:\w+ ){0,2}father|(?:adopted|adoption) (?:\w+ ){0,2}name/],
+ ['Harmful speech','33:70 49:11 17:53','10101 5437 8878',/words?|talk\w*|speak\w*|speech|tongue|insult\w*|mock\w*|verbal/,/hurt\w*|harms?|harming|insult\w*|mock\w*|abuse|bad\w*|harsh\w*|guard\w*|control\w*/],
+ ['Caring for cats','6:38','58193 8361',/cats?|kittens?/],
+ ['Personal cleanliness','','3144',/nails?|fingernails?|toenails?|moustache|mustache/,/cut\w*|trim\w*|clip\w*|clean\w*|remov\w*/],
+ ['The end of life','3:185 2:156','65566',/(?:what happens|what if) (?:\w+ ){0,3}(?:death|dies?|dying|pass\w* away)|after death|life after death|when (?:a person|someone|i|we) (?:dies?|passes away)/],
+ ['Feeding people in need','76:8 76:9 90:14 90:15 90:16','6103 5911',/hungr\w*|starv\w*|poor|needy/,/feed\w*|food|hungr\w*|starv\w*/],
+ ['Visiting someone who is ill','','6103',/visit\w*/,/ill|sick|hospital|unwell/],
+ ['Respecting privacy','49:12 24:27','8880',/spying|spy|snoop\w*|invad\w* privacy|search\w* (?:\w+ ){0,2}phone|go\w* through (?:\w+ ){0,3}phone/],
+ ['Oppression and injustice','4:135 5:8','4236 5811',/oppress\w*|injustice|unjust\w*/],
+ ['Relieving hardship','2:280 5:2','4801 4232',/ease|help\w*|reliev\w*|forgiv\w*/,/debt\w*|difficult\w*|hardship\w*|struggl\w*/],
+ ['Treating women with kindness','4:19 9:71','3049 6391',/wom[ae]n/,/treat\w*|respect\w*|kind\w*|care/],
+ ['Consent to marriage','4:19','6088',/marriage|marry|married|nikk?aa?h|wedding/,/force\w*|consent|against (?:my|her|their) will|without (?:my|her|their) permission/],
+ ['Women attending the mosque','9:71','3325',/wom[ae]n|wife|wives|sisters?|girls?|female\w*|muslimahs?/,/masjid|mosque|musjid/],
+ ['Helping at home','4:19 30:21','6220',/housework|chores|house work|household tasks|help\w* (?:\w+ ){0,3}(?:home|house|cleaning|cooking|kitchen)/],
+ ['Kindness to one’s wife','4:19 30:21','6391 3049',/wives|wife|husbands?|spouses?|women|woman|marriage/,/abuse\w*|abusiv\w*|hit|hits|hitting|beat\w*|strike\w*|violence|violent|hurt\w*|harm\w*/],
+ ['Supporting a family','2:233 65:7','6460 3267',/family|wife|wives|children|dependents|husbands?/,/support\w*|spend\w*|money|provid\w*|financ\w*|maintenance|expenses|nafaqah/],
+ ['Treating one’s spouse well','4:19 30:21 2:187','3071 6220 3049',/wife|wives|husbands?|spouse\w*|marriage/,/treat\w*|behav\w*|respect\w*|kind\w*|conduct|responsibilities|rights?/],
+ ['Ties with relatives','4:36 47:22','3863 3854 5367',/kinship|family|families|ties|relatives?|siblings?/,/cut\w*|off|sever\w*|distance|distan\w*|estranged|mistreat\w*|hurt\w*|toxic|maintain\w*|keep\w*|contact|break\w*|ties/],
+ ['Caring for parents','17:23 17:24 31:14','4182 3260',/parents?|mother|father|mum|mom|dad/,/elderly|old|treat\w*|honou?r\w*|respect\w*|disrespect\w*|care|caring|kind\w*|rights?|priority|first|deserves?/],
+ ['Caring for daughters','42:49 16:58 16:59','3358 4251',/daughter\w*|baby girl\w*|raising girls/],
+ ['Forgetting a prayer','20:14 4:103','65088',/forget\w*|forgot\w*|miss\w*|oversle\w*|slept|sleep\w*/,/prayers?|sala+a?h|salat|namaa?z|fajr|zuhr|dhuhr|isha|asr|maghrib/],
+ ['Eating or drinking forgetfully while fasting','2:187','4525',/fast\w*|ramad\w*|roza|sawm/,/forget\w*|forgot\w*|accidental\w*|unintentional\w*|mistake\w*|absentminded\w*/],
+ ['Controlling anger','3:134 42:37','5351 4709',/anger|angry|temper|rage|furious|غضب/],
+ ['Speaking about someone behind their back','49:12 49:11','5326 5514 5437',/gossip\w*|backbit\w*|back bit\w*|gheeb\w*|ghib\w*|behind (?:\w+ ){0,3}backs?|talk\w* (?:bad\w*|ill) (?:\w+ ){0,2}(?:about|of)|speak\w* (?:ill|bad\w*) (?:\w+ ){0,2}(?:of|about)|غيبة/],
+ ['Choosing good company','9:119 43:67','3127',/friends?|company|companions?|friendships?/,/bad|good|keep|choos\w*|influenc\w*|avoid\w*|wrong/],
+ ['Promises and trust','17:34 16:91','65124',/promises?|promised|breaking (?:my|your|a|someones) trust/],
+ ['Ongoing charity','2:261 36:12','65566',/jariy\w*|jaariy\w*|ongoing charity|جارية|(?:deeds|charity|reward\w*) (?:\w+ ){0,4}(?:death|die\w*|away)/],
+ ['Giving and wealth','2:261 34:39','5512 5346',/charity|sadaq\w*|giving/,/wealth|decreas\w*|poor|money|less|lose|reduc\w*/],
+ ['Kindness to animals','6:38','10100 8289',/animal\w*|dogs?|pets?|cats?/,/mercy|compassion|thirst\w*|kind\w*|water|feed\w*|help\w*|treat\w*/],
+ ['Alcohol and intoxicants','5:90 5:91 2:219','66536',/alcohol\w*|intoxicant\w*|drunk|wine|liquor|khamr|beer/],
+ ['Looking beyond appearance','49:13','4555',/appearance|looks|beauty|beautiful|skin colour/,/judge\w*|matter\w*|allah|look\w*|wealth/],
+ ['Asking Allah for forgiveness','39:53 4:110 66:8','5503 4797',/forgiv\w*|forgave|sins?|sinned|sinning|mistakes?/,/allah|god|repent\w*|sin|sins|sinned|again|istigh\w*/],
+ ['Forgiving others','24:22 42:40 3:134','5512',/forgiv\w*|pardon\w*/,/someone|others|people|hurt\w*|wronged|friend\w*|person/],
+ ['Remembering Allah in distress','13:28 2:286 12:86','3701 4716',/anxiet\w*|anxious|sorrow|stress\w*|worries|worried|overthink\w*|depress\w*|overwhelmed|heartbrok\w*|sadness|sad|broken heart|grie[fv]\w*|hopeless|feeling low/]
+].map(([label,q,h,...conditions])=>({label,q:q?q.split(' '):[],h:h.split(' '),patterns:conditions.map(re=>new RegExp('(?:^| )(?:'+re.source+')(?: |$)','u'))}));
+const omit=new Set(('islam islamic islamically muslim muslims muslimah muslima religious according regarding what whats which say sayings saying says does do did is are am a an about on can may should must permissible allowed haram halaal halal sunnah sunnat prophet muhammad pbuh saw hadith sahih hadiths hadeeth ahadith quran quraan koran verse verses ayah ayahs tells tell me please show give find explain mention mentions ruling guidance teach teaches teaching teachings if of in when and to with from or that how my her his our him your their she mine us he its i im you we they being be as there any at it for some has have having been was were by the this these others other should yourself way thats much please somebody anyone somebody one lets will would could whom why just something dont doesnt also but feel who what happens someone person people want know like after before really need make doing done').split(' '));
+const equivalents=new Map(Object.entries({dies:'death',dying:'death',cats:'cat',dogs:'dog',nails:'nail',harms:'harm',hurting:'harm',words:'word',fasting:'fast',cutting:'cut',salaah:'prayer',salah:'prayer',salaat:'prayer',salat:'prayer',namaaz:'prayer',namaz:'prayer',prayers:'prayer',wudhu:'ablution',wudu:'ablution',wives:'wife',women:'woman',men:'man',children:'child',kids:'child',parents:'parent',dad:'father',mom:'mother',mum:'mother',masjid:'mosque',musjid:'mosque',neighbour:'neighbor',neighbours:'neighbor',neighbors:'neighbor',sadaqah:'charity',sadaqa:'charity',duas:'supplication',dua:'supplication',rizq:'provision',sabr:'patience',nikah:'marriage',nikaah:'marriage',married:'marriage',marry:'marriage',drank:'drink',ate:'eat',eaten:'eat',lying:'lie',lies:'lie',spoke:'speak',said:'say',gave:'give',stole:'steal',died:'death',dead:'death',forgot:'forget',took:'take',bought:'buy',hurt:'harm',hurts:'harm',helped:'help',taking:'take',making:'make',giving:'give',speaking:'speak',paying:'pay',drinking:'drink',talking:'talk',adultery:'zina'}));
+function wordRoot(w){
+ if(equivalents.has(w))return equivalents.get(w);
+ if(w.length>4&&w.endsWith('ies'))return w.slice(0,-3)+'y';
+ if(w.length>4&&/[^siu]s$/.test(w))return w.slice(0,-1);
+ if(w.length>6&&w.endsWith('ing'))return w.slice(0,-3);
+ if(w.length>5&&w.endsWith('ed'))return w.slice(0,-2);
+ return w;
+}
+const questionTerms=text=>[...new Set(text.split(' ').filter(w=>w.length>1&&!omit.has(w)).map(wordRoot))].slice(0,20);
+const studyIndexes=new WeakMap();
+function closestPassages(list,a){
+ if(!a.terms.length||!list.length)return [];
+ let index=studyIndexes.get(list);
+ if(!index){
+  index=new Map();
+  for(const e of list){
+   for(const w of new Set(e.index.trim().split(' ').map(wordRoot))){
+    if(!index.has(w))index.set(w,[]);
+    index.get(w).push(e);
+   }
+  }
+  studyIndexes.set(list,index);
+ }
+ const used=a.terms.filter(t=>index.has(t)),scores=new Map();
+ if(!used.length)return [];
+ for(const t of used){
+   const refs=index.get(t),weight=Math.log((list.length+1)/(refs.length+1))+1;
+   for(const e of refs){
+    const s=scores.get(e)||{e,n:0,points:0};s.n++;s.points+=weight;scores.set(e,s);
+   }
+ }
+ const min=a.terms.length===1?1:Math.max(2,Math.ceil(a.terms.length*.6));
+ return [...scores.values()].filter(o=>o.n>=min).sort((a,b)=>b.n-a.n||b.points-a.points||a.e.text.length-b.e.text.length).slice(0,18).map(o=>o.e);
+}
+function questionTopic(words){
+ const candidates=words.map(w=>topicIndex.get(w)).filter(Boolean);
+ if(!candidates.length)return null;
+ const topics=[...new Set(candidates)];
+ const weak=['Marriage','Women','Family','Children','Parents'];
+ const specific=topics.filter(t=>!weak.includes(t[0]));
+ if(specific.length===1&&words.length<6)return specific[0];
+ if(!specific.length&&topics.length===1&&words.length<=2)return topics[0];
+ return null;
+}
+
 const matchKey=q=>cleanText(q).replace(/^(?:what (?:does|do|did|is|are) |tell me |show me |find |search for |give me |what |how (?:can|do) i )/,'').replace(/^(?:(?:the |in )?(?:holy |sahih )?(?:quraan|quran|allah|prophet|islam|hadiths?|hadeeths?|sunnah|verses?|ayahs?)(?: and | |$))+/,'').replace(/^(?:say |says |teach |tell us |on |about |regarding |of |for |the |being |having |to )+/,'').trim();
 function analyse(raw){
- const original=cleanText(raw), key=matchKey(raw)||original, exact=/^["“].+["”]$/.test(raw.trim());
- const topic=exact?null:topicIndex.get(original)||topicIndex.get(key);
+ const original=cleanText(raw), key=matchKey(raw)||original, asks=/^(?:what|why|can|how|should|does|did|is it|is there|am i|would|do i|who|when|where|may i|tell me|give me|according to|must i|which|هل |ما حكم|ماذا)\b/.test(original)||/[?؟]/.test(raw),
+ exact=!asks&&/^["“].+["”]$/.test(raw.trim());
+ const direct=topicIndex.get(original)||topicIndex.get(key);
+ const keywords=questionTerms(key);
+ const familyName=/\b(?:marriage|married|marry|hers?|wifes?|wife|husbands?|hubbys?|hubands?|husbans?|spouse|nikah|nikkaah|wedding|maiden|bride|woman|women|lady|girl|partners?|hubbys?)\b/.test(original)||/زوج/.test(original);
+ const guide=exact||topicIndex.has(original)?null:guides.find(g=>g.patterns.every(test=>test.test(original)));
+ const showMarriage=guide===guides[0]&&familyName&&!/\b(?:adopted child|adopted son|adopted daughter|baby|childs|childrens)\b/.test(original);
+ const limit=guide===guides[0]&&!showMarriage?guides[1]:guide;
+ const inferred=!direct&&!limit&&(asks||original.includes(' '))?questionTopic(key.split(' ').filter(w=>!omit.has(w))):null;
+ const topic=exact||limit?null:direct||inferred;
  const focus=topic?topic[1].split('|').map(cleanText):[];
  const terms=(topic||exact?original:key).split(' ').filter(Boolean);
  const useful=terms.filter(t=>!['the','a','an','my','of','for','in','when','is','to','and','with','about','on','do','how','can','i','what','your','me','that','during','are','from','or','does','you','who','it','be','as','if','hadith','quran','quraan','says','say','feel'].includes(t));
  const ref=raw.trim().replace(/[٠-٩]/g,n=>'٠١٢٣٤٥٦٧٨٩'.indexOf(n)).match(/^(?:qur[’']?a+a?n\s*)?(\d+)\s*[:.]\s*(\d+)$/i);
  const num=original.match(/^(?:(?:hadith|hadeeth|hadeethenc|id) )?(\d+)$/);
  const roots=useful.length?useful:terms;
- return {original,exact,topic,focus,roots,ref:ref?Number(ref[1])+':'+Number(ref[2]):'',num:num?String(+num[1]):''};
+ return {original,exact,topic,focus,roots,terms:keywords,asks,guide:limit,showMarriage,ref:ref?Number(ref[1])+':'+Number(ref[2]):'',num:num?String(+num[1]):''};
 }
 function record(kind,id,text,ar,more){
  const body=kind==='h'?text.replace(/\(may Allah[^)]{1,95}\)/gi,'').replace(/may Allah.s peace and blessings be upon him/gi,''):text;
@@ -4389,8 +4497,10 @@ function record(kind,id,text,ar,more){
 }
 function rankEntries(list,a){
  const kind=list[0]?.kind;
+ if(a.guide&&kind)return a.guide[kind].map(id=>list.find(e=>e.id===id)).filter(Boolean);
  const pins=a.topic?a.topic[kind==='q'?2:3].split(' '):[];
  const hits=[];
+ if(a.asks&&!a.topic&&!a.ref&&!a.num)return closestPassages(list,a);
  const groups=a.roots.map(w=>{const related=topicIndex.get(w);return related?related[1].split('|').map(cleanText):[w]});
  for(const e of list){
   let score=0;
@@ -4408,6 +4518,7 @@ function rankEntries(list,a){
   }
   if(score)hits.push({e,score});
  }
+ if(!hits.length&&!a.exact&&!a.topic&&!a.ref&&!a.num&&a.original)return closestPassages(list,a);
  return hits.sort((a,b)=>b.score-a.score).map(o=>o.e);
 }
 
@@ -4544,7 +4655,8 @@ function buildHadith(){
  }).catch(e=>{hadithLoad=null;throw e});
  return hadithLoad;
 }
-const studyPath=value=>'hadith/search/'+encodeURIComponent(value.trim().slice(0,120));
+const safeStudyText=value=>value.trim().slice(0,360).replace(/[\uD800-\uDBFF]$/,'');
+const studyPath=value=>'hadith/search/'+encodeURIComponent(safeStudyText(value));
 const sourceHref=id=>'https://hadeethenc.com/en/browse/hadith/'+id;
 function marked(s,a){
  if(!a.original||!/^[a-z0-9 ]+$/.test(a.original))return esc(s);
@@ -4559,6 +4671,7 @@ function readingCard(e,a){
  return `<article class="bs-card bm-card ${q?'bs-verse':'bs-report'}" data-ref="${e.id}">
    <div class="bs-row"><span class="bs-label">${icon(q?'book':'diary')}${label}</span>${q?'<small>Pickthall</small>':'<small class="bs-grade" lang="ar">صحيح</small>'}</div>
    <h3>${title}</h3>
+   ${e.kind==='h'&&e.id==='6376'?'<div class="bs-cross"><a href="https://sunnah.com/bukhari:6766" target="_blank" rel="noopener noreferrer">Sahih al-Bukhari 6766</a> · <a href="https://sunnah.com/muslim:63a" target="_blank" rel="noopener noreferrer">Sahih Muslim 63a</a></div>':''}
    ${e.text.length>720?`<details class="bs-long"><summary>${esc(e.text.slice(0,205).replace(/\s+\S*$/,''))}… <b>Read in full</b></summary>${main}</details>`:main}
    <details class="bs-ar"><summary>Arabic${q?' & transliteration':''}</summary><p dir="rtl" lang="ar">${esc(e.ar)}</p>${q?'<p class="bs-trans">'+esc(e.translit)+'</p>':''}</details>
    ${q?'':`<details class="bs-note" data-part="${e.part}"><summary>Explanation from HadeethEnc</summary><div></div></details>`}
@@ -4569,7 +4682,7 @@ function readingCard(e,a){
 function study(root){
  const parts=location.hash.slice(1).split('/');
  let initial='';
- try{initial=decodeURIComponent(parts.slice(2).join('/')).slice(0,120)}catch{}
+ try{initial=decodeURIComponent(parts.slice(2).join('/')).slice(0,360)}catch{}
  const direct=parts[1]==='id'&&/^\d+$/.test(initial);
  const browse=!parts[1]||direct;
  let filter=browse?'h':'all',shown=0,matched=[],queued,failed=false,late=false,setup=true,lastValue='';
@@ -4578,8 +4691,9 @@ function study(root){
  root.innerHTML=`<div class="bs-intro bm-banner">
   <a class="bm-kicker" href="#explore">‹ Explore &nbsp; / &nbsp; Faith &amp; learning</a>
   <h1>Qur’an &amp; <em>Sahih Hadith</em></h1>
-  <p>Search 6,236 ayahs and 2,098 Sahih hadiths in English or Arabic.</p>
-  <form role="search" class="bs-search"><div>${icon('search')}<input id="bsInput" dir="auto" type="search" enterkeyhint="search" placeholder="Try sabr, marriage or 2:153" aria-label="Search the Qur’an and Sahih Hadith" maxlength="120" autocomplete="off"></div><button class="bm-btn" type="submit">Search</button></form>
+  <p>Ask a question in your own words, or search 6,236 ayahs and 2,098 Sahih hadiths by topic or reference.</p>
+  <form role="search" class="bs-search"><div>${icon('search')}<textarea id="bsInput" dir="auto" rows="2" role="searchbox" enterkeyhint="search" placeholder="What does Islam say about…" aria-label="Search the Qur’an and Sahih Hadith" maxlength="360" autocomplete="off"></textarea></div><button class="bm-btn" type="submit">Search</button></form>
+  <div class="bs-sample">Try asking <button type="button" data-topic="Can I take my husband’s surname after marriage?">Can I take my husband’s surname after marriage?</button></div>
   <div class="bs-topics">${topicButtons(topicMap.slice(5,11))}<button type="button" id="bsMoreTopics" aria-expanded="false" aria-controls="bsExtras">More topics +</button></div>
   <div id="bsExtras" class="bs-topics" hidden>${topicButtons(topicMap.slice(0,5).concat(topicMap.slice(11)))}</div>
  </div>
@@ -4592,7 +4706,7 @@ function study(root){
  <details class="bm-card bs-source"><summary>Sources &amp; how search works</summary>
  <p>The Arabic Qur’an uses the Uthmani text, with an English translation of the meanings by Marmaduke Pickthall and transliteration from Al Quran Cloud.</p>
  <p>Hadith text, grades, attributions and explanations come from <a href="https://hadeethenc.com/en/home" target="_blank" rel="noopener noreferrer">HadeethEnc.com</a>. This selection requires both an explicit authentic grade in English v1.25.0 and صحيح in the accompanying Arabic and Arabic v1.9.0 editions. The reference numbers are HadeethEnc IDs. “Agreed upon” means recorded by both al-Bukhari and Muslim.</p>
- <p>Search finds words and related topics. Put a phrase in double quotes for an exact phrase. Search for a verse like 2:153 or a HadeethEnc number like 4560. Related passages are reading suggestions. Read them in context and ask a qualified scholar about personal rulings.</p>
+ <p>Search finds words and related topics. Put a phrase in double quotes for an exact phrase. Search for a verse like 2:153 or a HadeethEnc number like 4560. Related passages are reading suggestions. Questions are matched to topics and words in the texts. A related passage may address a broader principle than the specific question. Read them in context and ask a qualified scholar about personal rulings.</p>
  </details>`;
  const find=sel=>root.querySelector(sel),input=find('#bsInput'),panel=find('#bsCards'),message=find('#bsMessage'),more=find('#bsMore'),notice=find('#bsNotice');
  input.value=initial;let current;
@@ -4610,21 +4724,31 @@ function study(root){
   matched=[];
   if(hasQ&&hasH){
    for(let i=0;i<Math.max(verses.length,reports.length);i++){
-    if(verses[i])matched.push(verses[i]);if(reports[i])matched.push(reports[i]);
+    if(a.guide||a.asks){if(reports[i])matched.push(reports[i]);if(verses[i])matched.push(verses[i])}
+    else{if(verses[i])matched.push(verses[i]);if(reports[i])matched.push(reports[i])}
    }
   }else matched=hasQ?verses:reports;
   const info=[];
   if(hasQ&&indexedQ)info.push(verses.length.toLocaleString('en-US')+(verses.length===1?' ayah':' ayahs'));
   if(hasH&&indexedH)info.push(reports.length.toLocaleString('en-US')+(reports.length===1?' Sahih hadith':' Sahih hadiths'));
   const loading=(hasH&&!indexedH&&!failed)||(hasQ&&!indexedQ&&!late);
-  message.textContent=(raw&&a.topic?'Related to '+a.topic[0]+' · ':raw&&a.exact?'Exact phrase · ':'')+info.join(' · ')+(loading?(info.length?' · ':'')+'Loading more texts…':'');
+  message.textContent=(a.guide?'Related to '+a.guide.label+' · ':raw&&a.topic?'Related to '+a.topic[0]+' · ':raw&&a.exact?'Exact phrase · ':a.asks?'Related passages · ':'')+info.join(' · ')+(loading?(info.length?' · ':'')+'Loading more texts…':'');
   notice.replaceChildren();
   if(hasH&&failed)notice.innerHTML='<p>Hadiths couldn’t load. <button type="button" data-refresh>Try again</button></p>';
   if(hasQ&&!indexedQ&&late)notice.insertAdjacentHTML('beforeend','<p>Qur’an texts are unavailable. <button type="button" data-refresh-q>Reload page</button></p>');
   if(!matched.length&&!loading&&!notice.children.length)notice.innerHTML='<div class="bm-card"><h3>No matches in this selection</h3><p>Try a shorter search, choose All or browse the topics above.</p></div>';
-  if(raw&&!a.num&&!a.ref&&!a.exact){
+  if(a.showMarriage){
+   notice.insertAdjacentHTML('beforeend',`<section class="bs-context">
+    <h2>Taking a husband’s surname</h2>
+    <p>The hadith warns against knowingly claiming a different father. Qur’an 33:5 addresses the parentage of adopted children. Neither text mentions a modern change of surname after marriage.</p>
+    <details><summary>How do scholars apply this to married names?</summary>
+     <p><a href="https://dar-alifta.org/en/fatwa/details/6876/what-is-the-opinion-on-changing-the-brides-surname-to-her-new-husbands" rel="noopener noreferrer" target="_blank">Egypt’s Dar al-Ifta ↗</a> permits a shared surname where local custom identifies marriage and leaves parentage clear.</p>
+     <p><a href="https://islamqa.info/en/answers/114624" rel="noopener noreferrer" target="_blank">IslamQA ↗</a> considers adopting a husband’s family name a change of lineage and holds that it is impermissible.</p>
+     <p>For your circumstances, ask a qualified scholar familiar with your community’s naming practices.</p>
+    </details></section>`);
+  }else if(raw&&!a.num&&!a.ref&&!a.exact&&!a.guide){
    const related=fiqhFind(raw);
-   if(related.length||/^(fiqh|hanafi|shafi|shafii)$/.test(a.original)){
+   if((related.length&&(!a.asks||related.length===1))||/^(fiqh|hanafi|shafi|shafii)$/.test(a.original)){
     const dest=a.original==='hanafi'?'hanafi':a.original.startsWith('shafi')?'shafi':'both';
     notice.insertAdjacentHTML('beforeend','<a class="bs-fiqh" href="#fiqh/'+dest+(related.length===1?'/'+related[0][0]:'')+'">Explore Shafi‘i &amp; Hanafi fiqh →</a>');
    }
@@ -4642,7 +4766,12 @@ function study(root){
  }
  function searchNow(){clearTimeout(queued);filter='all';draw()}
  input.oninput=()=>{clearTimeout(queued);queued=setTimeout(searchNow,220)};
- find('form').onsubmit=e=>{e.preventDefault();searchNow();input.blur()};
+ const submitQuestion=()=>{searchNow();input.blur();if(input.value.trim())find('.bs-choices').scrollIntoView({block:'start'})};
+ input.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();submitQuestion()}
+  if(e.key==='Escape'){input.value='';searchNow()}
+ };
+ find('form').onsubmit=e=>{e.preventDefault();submitQuestion()};
  more.onclick=()=>{const first=shown;append();const el=panel.children[first];if(el){el.tabIndex=-1;el.focus({preventScroll:true});el.scrollIntoView({block:'start'})}};
  find('#bsMoreTopics').onclick=e=>{const list=find('#bsExtras');list.hidden=!list.hidden;e.currentTarget.textContent=list.hidden?'More topics +':'Fewer topics −';e.currentTarget.setAttribute('aria-expanded',String(!list.hidden))};
  root.onclick=async e=>{
@@ -4738,7 +4867,7 @@ if(hub){
  resources.append($('babmGaze'),$('babmScholars'));
  hub.className='bm-page bn-launcher';hub.setAttribute('aria-label','Explore BABM');
  hub.innerHTML=`<div class="bn-heading"><div><h1>Explore <em>BABM</em></h1></div>
- <label class="bn-search">${icon('search')}<input id="bmSearch" type="search" maxlength="120" placeholder="Find a section or topic…" aria-label="Search BABM" autocomplete="off"></label></div>
+ <label class="bn-search">${icon('search')}<input id="bmSearch" type="search" maxlength="360" placeholder="Ask a question or find a section…" aria-label="Search BABM" autocomplete="off"></label></div>
  <a id="bsExplore" hidden>${icon("search")}<span></span></a><div class="bn-collections">${destinations.map(([heading,tone,links])=>`<section data-tone="${tone}"><h2>${heading}</h2><div class="bn-tiles">${links.map(([href,name,key,terms])=>{
  const outside=href.startsWith('https:');
  return `<a data-keywords="${esc(norm(heading+' '+terms+' '+name))}" href="${outside?href:'#'+href}" ${outside?'target="_blank" rel="noopener noreferrer"':''}><span class="bn-art">${icon(key)}</span><span>${name}</span>${outside?'<span class="bn-ext" aria-label="opens a new tab">↗</span>':''}</a>`
@@ -4766,7 +4895,7 @@ if(hub){
  search.oninput=filter;
  search.onkeydown=e=>{
   if(e.key==='Escape'){search.value='';filter();return}
-  if(e.key==='Enter'){const result=hub.querySelectorAll('.bn-tiles a:not([hidden])');if(search.value.trim()){e.preventDefault();if(result.length===1)result[0].click();else $('bsExplore').click()}}
+  if(e.key==='Enter'){const result=hub.querySelectorAll('.bn-tiles a:not([hidden])');if(search.value.trim()){e.preventDefault();if(result.length===1&&!analyse(search.value).asks)result[0].click();else $('bsExplore').click()}}
  };
  hub.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]')){search.value='';filter()}});
 }
@@ -4864,7 +4993,7 @@ function bindFind(input,output,base,clear){
   const items=available.filter(x=>words.every(w=>norm(x.words).includes(w)||easyKey(w)&&easyKey(x.words).includes(easyKey(w))));
   const direct=verseMatches(raw);
   const choice={id:studyPath(raw),label:'Search the Qur’an & Sahih Hadith',detail:'Look up “'+raw+'”',tone:'honey',key:'search'};
-  const list=direct.concat(items);if(!list.length||list.length>3)list.unshift(choice);else list.push(choice);
+  const list=direct.concat(items);if(!list.length||list.length>3||analyse(raw).asks||raw.trim().split(/\s+/).length>3)list.unshift(choice);else list.push(choice);
   output.innerHTML='<div class="bh-found" role="status">Search results</div><div class="bh-results">'+list.map(searchRow).join('')+'</div>';
  };
  const cancel=()=>{input.value='';update();input.focus()};
@@ -4917,7 +5046,7 @@ function home(root){
  if(!root.childElementCount){
  root.innerHTML=`<div class="bh-welcome">
  <div><div id="bhDate"></div><div class="bt-welcome-line"><h1>Assalamu <em>alaikum</em></h1>${tourButton}</div></div>
- <div class="bn-search bh-input">${icon('search')}<input type="search" autocomplete="off" placeholder="Find a section, verse or topic" id="bhSearch" aria-label="Search BABM, the Qur’an and Sahih Hadith" maxlength="120"><button type="button" id="bhClear" aria-label="Clear search" hidden>${resetIcon}</button></div></div>
+ <div class="bn-search bh-input">${icon('search')}<input type="search" autocomplete="off" placeholder="Ask a question or find a section" id="bhSearch" aria-label="Search BABM, the Qur’an and Sahih Hadith" maxlength="360"><button type="button" id="bhClear" aria-label="Clear search" hidden>${resetIcon}</button></div></div>
  <div id="bhFound" hidden></div>
  <div id="bhStart">
  <div class="bh-main">
