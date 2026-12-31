@@ -1914,6 +1914,92 @@ function save(){
  try{sessionStorage.setItem(key,JSON.stringify(state))}
  catch{const e=document.querySelector('.bf-storage');if(e)e.textContent='Storage is unavailable. Changes last until you refresh.'}
 }
+// Tasbeeh history stays on the device; prayer location and checkmarks remain tab-only.
+const tasbeehKey='babm-tasbeeh-v2';
+const tasbeehPhrases=[
+ ['astaghfirullah','Astaghfirullah','أَسْتَغْفِرُ اللَّهَ','I seek Allah’s forgiveness.'],
+ ['subhanallah','Subhanallah','سُبْحَانَ اللَّهِ','Glory be to Allah.'],
+ ['alhamdulillah','Alhamdulillah','الْحَمْدُ لِلَّهِ','All praise belongs to Allah.'],
+ ['allahuakbar','Allahu Akbar','اللَّهُ أَكْبَرُ','Allah is the Greatest.'],
+ ['tahlil','La ilaha illa Allah','لَا إِلَٰهَ إِلَّا اللَّهُ','There is no deity worthy of worship except Allah.'],
+ ['hawqala','La hawla wa la quwwata illa billah','لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ','There is no might or power except through Allah.'],
+ ['bihamdihi','Subhanallahi wa bihamdihi','سُبْحَانَ اللَّهِ وَبِحَمْدِهِ','Glory and praise be to Allah.'],
+ ['azim','Subhanallahil-’Azim','سُبْحَانَ اللَّهِ الْعَظِيمِ','Glory be to Allah, the Magnificent.'],
+ ['combined','Subhanallahi wa bihamdihi, Subhanallahil-’Azim','سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ','Glory and praise be to Allah; glory be to Allah, the Magnificent.'],
+ ['ajirni','Allahumma ajirni min an-nar','اللَّهُمَّ أَجِرْنِي مِنَ النَّارِ','O Allah, protect me from the Fire.'],
+ ['hasbiyallah','Hasbiyallahu la ilaha illa Huwa, ’alayhi tawakkaltu wa Huwa Rabbul-’Arshil-’Azim','حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ','Allah is sufficient for me; there is no deity except Him. In Him I put my trust, and He is the Lord of the Mighty Throne.'],
+ ['hasbunallah','Hasbunallahu wa ni’mal wakeel','حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ','Allah is sufficient for us, and He is the best Disposer of affairs.'],
+ ['yunus','La ilaha illa Anta, subhanaka inni kuntu minaz-zalimin','لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ','There is no deity except You; glory be to You. I was among the wrongdoers.'],
+ ['salawat','Allahumma salli ’ala Muhammad','اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ','O Allah, send blessings upon Muhammad.'],
+ ['tawbah','Astaghfirullaha wa atubu ilayh','أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ','I seek Allah’s forgiveness and repent to Him.'],
+ ['rabbighfirli','Rabbighfir li','رَبِّ اغْفِرْ لِي','My Lord, forgive me.'],
+ ['afw','Allahumma innaka ’afuwwun tuhibbul-’afwa fa’fu ’anni','اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي','O Allah, You are Pardoning and love pardon, so pardon me.'],
+ ['ilm','Rabbi zidni ’ilma','رَبِّ زِدْنِي عِلْمًا','My Lord, increase me in knowledge.'],
+ ['tahlil-long','La ilaha illa Allah wahdahu la sharika lah, lahul-mulku wa lahul-hamdu wa Huwa ’ala kulli shay’in qadir','لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ','There is no deity except Allah alone, without partner. His is the dominion and praise, and He has power over all things.']
+];
+const emptyTasbeeh=()=>({selected:'astaghfirullah',goals:{},days:{},custom:[],legacy:0,migrated:false});
+const tasbeehNum=v=>Number.isFinite(Number(v))?Math.min(999999,Math.max(0,Math.floor(Number(v)))):0;
+let tasbeehState=emptyTasbeeh(),tasbeehStorageOK=true;
+function readTasbeeh(){
+ try{const raw=localStorage.getItem(tasbeehKey);if(raw){const data=JSON.parse(raw);if(data&&typeof data==='object'&&data.days&&data.goals&&Array.isArray(data.custom))tasbeehState=data;}tasbeehStorageOK=true;}
+ catch{tasbeehStorageOK=false;}
+ return tasbeehState;
+}
+function saveTasbeeh(){try{localStorage.setItem(tasbeehKey,JSON.stringify(tasbeehState));tasbeehStorageOK=true;return true}catch{tasbeehStorageOK=false;return false}}
+const tasbeehToday=()=>calendar(Date.now(),device);
+function migrateTasbeeh(){readTasbeeh();if(tasbeehState.migrated)return;tasbeehState.legacy=tasbeehNum(state.count);tasbeehState.migrated=true;if(saveTasbeeh()){state.count=0;save()}}
+function tasbeehList(){return [...tasbeehPhrases,...tasbeehState.custom.filter(x=>Array.isArray(x)&&/^custom-[a-z0-9-]+$/.test(x[0])&&typeof x[1]==='string')]}
+function tasbeehRecord(date,id){const record=tasbeehState.days[date]?.[id];return {count:tasbeehNum(record?.count),goal:tasbeehNum(record?.goal??tasbeehState.goals[id])}}
+function tasbeehWrite(date,id,count,goal){(tasbeehState.days[date]??={})[id]={count:tasbeehNum(count),goal:tasbeehNum(goal)};saveTasbeeh()}
+function tasbeehMarkup(){return `<section class="bm-card bf-tasbeeh" id="bfTasbeeh"><div class="bf-tasbeeh-heading"><div><div class="bm-kicker">Digital tasbeeh</div><h3>My daily dhikr</h3></div><span class="bf-tasbeeh-date" id="bfTasDate"></span></div>
+ <label>Choose your dhikr<select id="bfDhikr"></select></label>
+ <div class="bf-dhikr-phrase"><div class="bf-dhikr-ar" lang="ar" dir="rtl" id="bfDhikrAr"></div><strong id="bfDhikrName"></strong><p id="bfDhikrMeaning"></p></div>
+ <div class="bf-counter-core"><button class="bf-counter-orb" id="bfCount" aria-label="Add one to tasbeeh"><span id="bfCountNumber">0</span><small>Tap to count</small></button><p id="bfGoalProgress" role="status"></p><progress id="bfGoalBar" max="100" value="0" hidden></progress></div>
+ <div class="bf-tas-actions"><button type="button" class="bf-quiet" id="bfUndo">Undo</button><button type="button" class="bf-quiet" id="bfReset">Reset today</button></div>
+ <form id="bfGoalForm"><label>Daily goal (optional)<input id="bfGoal" type="number" min="1" max="999999" step="1" inputmode="numeric" placeholder="No goal"></label><div class="bf-quick-goals"><button type="button" data-dhikr-goal="33">33</button><button type="button" data-dhikr-goal="100">100</button><button type="button" data-dhikr-goal="0">No goal</button><button type="submit" class="bm-btn">Save goal</button></div></form>
+ <p class="bm-note">Goals are personal targets, not prescribed recitation counts.</p>
+ <details class="bf-add-count"><summary>Record a count manually</summary><form id="bfManualForm"><label>How many to add?<input id="bfManualCount" type="number" min="1" max="999999" step="1" required inputmode="numeric" placeholder="e.g. 25"></label><button type="submit" class="bm-btn">Add count</button></form></details>
+ <details class="bf-custom-dhikr"><summary>Add my own dhikr</summary><form id="bfCustomForm"><label>Dhikr or du’a<input id="bfCustomText" required maxlength="180" placeholder="Enter the phrase"></label><button type="submit" class="bm-btn">Add to list</button></form></details>
+ <section class="bf-tasbeeh-history"><div class="bf-history-head"><h3>Daily history</h3><label>View date<select id="bfHistoryDate"></select></label></div><div class="bf-history-total" id="bfHistoryTotal"></div><div id="bfHistoryList"></div></section>
+ <p class="bm-note" id="bfTasLegacy" hidden></p><p class="bm-note" id="bfTasStorage">Saved privately on this browser, including after closing the page. Not synced between devices or accounts.</p><button type="button" class="bf-quiet" id="bfTasClear">Clear tasbeeh history</button></section>`}
+function setupTasbeeh(q,host){
+ migrateTasbeeh();let currentDay=tasbeehToday(),viewDay=currentDay,selected=tasbeehState.selected;
+ const getList=()=>tasbeehList(),phrase=()=>getList().find(x=>x[0]===selected)||tasbeehPhrases[0];
+ if(!getList().some(x=>x[0]===selected))selected=tasbeehPhrases[0][0];
+ const displayDate=date=>new Intl.DateTimeFormat('en-ZA',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
+ const notice=()=>{q('TasStorage').textContent=tasbeehStorageOK?'Saved on this browser, even after closing the page. Not synced between devices or accounts.':'Storage is unavailable. Counts are not guaranteed to survive a reload.';q('TasLegacy').hidden=!tasbeehState.legacy;q('TasLegacy').textContent=tasbeehState.legacy?'Previous unlabelled counter: '+tasbeehState.legacy+' (the old counter did not record a dhikr or date).':''};
+ function history(){
+  const dates=[...new Set([currentDay,...Object.keys(tasbeehState.days).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x)))])].sort().reverse();
+  if(!dates.includes(viewDay))viewDay=currentDay;
+  q('HistoryDate').innerHTML=dates.map(date=>option(date,date===currentDay?'Today · '+displayDate(date):displayDate(date),viewDay)).join('');
+  const records=tasbeehState.days[viewDay]||{},entries=getList().map(x=>[x,records[x[0]]]).filter(([,r])=>r&&(tasbeehNum(r.count)>0||tasbeehNum(r.goal)>0));
+  if(viewDay===currentDay){for(const x of getList()){if(!records[x[0]]&&tasbeehNum(tasbeehState.goals[x[0]]))entries.push([x,{count:0,goal:tasbeehState.goals[x[0]]}])}}
+  const total=entries.reduce((n,[,r])=>n+tasbeehNum(r.count),0);
+  q('HistoryTotal').textContent=total.toLocaleString()+' total recitations · '+entries.filter(([,r])=>tasbeehNum(r.count)>0).length+' dhikr counted';
+  q('HistoryList').innerHTML=entries.length?entries.map(([x,r])=>`<div class="bf-history-row"><div><strong>${escape(x[1])}</strong><small>${tasbeehNum(r.goal)?(tasbeehNum(r.count)>=tasbeehNum(r.goal)?'Goal reached':'Goal: '+tasbeehNum(r.goal).toLocaleString()):'No goal'}</small></div><b>${tasbeehNum(r.count).toLocaleString()}</b></div>`).join(''):'<p class="bm-note">No dhikr recorded for this day.</p>';
+ }
+ function render(updateGoal=true){
+  const x=phrase(),r=tasbeehRecord(currentDay,x[0]),g=tasbeehNum(tasbeehState.goals[x[0]]);
+  q('TasDate').textContent='Today · '+displayDate(currentDay);q('Dhikr').innerHTML=getList().map(x=>option(x[0],x[1],selected)).join('');
+  q('DhikrAr').hidden=!x[2];q('DhikrAr').textContent=x[2]||'';q('DhikrName').textContent=x[1];q('DhikrMeaning').hidden=!x[3];q('DhikrMeaning').textContent=x[3]||'';
+  q('CountNumber').textContent=r.count.toLocaleString();q('Count').setAttribute('aria-label',r.count+' recitations of '+x[1]+'. Tap to add one.');q('Undo').disabled=r.count===0;q('Reset').disabled=r.count===0;
+  q('GoalProgress').textContent=g?(r.count>=g?'Daily goal reached · '+r.count.toLocaleString()+' / '+g.toLocaleString():r.count.toLocaleString()+' / '+g.toLocaleString()+' · '+(g-r.count).toLocaleString()+' to go'):'No daily goal set';
+  q('GoalBar').hidden=!g;q('GoalBar').max=g||1;q('GoalBar').value=Math.min(r.count,g||1);if(updateGoal)q('Goal').value=g||'';history();notice();
+ }
+ function syncDay(){const date=tasbeehToday();if(date===currentDay)return false;if(viewDay===currentDay)viewDay=date;currentDay=date;readTasbeeh();render();return true}
+ function changeCount(amount,reset=false){readTasbeeh();syncDay();const id=phrase()[0],r=tasbeehRecord(currentDay,id),goal=tasbeehNum(tasbeehState.goals[id]);tasbeehWrite(currentDay,id,reset?0:r.count+amount,goal);render(false)}
+ function changeGoal(n){readTasbeeh();syncDay();const id=phrase()[0],g=tasbeehNum(n),r=tasbeehRecord(currentDay,id);if(g)tasbeehState.goals[id]=g;else delete tasbeehState.goals[id];tasbeehWrite(currentDay,id,r.count,g);render()}
+ q('Dhikr').onchange=e=>{readTasbeeh();selected=e.target.value;tasbeehState.selected=selected;saveTasbeeh();render()};
+ q('Count').onclick=()=>changeCount(1);q('Undo').onclick=()=>changeCount(-1);
+ q('Reset').onclick=()=>{if(confirm('Reset only today’s count for '+phrase()[1]+'?'))changeCount(0,true)};
+ q('GoalForm').onsubmit=e=>{e.preventDefault();if(q('Goal').checkValidity())changeGoal(q('Goal').value)};
+ host.querySelectorAll('[data-dhikr-goal]').forEach(b=>b.onclick=()=>changeGoal(b.dataset.dhikrGoal));
+ q('ManualForm').onsubmit=e=>{e.preventDefault();if(!q('ManualCount').checkValidity())return;changeCount(tasbeehNum(q('ManualCount').value));q('ManualCount').value=''};
+ q('CustomForm').onsubmit=e=>{e.preventDefault();const label=q('CustomText').value.trim();if(!label)return;readTasbeeh();const match=getList().find(x=>x[1].toLowerCase()===label.toLowerCase());selected=match?match[0]:'custom-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);if(!match)tasbeehState.custom.push([selected,label,'','']);tasbeehState.selected=selected;saveTasbeeh();q('CustomText').value='';q('CustomForm').closest('details').open=false;render()};
+ q('HistoryDate').onchange=e=>{viewDay=e.target.value;history()};
+ q('TasClear').onclick=()=>{if(!confirm('Clear all digital tasbeeh counts, goals, custom dhikrs and history on this browser?'))return;tasbeehState=emptyTasbeeh();tasbeehState.migrated=true;saveTasbeeh();selected=tasbeehState.selected;currentDay=tasbeehToday();viewDay=currentDay;render()};
+ render();return syncDay;
+}
 const css=`<style>
 .bf{display:grid;gap:1rem;min-width:0;line-height:1.55;color:var(--bm-ink);font-variant-numeric:tabular-nums}
 .bf>*{min-width:0}.bf .bm-card{margin:0;min-width:0}.bf p{margin:.55rem 0}.bf h2,.bf h3{line-height:1.25;color:inherit;margin:.25em 0 .65em}
@@ -1932,7 +2018,18 @@ const css=`<style>
 .bf .bf-focus{font-size:clamp(1.55rem,4vw,2.4rem);line-height:1.25;font-family:Georgia,serif;letter-spacing:-.02em}
 .bf .bf-dial{float:right;width:95px;margin:.2rem 0 .5rem .5rem;color:var(--bm-rose)}
 .bf .bf-quiet{background:transparent;border:1px solid var(--bm-line);color:var(--bm-ink);padding:.65rem 1rem;border-radius:28px;cursor:pointer}
-.bf [hidden]{display:none!important}.bf .bf-tally{min-width:8rem;min-height:5rem;font-size:2rem}
+.bf [hidden]{display:none!important}
+.bf .bf-tasbeeh{padding:clamp(16px,3vw,30px);border-radius:25px;border:1px solid var(--bm-line);background:linear-gradient(155deg,color-mix(in srgb,var(--bm-rose) 6%,var(--bm-paper)),var(--bm-paper) 55%);overflow:hidden}
+.bf .bf-tasbeeh-heading,.bf .bf-history-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.bf .bf-tasbeeh-heading h3{font-size:clamp(23px,4vw,30px);margin:4px 0 12px}.bf .bf-tasbeeh-date{font-size:12px;color:var(--bm-rose);font-weight:600}
+.bf .bf-dhikr-phrase{padding:15px 5px 0;text-align:center;overflow-wrap:anywhere}.bf .bf-dhikr-ar{font-size:clamp(23px,5vw,34px);font-family:'Amiri','Noto Naskh Arabic',serif;color:var(--bm-rose);line-height:1.8}.bf .bf-dhikr-phrase strong{font-size:16px;display:block}.bf .bf-dhikr-phrase p{font-size:13px;opacity:.8}
+.bf .bf-counter-core{display:grid;justify-items:center;padding:14px 0 6px}.bf .bf-counter-orb{display:grid;align-content:center;justify-items:center;gap:2px;width:clamp(148px,45vw,196px);aspect-ratio:1;border-radius:50%;border:5px solid color-mix(in srgb,var(--bm-rose) 25%,var(--bm-paper));outline:1px solid var(--bm-line);background:radial-gradient(circle at 28% 20%,#ffe4ec,#c88ba7 85%);color:#452335;box-shadow:0 9px 24px #8c527735;cursor:pointer;touch-action:manipulation;transition:transform .12s ease}
+.bf .bf-counter-orb:active{transform:scale(.96)}.bf .bf-counter-orb span{font:600 clamp(29px,8vw,47px)/1.1 'DM Sans',sans-serif;letter-spacing:-.04em}.bf .bf-counter-orb small{font-size:12px;font-weight:600}.bf #bfGoalProgress{font-size:13px;font-weight:600;text-align:center}.bf #bfGoalBar{width:min(100%,300px);height:9px;accent-color:var(--bm-rose)}
+.bf .bf-tas-actions{display:flex;justify-content:center;gap:8px;margin:8px 0 16px}.bf #bfGoalForm{border-top:1px solid var(--bm-line);padding-top:15px}.bf .bf-quick-goals{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.bf .bf-quick-goals button:not(.bm-btn){border:1px solid var(--bm-line);background:var(--bm-paper);color:var(--bm-ink);border-radius:20px;padding:8px 15px;cursor:pointer;min-height:38px}
+.bf .bf-add-count,.bf .bf-custom-dhikr{margin:14px 0;padding:9px 0;border-bottom:1px solid var(--bm-line)}.bf .bf-add-count form,.bf .bf-custom-dhikr form{display:flex;align-items:end;gap:8px;flex-wrap:wrap;padding:6px 0}.bf .bf-add-count label,.bf .bf-custom-dhikr label{flex:1 1 200px}
+.bf .bf-tasbeeh-history{margin-top:16px;padding-top:15px;border-top:1px solid var(--bm-line)}.bf .bf-history-head h3{font-size:20px;margin:0}.bf .bf-history-head label{font-size:12px;min-width:min(100%,180px)}.bf .bf-history-total{font-size:13px;color:var(--bm-rose);font-weight:600;margin:14px 0 8px}
+.bf .bf-history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--bm-line);padding:12px 0}.bf .bf-history-row div{min-width:0}.bf .bf-history-row strong{display:block;font-size:13px;overflow-wrap:anywhere}.bf .bf-history-row small{font-size:11px;opacity:.75;display:block}.bf .bf-history-row b{font-size:17px;color:var(--bm-rose);flex:none}.bf #bfTasClear{font-size:12px;margin-top:7px}.bf .bf-tasbeeh .bm-note{font-size:12px}
+@media(prefers-reduced-motion:reduce){.bf .bf-counter-orb{transition:none}}
+
 </style>`;
 const option=(v,t,selected)=>`<option value="${escape(v)}" ${v===selected?'selected':''}>${escape(t)}</option>`;
 const field=(label,body)=>`<label>${label}${body}</label>`;
@@ -2012,7 +2109,7 @@ function track(d,ramadan){
  return `<div class="bm-card"><div class="bm-kicker">My ibadah</div>${babmDates.day(d)}
  <h3>My day</h3>
  ${ramadan?'':field('Choose a Gregorian date',`<input id="bfDay" type="date" value="${d}" min="1901-01-01" max="2099-12-31">`)}
- <p class="bm-note bf-storage">Your location, counter and ticks are saved for this tab only. Clear them before sharing your device.</p>
+ <p class="bm-note bf-storage">Your location and prayer ticks are saved for this tab only. Digital tasbeeh has its own saved history below.</p>
  <div class="bf-checks">${labels.map((x,i)=>`<label><input type="checkbox" data-practice="${i}" ${state.checks[d]?.[i]?'checked':''}>${x}</label>`).join('')}</div>
  <p><span id="bfProgress" role="status"></span></p>
  <button class="bf-quiet" id="bfClear">Clear tab data</button></div>`;
@@ -2052,8 +2149,7 @@ function show(root,page,selected){
  <p>Prepare a du’a list, set aside time for Qur’an and plan a small act of charity. Seek Laylatul Qadr on the odd nights of the last ten. ${reference('https://sunnah.com/bukhari:2017','Bukhari 2017')}</p>
  <a href="#97:1">Read Surah Al-Qadr</a></div>`:adhkar}
  ${duas}</div>
- <div class="bm-card"><div class="bm-kicker">Digital tasbeeh</div><h3>Count at your own pace</h3><p class="bm-note">Tap the number to add one.</p>
- <div class="bm-row"><button class="bm-btn bf-tally" id="bfCount" aria-label="Add one to tasbeeh"></button><button class="bf-quiet" id="bfUndo">Undo</button><button class="bf-quiet" id="bfReset">Reset</button></div></div>
+ ${tasbeehMarkup()}
  <div class="bm-row"><a href="${ramadan?'#salaah':'#ramadan'}">${ramadan?'Daily Salaah':'Ramadan 2027'}</a> <a href="#journal">Open journal</a></div>
  <details class="bm-card"><summary>How estimates work</summary><p>City centres are approximate. The list includes locations from the IANA time zone database. GPS or exact coordinates improve the location. Solar noon includes one extra minute for Dhuhr. Sunrise and sunset use a level horizon at −0.833°. No high-latitude substitutions are made. Hijri dates use the Umm al-Qura calendar for the daytime. Local moon sightings can differ.</p>
  <p>${reference('https://aa.usno.navy.mil/faq/sun_approx','Solar calculations')} · ${reference('https://praytimes.org/docs/methods','Fajr and Isha methods')} · ${reference('https://www.timeanddate.com/holidays/south-africa/ramadan-begins','Provisional Ramadan date')}</p></details>`;
@@ -2100,12 +2196,8 @@ function show(root,page,selected){
  };
  host.querySelectorAll('[data-practice]').forEach(el=>el.onchange=()=>{(state.checks[d]??={})[el.dataset.practice]=el.checked;save();update()});
  update();
- const counter=n=>{state.count=Math.min(999999,Math.max(0,n));q('Count').textContent=state.count;q('Count').ariaLabel=state.count+' · Add one to tasbeeh';q('Undo').disabled=!state.count;save()};
- counter(Number(state.count)||0);
- q('Count').onclick=()=>counter(state.count+1);
- q('Undo').onclick=()=>counter(state.count-1);
- q('Reset').onclick=()=>counter(0);
- q('Clear').onclick=()=>{if(confirm('Clear the location, settings, ticks and counter in this tab?')){state={method:0,asr:1,start:'2027-02-08',length:30,checks:{},count:0};redraw(null)}};
+ const syncTasbeehDay=setupTasbeeh(q,host);
+ q('Clear').onclick=()=>{if(confirm('Clear the location, prayer settings and ticks in this tab? Your saved tasbeeh history will remain.')){state={method:0,asr:1,start:'2027-02-08',length:30,checks:{},count:0};redraw(null)}};
 
  const refreshTable=()=>{
   if(!q('Month').open)return;
@@ -2143,6 +2235,7 @@ function show(root,page,selected){
  const tick=()=>{
   if(active!==instance||!host.isConnected){clearInterval(loop);return}
   if(root.hidden||document.hidden)return;
+  syncTasbeehDay();
   const now=Date.now();
   if(now-last>10000){
    last=now;
