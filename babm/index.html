@@ -1104,9 +1104,9 @@ html:has(#bm-home:not([hidden])) body>header .brand strong,html:has(#bm-home:not
 html:has(#bm-home:not([hidden])) .bm-ref-brand{display:flex!important;flex-direction:column;color:#fff;line-height:1}
 .bm-ref-brand b{font:400 38px/1 'Playfair Display',Georgia,serif;letter-spacing:.045em}
 .bm-ref-brand sup{font:500 11px/1.2 'DM Sans',sans-serif;white-space:nowrap}
-html:has(#bm-home:not([hidden])) .bm-ref-nav{display:flex!important;align-items:center;justify-content:center;gap:clamp(8px,1.1vw,20px);flex:1}
-.bm-ref-nav a{display:inline-flex;gap:7px;align-items:center;color:white!important;text-decoration:none;font:600 clamp(11px,.95vw,15px)/1.1 'DM Sans',sans-serif;white-space:nowrap;padding:9px 9px;border-radius:40px}
-.bm-ref-nav a[aria-current]{background:#ac6b86a0;border:1px solid #f2c4d66b;padding:9px 15px;box-shadow:inset 0 1px 8px #fff2}
+html:has(#bm-home:not([hidden])) .bm-ref-nav{display:flex!important;align-items:center;justify-content:center;gap:clamp(1px,.5vw,9px);flex:1;flex-wrap:nowrap!important;min-width:0}
+.bm-ref-nav a{display:inline-flex;gap:7px;align-items:center;color:white!important;text-decoration:none;font:600 clamp(11px,.88vw,15px)/1.1 'DM Sans',sans-serif;white-space:nowrap;padding:9px 6px;border-radius:40px}
+.bm-ref-nav a[aria-current]{background:#ac6b86a0;border:1px solid #f2c4d66b;padding:9px 12px;box-shadow:inset 0 1px 8px #fff2}
 .bm-ref-nav .bn-icon{width:21px;height:21px}
 html:has(#bm-home:not([hidden])) .bm-ref-search-trigger{display:inline-flex!important;align-items:center;justify-content:center;padding:5px;border:0;background:none;color:#fff}
 html:has(#bm-home:not([hidden])) #bmDark,html:has(#bm-home:not([hidden])) #journalNavLogin{background:#f3ccda38!important;color:white!important;border:1px solid #f6d8e2a0;border-radius:30px}
@@ -5178,7 +5178,7 @@ let updateHomeSearch;
 function home(root){
  if(!root.childElementCount){
  root.innerHTML=`<div class="bh-welcome bm-ref-search"><div id="bhDate"></div><div class="bn-search bh-input">${icon('search')}<input type="search" autocomplete="off" placeholder="Search BABM, Qur’an or Hadith" id="bhSearch" aria-label="Search BABM, the Qur’an and Sahih Hadith" maxlength="360"><button type="button" id="bhClear" aria-label="Clear search" hidden>${resetIcon}</button></div></div><div id="bhFound" hidden></div><div id="bhStart">
- <div class="bm-reference-top">
+ <div class="bm-ref-top">
  <div class="bm-ref-hero">
  <section class="bm-ref-copy">
  <p class="bm-ref-greeting">ASSALĀMU ‘ALAYKUM, SISTER ♡</p>
@@ -5386,7 +5386,7 @@ function installWalkthrough(){
   ['home','#bhRead','book','Read the Qur’an','Start a surah here or continue from your last ayah. Inside the reader, choose translation, transliteration or tafseer.','Open Qur’an'],
   ['home','.bh-prayer','prayer','Find your prayer times','Choose a city or use your location in Salaah. Set Shafi’i or Hanafi Asr, find the Qibla and see both Hijri and Gregorian dates.','Open prayer times'],
   ['home','#bhEdit','star','Make Home yours','Use Edit to choose four favourite shortcuts. You can also search at the top of Home for a surah, an ayah or a section like Kitchen.','Edit shortcuts'],
-  ['home','#bmDock .bn-explore','explore','Find your way around','Explore brings every section together. Look here for Arabic lessons, Ramadan, local businesses and events.','Open Explore'],
+  ['home','.bm-ref-tiles a[href="#explore"]','explore','Find your way around','Explore brings every section together. Look here for Arabic lessons, Ramadan, local businesses and events.','Open Explore'],
   ['explore','#babm-page-explore [data-tone="rose"] .bn-tiles','audio','Listen or reflect','In Daily essentials, choose Listen for Qur’an recitation. Sign in and open Journal to write a private reflection.','Open Listen'],
   ['explore','#babm-page-explore [data-tone="lilac"] .bn-tiles','people','Meet the community','Sign in for the Community feed, Groups and short videos in Scrolly. Choose Create when you want to share a post.','Open Community'],
   ['explore','#babm-page-explore a[href="#kitchen"]','kitchen','Plan a meal','Find Kitchen under Lifestyle. Open a recipe, adjust the servings and add it to your meal plan to build a shopping list.','Open Kitchen'],
